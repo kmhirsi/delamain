@@ -15,8 +15,9 @@ import { takeAttack } from '../codebase/webui-codebase-attacks.mjs';
 import { takeAudit } from '../codebase/webui-codebase-audits.mjs';
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
+import { chatOf, viewAgents } from '../plan/webui-view-agents.mjs';
 import { agyChats, agySkill } from './pet-agy.mjs';
-import { settingOf } from './pet-commands.mjs';
+import { isCommand, settingOf } from './pet-commands.mjs';
 import { petDrafts } from './pet-drafts.mjs';
 import { extraLabels, extraParts, handover, saveUploads, titleOf, userLine } from './pet-input.mjs';
 import {
@@ -28,13 +29,17 @@ import {
   petMessage,
   petParts,
   readFiles,
-  SYSTEM,
+  systemFor,
 } from './pet-prompt.mjs';
 import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
 import { answeredInput, checkAnswers, questionsOf } from './pet-questions.mjs';
+import { callOf } from './pet-steps.mjs';
 import {
   ATTACK_CALL,
+  CHANGE_CALL,
+  contractCalls,
   NOTES_CALL,
+  DRAW_CALL,
   draftId,
   emptyThread,
   FINDING_CALLS,
@@ -55,8 +60,19 @@ const LIST_MAX = 30;
 const TAIL_MAX = 64 * 1024;
 const HOME_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs');
 
-export function petArgs({ settings, session, allow = [], root = process.cwd() }) {
-  const server = { command: process.execPath, args: [HOME_SERVER, path.resolve(root), FINDINGS_COMMAND] };
+const OWN_TOOLS = [SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, NOTES_CALL, ...FINDING_CALLS];
+const WRITES = ['Edit', 'MultiEdit', 'Write', 'NotebookEdit'];
+
+export const wiringOf = (root) => ({
+  args: [HOME_SERVER, path.resolve(root), FINDINGS_COMMAND],
+  tools: OWN_TOOLS,
+  deny: [`Edit(${THREAT_DOC})`],
+  dirs: [],
+  system: systemFor,
+});
+
+export function petArgs({ settings, session, allow = [], root = process.cwd(), wiring = wiringOf(root) }) {
+  const server = { command: process.execPath, args: wiring.args };
   return [
     '-p',
     ...(session ? ['--resume', session] : []),
@@ -81,13 +97,14 @@ export function petArgs({ settings, session, allow = [], root = process.cwd() })
     JSON.stringify(
       withGuards(root, {
         permissions: {
-          allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, NOTES_CALL, ...FINDING_CALLS],
-          deny: [`Edit(${THREAT_DOC})`],
+          allow: [...allow, ...wiring.tools],
+          deny: wiring.deny,
         },
       }),
     ),
+    ...wiring.dirs.flatMap((dir) => ['--add-dir', dir]),
     '--append-system-prompt',
-    SYSTEM,
+    wiring.system(callOf),
   ];
 }
 
@@ -143,6 +160,32 @@ function standing(live, { failed }) {
   return { busy, at };
 }
 
+function openedBy({ state }) {
+  const files = new Set();
+  for (const item of state.items.filter((one) => one.kind === 'work')) {
+    for (const step of item.steps) {
+      for (const { kind, file } of [step, ...(step.helper?.steps ?? [])]) {
+        if (kind === 'read' && file) {
+          files.add(file);
+        }
+      }
+    }
+  }
+  return files;
+}
+
+function takeChange(t, id) {
+  const item = t.state.items.find((one) => one.kind === 'change' && one.id === id);
+  if (!t.role || !item) {
+    throw new PetError(404, 'This change is gone. Ask the agent for it again.');
+  }
+  if (item.state !== 'open') {
+    throw new PetError(409, `This change is ${item.state}, so there is nothing to do with it.`);
+  }
+  const ask = t.state.items.slice(0, t.state.items.indexOf(item)).findLast((one) => one.kind === 'you')?.text;
+  return { input: item.input, reads: openedBy(t), ask };
+}
+
 function endForNew(t, busy) {
   if (t.state.meta.busy) {
     throw new PetError(409, busy);
@@ -162,9 +205,11 @@ export function petSessions({
   now = Date.now,
   idleMs = IDLE_MS,
   onEdit = null,
+  onPlan = () => {},
   onAsks = () => {},
   dir = path.join(root, '.claude', 'swarm', 'pet'),
   drafts = petDrafts({ root, dir, now }),
+  agents = viewAgents({ root, spawn, ...(home ? { home } : {}), changed: onPlan }),
 }) {
   const threads = new Map();
   const rows = new Map();
@@ -172,17 +217,22 @@ export function petSessions({
 
   const save = (t) => {
     mkdirSync(dir, { recursive: true });
-    const { id, title, settings, state, before } = t;
-    writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ id, title, settings, state, before, updated: now() }));
+    const { id, title, settings, state, before, role, seen } = t;
+    writeFileSync(
+      path.join(dir, `${id}.json`),
+      JSON.stringify({ id, title, settings, state, before, updated: now(), ...(role ? { role, seen } : {}) }),
+    );
   };
 
-  function make(id, settings, title = '') {
+  function make(id, settings, title = '', role = null) {
     const t = {
       id,
       title,
       settings: normalSettings(settings),
       state: emptyThread(),
       before: '',
+      role,
+      seen: {},
       child: null,
       waiters: new Set(),
       asks: new Map(),
@@ -209,10 +259,15 @@ export function petSessions({
     } catch {
       return null;
     }
-    const t = make(id, saved.settings, saved.title);
+    const t = make(id, saved.settings, saved.title, saved.role ?? null);
+    t.seen = saved.seen ?? {};
     const meta = { ...emptyThread().meta, ...saved.state.meta, busy: false, draft: '', phase: null, tool: null };
     t.state = reduce({ ...saved.state, meta }, { type: 'pet/exit', text: '' });
     t.before = saved.before ?? '';
+    for (const item of t.state.items.filter((one) => one.kind === 'drawing' && one.state === 'drawing')) {
+      const patch = { state: 'failed', error: 'The app closed while it was drawn.' };
+      t.state = reduce(t.state, { type: 'pet/draft', id: item.id, patch });
+    }
     return t;
   };
 
@@ -271,8 +326,7 @@ export function petSessions({
     }
     recordTurn(root, {
       provider: meta.provider,
-      role: 'delamain',
-      key: 'webui',
+      ...(t.role ? { role: 'contract', key: t.role.plan } : { role: 'delamain', key: 'webui' }),
       model: meta.model,
       effort: meta.effort,
       usd,
@@ -280,6 +334,9 @@ export function petSessions({
       durationMs: Number(event.duration_ms) || null,
       at: new Date(now()),
     });
+    if (t.role) {
+      agents.spent(t.role, usd);
+    }
   };
 
   const onEvent = (t, event) => {
@@ -297,6 +354,7 @@ export function petSessions({
     if (event.type === 'conversation_reset') {
       t.again = true;
       t.before = '';
+      t.seen = {};
     }
     const spent = t.state.meta.cost;
     apply(t, event);
@@ -310,6 +368,9 @@ export function petSessions({
     for (const block of event.parent_tool_use_id ? [] : used) {
       if (block?.type === 'tool_use' && block.name === PROPOSE_TOOL) {
         void makeDraft(t, block);
+      }
+      if (block?.type === 'tool_use' && t.role && Object.hasOwn(CONTRACT, block.name)) {
+        CONTRACT[block.name](t, draftId(block.id), block.input ?? {});
       }
       if (block?.type === 'tool_use' && Object.hasOwn(TAKES, block.name)) {
         takeReport(t, block);
@@ -348,6 +409,66 @@ export function petSessions({
     }
     patchDraft(t.id, id, made.patch);
   }
+
+  const changeActs = {
+    accept: ({ chat, id }) => {
+      const t = need(chat);
+      const patch = agents.accept(t.role, takeChange(t, id));
+      patchDraft(t.id, id, patch);
+      return { ok: true };
+    },
+    discard: ({ chat, id }) => {
+      const t = need(chat);
+      takeChange(t, id);
+      patchDraft(t.id, id, { state: 'discarded' });
+      return { ok: true };
+    },
+    undo: ({ chat, id }) => {
+      const t = need(chat);
+      const item = t.state.items.find((one) => one.kind === 'change' && one.id === id);
+      if (!t.role || item?.state !== 'accepted') {
+        throw new PetError(409, 'Only a change that is in the contract can be undone.');
+      }
+      patchDraft(t.id, id, agents.undo(t.role, item.planRev));
+      return { ok: true };
+    },
+  };
+
+  const CONTRACT = {
+    [CHANGE_CALL]: (t, id, input) => {
+      let patch;
+      try {
+        patch = { ...agents.offer(t.role, input, openedBy(t)), input };
+      } catch (error) {
+        patch = { state: 'failed', error: error.message };
+      }
+      patchDraft(t.id, id, patch);
+      if (patch.state === 'open' && t.settings.mode === 'auto') {
+        try {
+          changeActs.accept({ chat: t.id, id });
+        } catch (error) {
+          patchDraft(t.id, id, { state: 'failed', error: error.message });
+        }
+      }
+    },
+    [DRAW_CALL]: (t, id, input) => {
+      void agents
+        .draw(t.role, input)
+        .catch((error) => ({ state: 'failed', error: error.message }))
+        .then((patch) => patchDraft(t.id, id, patch));
+    },
+  };
+
+  const wired = (t) =>
+    t.role
+      ? {
+          args: agents.serverOf(t.role),
+          tools: contractCalls(t.role.lens),
+          deny: WRITES,
+          dirs: agents.dirsOf(t.role),
+          system: (call) => agents.systemOf(t.role, call),
+        }
+      : wiringOf(root);
 
   const TAKES = {
     [REPORT_TOOL]: (_t, input) => {
@@ -447,13 +568,15 @@ export function petSessions({
   function startClaude(t) {
     const cfg = readBoardConfig(root);
     const { session } = t.state.meta;
-    const argv = petArgs({ settings: t.settings, session, allow: cfg?.swarm?.allow ?? [], root });
+    const settings = t.role ? { ...t.settings, mode: 'default' } : t.settings;
+    const argv = petArgs({ settings, session, allow: cfg?.swarm?.allow ?? [], root, wiring: wired(t) });
     const child = spawn(bin ?? findClaude(cfg), argv, pipes());
     return watch(t, child, (event) => onEvent(t, event), { resumed: Boolean(session) });
   }
 
   const agy = agyChats({
     root,
+    wired,
     dir,
     emit: onEvent,
     allow: () => readBoardConfig(root)?.swarm?.allow ?? [],
@@ -473,7 +596,7 @@ export function petSessions({
         }
       },
       model: (t, model) => t.child?.stdin.write(modelLine(model)),
-      mode: (t, mode) => t.child?.stdin.write(modeLine(mode)),
+      mode: (t, mode) => (t.role ? null : t.child?.stdin.write(modeLine(mode))),
       effort: (t) => endForNew(t, 'Change the effort when the agent is done.'),
       window: (t) => endForNew(t, 'Change the size of the chat when the agent is done.'),
       answer: (t, ask, choice, pending, answers) => t.child.stdin.write(answerLine(ask, choice, pending, answers)),
@@ -490,8 +613,13 @@ export function petSessions({
     return t;
   };
 
+  function viewChat(role) {
+    const id = chatOf(role);
+    return load(id) ?? make(id, agents.settingsOf(role), agents.nameOf(role), role);
+  }
+
   const othersOf = (t) =>
-    [...threads.values()]
+    [...(t.role ? [] : threads.values())]
       .filter((other) => other !== t && other.state.items.length > 0)
       .map((other) => ({
         title: other.title,
@@ -502,9 +630,11 @@ export function petSessions({
   async function parts(t, { text, attach, uploads = [], pastes = [], mentions = [] }) {
     const files = await readFiles(root, attach.files);
     const first = t.again === true || !t.state.items.some((item) => item.kind === 'you');
+    const told = t.role ? agents.contextOf(t.role, first ? {} : t.seen) : null;
     const pass = first ? await Promise.resolve(passport(root)).then(passportLines, () => []) : [];
     return {
       files,
+      seen: told?.seen,
       args: {
         text,
         attach,
@@ -512,6 +642,7 @@ export function petSessions({
         passport: pass,
         before: first ? t.before : '',
         extra: [
+          ...(told ? [...told.parts, ...agents.newsOf(t.state.items)] : []),
           ...draftNews(t.state.items),
           ...otherChats(othersOf(t)),
           ...extraParts({ uploads, pastes, mentions, byPath: PROVIDERS[t.settings.provider].byPath }),
@@ -537,7 +668,8 @@ export function petSessions({
 
   async function send(input) {
     const { id, text, attach, settings, skill = null, uploads = [], pastes = [], mentions = [] } = input;
-    const t = id ? need(id) : make(randomUUID(), settings, titleOf(input));
+    const role = agents.roleOf(input.role);
+    const t = role ? viewChat(role) : id ? need(id) : make(randomUUID(), settings, titleOf(input));
     const wanted = settingOf(skill, text, { settings: t.settings, provider: PROVIDERS[t.settings.provider] });
     if (wanted) {
       return settle(t, { skill, text, ...wanted });
@@ -549,7 +681,7 @@ export function petSessions({
     await pullFiles();
     keepDocs();
     const stored = await saveUploads(dir, t.id, uploads, now());
-    const { files, args } = await parts(t, { text, attach, uploads: stored, pastes, mentions });
+    const { files, args, seen = {} } = await parts(t, { text, attach, uploads: stored, pastes, mentions });
     const more = extraLabels({ thread: t.id, uploads: stored, pastes, mentions, skill });
     apply(t, { type: 'pet/you', text, attach: attachLabels(attach, files, more), steer });
     save(t);
@@ -558,6 +690,7 @@ export function petSessions({
       return { id: t.id };
     }
     const message = petMessage({ ...args, ...skillOf(t, skill) });
+    t.seen = isCommand(skill) ? t.seen : seen;
     try {
       DRIVE[t.settings.provider].write(t, message, { uploads: stored });
     } catch (error) {
@@ -572,9 +705,12 @@ export function petSessions({
       : { skill };
 
   async function preview(input) {
-    const t = input.id
-      ? need(input.id)
-      : { settings: normalSettings(input.settings), state: emptyThread(), before: '' };
+    const role = agents.roleOf(input.role);
+    const t = role
+      ? viewChat(role)
+      : input.id
+        ? need(input.id)
+        : { settings: normalSettings(input.settings), state: emptyThread(), before: '' };
     const { args } = await parts(t, input);
     const sizes = petParts(args).map((part) => ({ label: part.label, own: part.own, chars: part.text.length }));
     const text = petMessage({ ...args, ...skillOf(t, input.skill) });
@@ -688,8 +824,9 @@ export function petSessions({
     return { task, state: found.state, title: found.title, cmd: step?.cmd ?? null, ...tail };
   }
 
-  function view({ id, since = -1, wait = WAIT_MS }) {
-    const t = need(id);
+  function view({ id, role: given = null, since = -1, wait = WAIT_MS }) {
+    const role = agents.roleOf(given);
+    const t = role ? viewChat(role) : need(id);
     const from = since > t.state.seq ? -1 : since;
     const answerNow = () => ({ id: t.id, title: t.title, settings: t.settings, ...changedSince(t.state, from) });
     if (t.state.seq !== from || wait <= 0) {
@@ -715,11 +852,12 @@ export function petSessions({
       const { mtimeMs, size } = statSync(file);
       const stamp = `${mtimeMs}:${size}`;
       if (rows.get(name)?.stamp !== stamp) {
-        const { id, title, updated, settings, state } = JSON.parse(readFileSync(file, 'utf8'));
+        const { id, title, updated, settings, state, role = null } = JSON.parse(readFileSync(file, 'utf8'));
         const row = {
           id,
           title,
           updated,
+          role,
           provider: settings?.provider ?? 'claude',
           model: settings?.model ?? null,
           failed: Boolean(state?.meta?.error),
@@ -755,6 +893,7 @@ export function petSessions({
         .map(({ id, title, detail, always, questions = null }) => ({
           chat: t.id,
           name: t.title,
+          role: t.role,
           ask: id,
           title,
           detail,
@@ -789,6 +928,7 @@ export function petSessions({
     waiting,
     close,
     drafts: draftActs,
+    changes: changeActs,
     dir,
     skills: () => skills,
   };

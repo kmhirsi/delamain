@@ -5,6 +5,7 @@ import { FINDINGS_COMMAND } from '../../health/index.mjs';
 import { FINDINGS } from '../../mcp/finding-tools.mjs';
 import { ATTACK_TOOL } from '../../mcp/attack-tool.mjs';
 import { REPORT } from '../../mcp/audit-tool.mjs';
+import { toolsOf } from '../../mcp/contract-tools.mjs';
 import { NOTES } from '../../mcp/notes-tool.mjs';
 import { PROPOSE, SERVER, TOOL } from '../../mcp/home-mcp.mjs';
 import { antigravityProvider, capEffort, orchDeny } from '../../providers/antigravity.mjs';
@@ -30,13 +31,13 @@ const GUARD_SCRIPT = path.join(import.meta.dirname, 'agy-guard.mjs');
 const HOME_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs');
 const SHELL = process.platform === 'win32' ? 'PowerShell' : 'Bash';
 const AGY_MODE = { default: 'default', acceptEdits: 'accept-edits', plan: 'default', auto: 'accept-edits' };
-const READ_ONLY = new Set([TOOL, PROPOSE, REPORT, ATTACK_TOOL, NOTES, FINDINGS]);
+const READ_ONLY = new Set([TOOL, PROPOSE, REPORT, ATTACK_TOOL, NOTES, FINDINGS, ...toolsOf('ui')]);
 const ROOT_WORK = new Set(['agent_message_chunk', 'agent_thought_chunk', 'tool_call']);
 const SAID = new Set(['agent_message_chunk', 'agent_thought_chunk']);
 const COMPACT = '/compact';
 const REFUSED = 'The owner said no to that. Do not try it again; say in one or two lines what you would do instead.';
 
-const SYSTEM = systemFor((tool) => `the tool "${tool}" of the MCP server "${SERVER}"`);
+const callIn = (tool) => `the tool "${tool}" of the MCP server "${SERVER}"`;
 
 const commandOf = (call) => String(call.args?.CommandLine ?? call.args?.Command ?? '');
 
@@ -155,11 +156,16 @@ async function tune(t, live) {
   await set('mode', AGY_MODE[mode]);
 }
 
-export function agyChats({ root: given, dir, launch, emit, allow = () => [], pollMs = POLL_MS }) {
+const HOME_WIRING = (root) => ({ args: [HOME_SERVER, root, FINDINGS_COMMAND], system: systemFor });
+
+const modeOf = (t) => (t.role ? 'plan' : t.settings.mode);
+
+export function agyChats({ root: given, dir, launch, emit, allow = () => [], pollMs = POLL_MS, wired = null }) {
   const root = path.resolve(given);
+  const wiring = (t) => wired?.(t) ?? HOME_WIRING(root);
   const folderOf = (t) => path.join(dir, 'agy', t.id);
 
-  const policyOf = (t) => ({ mode: t.settings.mode, root, own: path.resolve(dir), deny: orchDeny() });
+  const policyOf = (t) => ({ mode: modeOf(t), root, own: path.resolve(dir), deny: orchDeny() });
   const writePolicy = (t) => writeFileSync(path.join(folderOf(t), POLICY_FILE), JSON.stringify(policyOf(t)));
 
   async function connect(t, live) {
@@ -167,8 +173,8 @@ export function agyChats({ root: given, dir, launch, emit, allow = () => [], pol
     const known = t.state.meta.session;
     const setup = {
       cwd: root,
-      mcpServers: [{ name: SERVER, command: process.execPath, args: [HOME_SERVER, root, FINDINGS_COMMAND], env: [] }],
-      _meta: { antigravity: { systemPrompt: { append: SYSTEM } } },
+      mcpServers: [{ name: SERVER, command: process.execPath, args: wiring(t).args, env: [] }],
+      _meta: { antigravity: { systemPrompt: { append: wiring(t).system(callIn) } } },
     };
     await client.hello();
     if (known) {
@@ -231,7 +237,7 @@ export function agyChats({ root: given, dir, launch, emit, allow = () => [], pol
     if (judge({ toolCall: call }, policyOf(t)).decision === 'deny') {
       return 'reject';
     }
-    if (t.settings.mode === 'plan') {
+    if (modeOf(t) === 'plan') {
       return READ_ONLY.has(own) ? 'allow' : 'reject';
     }
     const free =

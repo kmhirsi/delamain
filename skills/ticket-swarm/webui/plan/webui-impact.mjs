@@ -28,7 +28,7 @@ const CHANGES = {
   assets: ['new', 'replace', 'remove'],
 };
 
-const lensName = { story: 'UX', code: 'Architecture', ui: 'UI' };
+export const lensName = { story: 'UX', code: 'Architecture', ui: 'UI' };
 
 const JSON_FENCE = /```json\s*\n([\s\S]*?)```/iu;
 const json = (value) => JSON.stringify(value, null, 2);
@@ -443,7 +443,7 @@ const FILES_RULE =
   'this turn does not check. Name the files the feature needs, not every file near it. Leave out docs/mockups/: Create ' +
   'writes those. Write:';
 
-const STORY_FIELDS = [
+export const STORY_FIELDS = [
   '- story: { text (the user story: As a ..., I want ..., so that ...), category, stories: [{ name (a ### of',
   '  docs/STORIES.md, or a new one), change: modify | extend | new, note }] }',
   '- places: [{ id (a place of the app map below), change: modify | extend | new | remove, note, on }]',
@@ -455,30 +455,30 @@ const STORY_FIELDS = [
   '  entries, each with its own `on` and note.',
 ];
 
-const CODE_FIELDS = [
+export const CODE_FIELDS = [
   '- files: [{ path, change: new | edit | remove, delta (lines added minus removed, a guess), tickets (draft',
   '  ticket ids), read (true if you opened the file this turn), note }]',
   '- interfaces: [{ name (a route like POST /plan/x, a file format, an export), change: add | change, note }]',
 ];
 
-const COMPONENT_FIELDS = [
+export const COMPONENT_FIELDS = [
   '- components: [{ name (a component of the UI rules: Buttons, Chips, State marks, Tier badge, Round pips, Orb,',
   '  Pills, Left colour bar, Toasts, Section label; or a new one), change: new | extend | reused, note }]',
 ];
 
-const ASSET_FIELDS = [
+export const ASSET_FIELDS = [
   '- deps: [{ name (an npm package), source (npm, a URL, vendored), dev (true for a dev dependency), change: add |',
   '  remove, note (why the feature needs it) }]: only what package.json does not have yet, or what goes',
   '- assets: [{ path (an image, icon, font, sound or data file), kind, usedBy (components or files that use it),',
   '  change: new | replace | remove, note }]: a new asset goes at a path that does not exist yet',
 ];
 
-const SCREEN_FIELDS = [
+export const SCREEN_FIELDS = [
   '- screens: [{ id (a screen of SCREENS), place (the place of the app map it shows, or the id of a new place',
   '  above) }]: one for each screen',
 ];
 
-const DECISION_FIELDS = [
+export const DECISION_FIELDS = [
   '- decisions: [{ id, question, options: [two or more] }]: what the owner must choose before the UI is settled',
 ];
 
@@ -596,7 +596,7 @@ const SETTLED = (session) =>
     .filter((d) => d.answer !== null && d.answer !== undefined)
     .map((d) => ({ id: d.id, question: d.question, answer: d.answer }));
 
-const failures = (checked) =>
+export const failures = (checked) =>
   [
     ...checked.story.stories.map((one) => [one, `story "${one.name}" (${one.change})`]),
     ...checked.places.map((one) => [one, `place ${one.id} (${one.change})`]),

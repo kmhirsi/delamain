@@ -1,6 +1,7 @@
 import { ATTACK_TOOL } from '../../mcp/attack-tool.mjs';
 import { REPORT } from '../../mcp/audit-tool.mjs';
 import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
+import { CHANGE, DRAW, toolsOf } from '../../mcp/contract-tools.mjs';
 import { NOTES } from '../../mcp/notes-tool.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
 import { questionsOf } from './pet-questions.mjs';
@@ -24,13 +25,16 @@ export const PROPOSE_TOOL = callOf(PROPOSE);
 export const REPORT_TOOL = callOf(REPORT);
 export const ATTACK_CALL = callOf(ATTACK_TOOL);
 export const NOTES_CALL = callOf(NOTES);
+export const CHANGE_CALL = callOf(CHANGE);
+export const DRAW_CALL = callOf(DRAW);
+export const contractCalls = (lens) => toolsOf(lens).map((name) => callOf(name));
 const HANDED_IN = new Map([
   [REPORT_TOOL, 'audited'],
   [ATTACK_CALL, 'attacked'],
   [NOTES_CALL, 'noted'],
 ]);
 export const FINDING_CALLS = FINDING_TOOLS.map((name) => callOf(name));
-const MADE = new Set(['proposed', 'audited', 'attacked', 'noted']);
+const MADE = new Set(['proposed', 'audited', 'attacked', 'noted', 'change', 'drawing']);
 const TTL_5M = 5 * 60e3;
 const TTL_1H = 60 * 60e3;
 const THINK_MIN_MS = 400;
@@ -141,7 +145,33 @@ function todosOf(input) {
     }));
 }
 
+const textIn = (value, max) => clip(typeof value === 'string' ? value : '', max);
+
+function addContract(next, block) {
+  const { title, screen, ask } = block.input ?? {};
+  if (block.name === CHANGE_CALL) {
+    for (const old of next.items.filter((item) => item.kind === 'change' && item.state === 'open')) {
+      old.state = 'replaced';
+      mark(next, old);
+    }
+    push(next, { kind: 'change', id: draftId(block.id), title: textIn(title, 120), lines: [], state: 'building' });
+    return;
+  }
+  push(next, {
+    kind: 'drawing',
+    id: draftId(block.id),
+    screen: textIn(screen, 80),
+    title: textIn(title, 80) || textIn(screen, 80),
+    ask: textIn(ask, 400),
+    state: 'drawing',
+  });
+}
+
 function addTool(next, block, { root, now }) {
+  if (block.name === CHANGE_CALL || block.name === DRAW_CALL) {
+    addContract(next, block);
+    return;
+  }
   if (block.name === SHOW_TOOL) {
     const { view, why } = block.input ?? {};
     if (typeof view === 'string') {
