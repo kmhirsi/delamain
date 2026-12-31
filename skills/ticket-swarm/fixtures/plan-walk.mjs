@@ -406,7 +406,7 @@ export function planner({ paceOf = () => 0, refactor = null, chat = chatAgent() 
   };
 }
 
-export async function planWalk({ paceOf, issueMs = 0, refactor = null, chat = chatAgent() } = {}) {
+export async function planWalk({ paceOf, issueMs = 0, refactor = null, chat = chatAgent(), terminal } = {}) {
   const home = mkdtempSync(path.join(tmpdir(), 'plan-walk-'));
   const root = writeRepo(home);
   writeSceneFiles(root, Object.assign(scene('empty', root), { walks: { ...walkFiles(false), 'index.html': '' } }));
@@ -419,7 +419,7 @@ export async function planWalk({ paceOf, issueMs = 0, refactor = null, chat = ch
     return tracker.exec(argv);
   };
   const restores = [standInClaude(), standInAgy()];
-  const server = await startServer({ root, home, port: 0, spawn: agent.spawn, exec });
+  const server = await startServer({ root, home, port: 0, spawn: agent.spawn, exec, terminal });
   await server.loaded?.();
   const close = async () => {
     await server.close();

@@ -129,6 +129,11 @@ for (const keepHost of [true, false]) {
       await box.press('Enter');
       await phone.page.locator('.talk-log .talk-you ~ .talk-say').first().waitFor();
 
+      await phone.page.locator('#chat-new').click();
+      await phone.page.getByText('The terminal is off for other devices. Turn it on at your PC.').waitFor();
+      assert.equal(await phone.page.getByRole('option', { name: /^In a terminal/u }).isDisabled(), true);
+      await phone.page.keyboard.press('Escape');
+
       await phone.page.locator('#brand-open').click();
       await phone.page.locator('.here-sheet [data-id="repo"]').click();
       await phone.page.locator('#repo-menu .repo-row', { hasText: 'recipes' }).click();

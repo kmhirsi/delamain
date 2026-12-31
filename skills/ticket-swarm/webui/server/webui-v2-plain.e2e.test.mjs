@@ -99,7 +99,12 @@ test('the plus of Delamain asks the same, and Delamain still sees the page', OPT
   const panel = page.locator('.pet-panel:not(.plain-chat)');
   await panel.locator('.ck-sees').waitFor();
   await panel.getByRole('button', { name: 'New chat', exact: true }).click();
-  assert.equal(await menu.getByRole('option').count(), 3);
+  assert.deepEqual(await menu.locator('strong').allTextContents(), [
+    'Claude Code',
+    'Antigravity',
+    'In a terminal',
+    'Delamain',
+  ]);
   await pick(CLAUDE);
   const box = page.locator('.plain-chat');
   await box.waitFor();
