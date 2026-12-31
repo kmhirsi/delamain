@@ -144,6 +144,16 @@ The owner runs a command, such as Pause or Go to Remote control, from any view.
 4. The server takes the action. `skills/ticket-swarm/webui/server/webui-server.mjs`
 5. The server runs the swarm command. `skills/ticket-swarm/webui/server/webui-control.mjs`
 
+### Start a plain chat with Claude Code or Antigravity
+
+The owner talks to an agent about the repo, with nothing of Delamain in the way.
+
+1. The owner presses Chat in the title bar and picks Claude Code or Antigravity. `skills/ticket-swarm/webui/v2/shell/chat-chooser.mjs` Frame: the menu with the plain chats and Delamain.
+2. An empty chat opens and says what the agent has and what it does not. `skills/ticket-swarm/webui/v2/shell/plain-window.mjs` Frame: the window with its four lines.
+3. The owner writes, and the server starts the agent with those words alone. `skills/ticket-swarm/webui/pet/pet-plain.mjs`
+4. The owner starts a second chat, which stands beside the first. `skills/ticket-swarm/webui/v2/shell/plain-chats.mjs` Frame: two chats side by side.
+5. The owner closes a window; its chat goes on as a bubble with its state. `skills/ticket-swarm/webui/v2/shell/pet-chats.mjs` Frame: the bubble by the orb.
+
 ### Check whether the repo is ready for agents
 
 The owner reads what is left to set up and sets one thing up.
