@@ -27,16 +27,27 @@ The owner answers a round, and the agent asks the next one or writes the scope.
 4. The answers are saved and the next turn starts. `skills/ticket-swarm/webui/plan/webui-plan.mjs`
 5. One turn of the agent runs. `skills/ticket-swarm/webui/plan/webui-plan-turn.mjs`
 
-### Approve the scope, the UX, the UI and the architecture of a plan
+### Approve the scope, the UI, the UX and the architecture of a plan
 
-The owner approves one station after the other, and each approval starts the turn of the next one.
+The owner approves the scope, then the three views of the contract in any order, and an approval starts the turn that is still missing.
 
 1. The owner reads the scope and presses Approve the scope. `skills/ticket-swarm/webui/v2/views/plan/plan.mjs` Frame: the scope as one sheet, with the track of stations over it and the approval at the foot.
-2. The page finds the station that opens and the turn it needs. `skills/ticket-swarm/webui/plan/plan-stations.mjs`
+2. The page opens the three views of the contract and finds the turn that comes next. `skills/ticket-swarm/webui/plan/plan-stations.mjs`
 3. The server saves the approval and starts the turn. `skills/ticket-swarm/webui/plan/webui-plan-routes.mjs`
-4. The planner marks the journeys, then, after the drawings, the architecture. `skills/ticket-swarm/webui/plan/webui-impact.mjs`
+4. The planner lists the screens and the journeys in one turn, and the architecture in another. `skills/ticket-swarm/webui/plan/webui-impact.mjs`
 5. The designer draws each screen. `skills/ticket-swarm/webui/plan/webui-design-turn.mjs`
 6. The planner cuts the tickets from the approved contract. `skills/ticket-swarm/webui/plan/webui-plan-tickets.mjs`
+
+### Talk to the agent of one view of the contract
+
+The owner asks about the UI, the UX or the architecture of a plan, or changes it, in the chat of that view.
+
+1. The owner opens a view and writes in the chat beside it. `skills/ticket-swarm/webui/v2/views/plan/plan-agents.mjs` Frame: a view of the contract with its own chat at the right, and a chip for the planner and for each of the three.
+2. The server opens the lasting chat of that view. `skills/ticket-swarm/webui/pet/pet-session.mjs`
+3. The message takes with it what changed in the plan since the last one. `skills/ticket-swarm/webui/plan/webui-view-agents.mjs`
+4. The agent answers, or proposes a change with its tool. `skills/ticket-swarm/mcp/contract-tools.mjs`
+5. The owner reads the change on its card and accepts it. `skills/ticket-swarm/webui/v2/shell/talk-change.mjs`
+6. The change goes into that view, and the other approvals stay. `skills/ticket-swarm/webui/plan/webui-contract-change.mjs`
 
 ### Plan a change that nobody sees on screen
 
@@ -45,7 +56,7 @@ The owner approves that every screen stays as it is, and the plan goes from the 
 1. The owner reads the word of the planner on the scope, and can turn it. `skills/ticket-swarm/webui/v2/views/plan/plan-spec.mjs`
 2. The server takes the word of the owner. `skills/ticket-swarm/webui/plan/webui-plan-routes.mjs`
 3. The word is saved, and an approved scope stays approved. `skills/ticket-swarm/webui/plan/webui-plan-shows.mjs`
-4. UX and UI are skipped, and UX opens again when the plan touches a screen. `skills/ticket-swarm/webui/plan/plan-stations.mjs`
+4. UI and UX are skipped, and UX opens again when the plan touches a screen. `skills/ticket-swarm/webui/plan/plan-stations.mjs`
 
 ### Publish the draft as a feature
 

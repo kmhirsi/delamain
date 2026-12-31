@@ -66,8 +66,8 @@ const stamp = () => h('span', { class: 'pf-stamp' }, glyph('check'), 'Approved')
 const still = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const SHOWN = {
-  same: ['Nothing changes on screen.', 'UX and UI are skipped, and every screen must stay as it is.', 'Open UX and UI'],
-  changes: ['Changes what people see.', 'You approve UX and UI before the architecture.', 'Skip UX and UI'],
+  same: ['Nothing changes on screen.', 'UI and UX are skipped, and every screen must stay as it is.', 'Open UI and UX'],
+  changes: ['Changes what people see.', 'You approve UI, UX and the architecture, in any order.', 'Skip UI and UX'],
 };
 
 const other = (shows) => (shows === 'same' ? 'changes' : 'same');

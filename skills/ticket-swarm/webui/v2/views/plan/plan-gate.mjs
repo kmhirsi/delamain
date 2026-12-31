@@ -8,6 +8,7 @@ import {
   nowOf,
   stationsOf,
   staysSame,
+  worksAt,
 } from '../../../plan/plan-stations.mjs';
 import { keptMapTickets } from './plan-draft.mjs';
 import { blockers, decidingLens, impactPrice, mockupsLeft, openDecisions } from './plan-lenses.mjs';
@@ -101,7 +102,7 @@ function scope(session, fx) {
         says: ['Scope to approve', 'Approve the scope'],
         text: staysSame(session)
           ? 'Nothing changes on screen, so Architecture is next.'
-          : 'UX, UI and Architecture are drawn from what you approve here.',
+          : 'UI, UX and Architecture are drawn from what you approve here.',
       });
 }
 
@@ -118,14 +119,19 @@ const LENS = {
     doing: ['Reading the parts', 'The planner finds the files behind each journey and screen.'],
     start: 'Find the files',
   },
-  ui: { name: 'UI', ask: 'Is this how it should look?' },
+  ui: {
+    name: 'UI',
+    ask: 'Is this how it should look?',
+    doing: ['Listing the screens', 'The planner says what changes on each screen, then the designer draws them.'],
+    start: 'Start the UI',
+  },
 };
 
 const fixAsk = (left) =>
   ['Fix the items that do not check:', ...left.map((one) => `- ${one}`)].join('\n').slice(0, 7000);
 
 function fails(session, fx, lens, left) {
-  return go('fix-items', 'Ask the planner to fix them', () => fx.impact?.(fixAsk(left)), {
+  return go('fix-items', 'Ask the planner to fix them', () => fx.impact?.(fixAsk(left), {}, lens), {
     tone: 'red',
     lead: `${plural(left.length, 'thing')} to fix before you approve ${LENS[lens].name}.`,
     text: left[0],
@@ -169,8 +175,8 @@ function lensGate(session, fx, lens) {
     return work('Updating the plan', 'The rest of the plan follows your change.');
   }
   if (empty) {
-    return go('estimate-impact', LENS[lens].start, () => fx.impact?.(''), {
-      lead: `${LENS[lens].name} is next.`,
+    return go('estimate-impact', LENS[lens].start, () => fx.impact?.('', {}, lens), {
+      lead: `${LENS[lens].name} is not started.`,
       says: [`${LENS[lens].name} to start`, `Start ${LENS[lens].name}`],
       text: `One planner turn, ${impactPrice(session)}.`,
       off: fx.sending,
@@ -219,10 +225,8 @@ function screensGate(session, fx) {
   if (busy) {
     return busy;
   }
-  if (!session.impact || thinking(session) || rippling(session)) {
-    return session.impact
-      ? work('Updating the plan', 'The rest of the plan follows your change.')
-      : wait('Approve UI', { lead: 'UX is first.', text: '', says: ['UX is first', 'UX is first'] });
+  if (!session.impact || list(session.impact.waits).includes('ui') || thinking(session) || rippling(session)) {
+    return lensGate(session, fx, 'ui');
   }
   const screens = list(session.screens);
   const todo = screens.filter(({ id }) => latestOf(mockupOf(session, id)) === 0);
@@ -380,7 +384,7 @@ function viewsGate(session, fx) {
   });
 }
 
-function nowGate(session, fx, now) {
+function gateAt(session, fx, now) {
   const uncut = now === 'tickets' && list(session.draft?.tickets).length === 0;
   const failed = Boolean(session.error) && !thinking(session) && !session.published;
   if (failed && !uncut) {
@@ -422,7 +426,9 @@ function lookBack(session, fx, shown) {
   const after = afterOf(session, shown).map((one) => one.name);
   const change = session.published
     ? 'This is what was agreed.'
-    : `You can change it here; that reopens ${names(after)}.`;
+    : here.contract
+      ? 'You can still change it here, then approve it again.'
+      : `You can change it here; that reopens ${names(after)}.`;
   return back(() => fx.pick?.(null), {
     lead: `${here.name} ${here.done}.`,
     text: KEPT[shown] ?? change,
@@ -437,8 +443,7 @@ const noted = (gate, note) =>
     : { tone: 'amber', lead: null, text: note };
 
 export function gateFor(session, fx = {}, shown = nowOf(session)) {
-  const now = nowOf(session);
-  const gate = fx.history || shown !== now ? lookBack(session, fx, shown) : nowGate(session, fx, now);
+  const gate = fx.history || !worksAt(session, shown) ? lookBack(session, fx, shown) : gateAt(session, fx, shown);
   const note = fx.note || (TURNS.has(gate.item) && session.views?.error);
   const said = note ? noted(gate, note) : {};
   const pressed = fx.pressing ? { kind: 'work', item: 'step-busy', act: null, share: null, ...fx.pressing } : {};
@@ -447,7 +452,7 @@ export function gateFor(session, fx = {}, shown = nowOf(session)) {
 
 export const stepWorks = (session, fx = {}) => {
   const now = nowOf(session);
-  return now !== 'idea' && nowGate(session, fx, now).kind === 'work';
+  return now !== 'idea' && gateAt(session, fx, now).kind === 'work';
 };
 
 const stopped = (session) => Boolean(session.error) && !thinking(session);

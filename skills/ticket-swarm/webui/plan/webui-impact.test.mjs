@@ -299,7 +299,7 @@ test('sign-offs: refused with failed items or open decisions, cleared by a choic
   const placed = { ...RAW, screens: [{ id: 'mockups', place: 'plan' }] };
   const impact = checkImpact(cleanImpact(placed), FACTS, readFile);
   sessionIn(home, withScreen({ impact }));
-  assert.deepEqual(unsigned(loadSession({ home, id: 's1' })), ['story', 'code', 'ui']);
+  assert.deepEqual(unsigned(loadSession({ home, id: 's1' })), ['ui', 'story', 'code']);
   assert.throws(() => signOff({ home, id: 's1', lens: 'story' }), /do not check/u);
   assert.throws(() => signOff({ home, id: 's1', lens: 'map' }), /Name a lens/u);
   assert.throws(() => signOff({ home, id: 's1', lens: 'ui' }), /Choose first: Tabs or panes\?/u);
@@ -346,7 +346,7 @@ test('a plan with no screen but a new component has the UI lens, which waits for
   const impact = checkImpact(cleanImpact({ components: [{ name: 'Lens tab', change: 'new' }] }), FACTS, readFile);
   sessionIn(home, { id: 'parts', idea: 'A component', decisions: [], impact });
   const session = loadSession({ home, id: 'parts' });
-  assert.deepEqual(lensesOf(session), ['story', 'code', 'ui']);
+  assert.deepEqual(lensesOf(session), ['ui', 'story', 'code']);
   assert.deepEqual(lensesOf(session, { withoutMockups: true }), ['story', 'code']);
   assert.throws(() => signOff({ home, id: 'parts', lens: 'ui' }), /Approve the mockups first: Lens tab component/u);
   patchSession({ home, id: 'parts', patch: () => ({ approved: { 'component-lens-tab': 1 } }) });
@@ -515,7 +515,7 @@ test('an impact turn with a failed item is told why and written again, then save
     '```json\n{"files":[{"path":"nope/x.mjs","change":"edit"},{"path":"a.mjs","change":"edit","read":true}]}\n```';
   const good = '```json\n{"story":{"text":"As an owner..."},"files":[{"path":"a.mjs","change":"edit"}]}\n```';
   const seen = [];
-  const spawn = fakeClaude([answer(bad, 0.1), answer(good, 0.2, [path.join(root, 'a.mjs')])], seen);
+  const spawn = fakeClaude([answer(bad, 0.1), answer(good, 0.3, [path.join(root, 'a.mjs')])], seen);
   const impact = await impactTurn({ home, root, spawn, cfg: {}, provider: 'claude' }, { id: 's1', ask: 'fewer files' });
   assert.equal(impact.story.text, 'As an owner...');
   assert.equal(impact.ask, 'fewer files');

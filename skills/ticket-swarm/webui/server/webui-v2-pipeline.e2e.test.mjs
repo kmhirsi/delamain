@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { skipReason } from '../../fixtures/phone-walk.mjs';
 import { IDEA, REFACTOR, TICKETS, planWalk } from '../../fixtures/plan-walk.mjs';
+import { watchPlan } from '../../fixtures/tell-plan.mjs';
 
 const skip = await skipReason();
 const OPTIONS = { timeout: 240e3, skip };
@@ -33,11 +34,13 @@ async function onPlan(t, { viewport = { width: 1440, height: 900 }, held = [], r
   const walk = await planWalk({ refactor });
   held.forEach(walk.hold);
   const context = await browser.newContext({ viewport, colorScheme: 'dark' });
+  const page = await context.newPage();
+  const tell = watchPlan(t, walk, page);
   t.after(async () => {
+    await tell();
     await context.close();
     await walk.close();
   });
-  const page = await context.newPage();
   page.setDefaultTimeout(40e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -106,16 +109,26 @@ test('a plan goes from its first question to the build, one step at a time', OPT
   hold('design');
   await press('approve-scope');
   await page.locator(works).waitFor({ timeout: AT_ONCE });
-  await at('story');
-  assert.match(await words(), /Marking the journeys/u);
+  await at('ui');
+  assert.match(await words(), /Listing the screens/u);
   release('design');
 
-  await page.locator(`${go}[data-item="signoff:story"]`).waitFor();
+  await page.locator(`${go}[data-item="signoff:ui"]`).waitFor();
+  assert.deepEqual(turnsOf(walk).filter((name) => name === 'code').length, 0, 'the architecture waits to be asked');
+  await page.locator('[data-item="tile:code"]').click();
+  await at('code');
+  assert.match(await words(), /Architecture is not started\..*Find the files$/u);
+  await page.locator('[data-item="tile:story"]').click();
+  await at('story');
   const places = page.locator('.ct-list [data-key^="place:"]');
   await places.nth(1).waitFor();
   assert.equal(await places.count(), 2);
   await press('signoff:story');
   await at('ui');
+  assert.equal(
+    await page.locator('[data-item="tile:tickets"]').getAttribute('title'),
+    'Opens when UI and Architecture are approved.',
+  );
 
   await page.locator(`${go}[data-item="signoff:ui"]`).waitFor();
   assert.equal(await page.locator('.pu-card').count(), 2, 'every drawing at once');
@@ -148,16 +161,36 @@ test('a plan goes from its first question to the build, one step at a time', OPT
   assert.deepEqual(errors, []);
 });
 
+test('the screens are drawn by themselves after a turn that waited for the views', OPTIONS, async (t) => {
+  const { page, answerAll, press, id, url } = await onPlan(t);
+  await answerAll();
+  let held = 0;
+  await page.route('**/plan/impact', async (route) => {
+    held += 1;
+    await route.fulfill({ json: { held: true } });
+  });
+  await press('approve-scope');
+  await page.locator(`${go}[data-item="estimate-impact"]`).waitFor();
+  assert.equal(held, 1);
+  const headers = { origin: url, 'content-type': 'application/json' };
+  const made = await fetch(`${url}/plan/impact`, { method: 'POST', headers, body: JSON.stringify({ id }) });
+  assert.equal(made.status, 200);
+  await page.locator(`${go}[data-item="signoff:ui"]`).waitFor();
+});
+
 test('a step that is done opens to be read, and the foot leads back', OPTIONS, async (t) => {
   const { page, errors, at, words, answerAll, press } = await onPlan(t);
   await answerAll();
   await press('approve-scope');
-  await page.locator(`${go}[data-item="signoff:story"]`).waitFor();
+  await page.locator(`${go}[data-item="signoff:ui"]`).waitFor();
   await page.locator('[data-item="tile:spec"]').click();
   await at('spec');
-  assert.match(await words(), /^Scope is approved\. You can change it here; that reopens UX and UI\. Back to UX$/u);
+  assert.match(
+    await words(),
+    /^Scope is approved\. You can change it here; that reopens UI, UX and Architecture\. Back to UI$/u,
+  );
   await press('next');
-  await at('story');
+  await at('ui');
   assert.deepEqual(errors, []);
 });
 
@@ -167,11 +200,12 @@ test('a turn that fails says so and one press tries it again', OPTIONS, async (t
   await answerAll();
   failNext('design', 2);
   await press('approve-scope');
-  await at('story');
+  await at('ui');
   const again = page.locator('.pf-step[data-tone="red"]').locator(go);
   await again.waitFor();
   assert.match(await words(), /^That did not work\. .*Try again$/u);
   await again.click();
+  await page.locator('[data-item="tile:story"]').click();
   await page.locator(`${go}[data-item="signoff:story"]`).waitFor();
   assert.equal(turnsOf(walk).filter((name) => name === 'design').length, 3);
   assert.deepEqual(errors, []);
@@ -212,11 +246,11 @@ test('the owner opens UX on a plan that the planner calls a refactor, and closes
   await toScope();
   await page.locator('[data-item="say-shows"]').click();
   await page.locator('.pf-shows[data-shows="changes"]').waitFor();
-  assert.match(await words(), /UX, UI and Architecture are drawn from what you approve here/u);
+  assert.match(await words(), /UI, UX and Architecture are drawn from what you approve here/u);
   await press('approve-scope');
   await at('story');
   await page.locator(`${go}[data-item="signoff:story"]`).waitFor();
-  assert.equal(turnsOf(walk).at(-1), 'design');
+  assert.equal(turnsOf(walk).filter((name) => name === 'design').length, 1);
   await page.locator('[data-item="tile:spec"]').click();
   await at('spec');
   await page.locator('[data-item="say-shows"]').click();

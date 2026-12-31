@@ -1,6 +1,7 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { renameRetry } from '../../runner/interface-files.mjs';
 import { designTurn, proseOf } from './webui-design-turn.mjs';
 import { lookChoices, lookKept, unlikeOf } from './webui-look.mjs';
 import { addCost, addMockupChat, loadSession, patchSession, PlanError, versionKept } from './webui-plan.mjs';
@@ -278,7 +279,7 @@ export async function saveMockup({
   } catch (error) {
     noPicture = firstLine(error);
   } finally {
-    renameSync(draft, file.html);
+    renameRetry(draft, file.html);
   }
   if (noPicture) {
     return { ...file, noPicture, ...(crop ? { cropped: true } : {}), ...(forms.length > 1 ? { forms } : {}) };

@@ -1,6 +1,7 @@
 import { execFile, spawn as nodeSpawn } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { renameRetry } from '../../runner/interface-files.mjs';
 import { ActionError, guard, readBody, reply } from '../server/webui-http.mjs';
 import { isRemote } from '../server/webui-trust.mjs';
 
@@ -61,7 +62,7 @@ export function noteRepo({ home, root, port, now = new Date() }) {
   mkdirSync(path.dirname(file), { recursive: true });
   const draft = `${file}.${process.pid}.tmp`;
   writeFileSync(draft, `${JSON.stringify({ repos: [entry, ...others].slice(0, MAX) }, null, 2)}\n`);
-  renameSync(draft, file);
+  renameRetry(draft, file);
   return entry;
 }
 
@@ -262,7 +263,7 @@ export function forgetRepo({ home, root }) {
   const file = fileOf(home);
   const draft = `${file}.${process.pid}.tmp`;
   writeFileSync(draft, `${JSON.stringify({ repos: kept }, null, 2)}\n`);
-  renameSync(draft, file);
+  renameRetry(draft, file);
 }
 
 const terminalOf = (remote) => (remote ? 'its terminal on the PC' : 'its terminal');
