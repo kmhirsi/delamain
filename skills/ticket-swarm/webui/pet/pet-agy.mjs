@@ -181,10 +181,11 @@ export function agyChats({
   async function connect(t, live) {
     const { client } = live;
     const known = t.state.meta.session;
+    const { args, system } = wiring(t);
     const setup = {
       cwd: root,
-      mcpServers: [{ name: SERVER, command: process.execPath, args: wiring(t).args, env: [] }],
-      _meta: { antigravity: { systemPrompt: { append: wiring(t).system(callIn) } } },
+      mcpServers: args ? [{ name: SERVER, command: process.execPath, args, env: [] }] : [],
+      ...(system ? { _meta: { antigravity: { systemPrompt: { append: system(callIn) } } } } : {}),
     };
     await client.hello();
     if (known) {
@@ -320,7 +321,7 @@ export function agyChats({
       pending: 0,
       running: 0,
       stops: 0,
-      allow: allow(),
+      allow: allow(t),
       spent: 0,
       idle: false,
       muted: false,
