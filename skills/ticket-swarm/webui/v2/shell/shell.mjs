@@ -37,6 +37,7 @@ import {
 } from './status.mjs';
 import { asksSheet, hereSheet, withSheet } from './here-sheet.mjs';
 import { remoteMark } from './remote-mark.mjs';
+import { startGitMark } from './git-mark.mjs';
 import { failureOf, refusalWords } from './failure.mjs';
 import { GONE } from './remote-panel.mjs';
 import { isRemotePage, keepAboveKeyboard } from './device.mjs';
@@ -90,6 +91,7 @@ const navigation = () => ({
   failures,
   draft,
   redraw: () => void renderView(),
+  follow: branchChanged,
 });
 
 async function renderView() {
@@ -542,6 +544,7 @@ preloadViews();
 if (globalThis.visualViewport) {
   keepAboveKeyboard(document.documentElement, visualViewport);
 }
+startGitMark(navigation);
 changeRoute();
 renderPanel();
 connect();

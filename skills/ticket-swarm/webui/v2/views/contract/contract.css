@@ -98,7 +98,8 @@
   color: var(--red);
 }
 
-.ct-host {
+.ct-host,
+.g-sp-map {
   display: flex;
   flex-direction: column;
   min-width: 0;

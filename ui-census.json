@@ -170,6 +170,11 @@
       "reason": "The height and camera of the feature canvas, from its laid-out graph and the pointer"
     },
     {
+      "match": "skills/ticket-swarm/webui/v2/views/git/*.mjs#.style.transform =",
+      "kinds": ["inline"],
+      "reason": "The camera of the branches picture, and the place of the file box and the tip beside the block they explain, all measured at run time"
+    },
+    {
       "match": "skills/ticket-swarm/webui/v2/views/insights/viz.mjs#.style.*",
       "kinds": ["inline"],
       "reason": "Places the chart tooltip next to the hovered mark"

@@ -69,7 +69,10 @@ export function judgeTree(one, { here, now, landed, young, lonely, files, touche
     };
   }
   if (fresh && !landed) {
-    return { sort: 'use', why: `Something changed here ${daysOf(age)} ago` };
+    return {
+      sort: 'use',
+      why: age < DAY ? 'Something changed here today' : `Something changed here ${daysOf(age)} ago`,
+    };
   }
   return {
     sort: 'look',

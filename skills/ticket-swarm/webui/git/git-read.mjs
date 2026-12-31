@@ -170,7 +170,13 @@ export async function basesOf(cwd, held = new Map()) {
     ...[...held.keys()].map((name) => [name, `refs/heads/${name}`]),
   ];
   const there = await Promise.all(wanted.map(async ([, ref]) => refExists(cwd, ref)));
-  return { remote, main, bases: wanted.filter((_, i) => there[i]) };
+  const bases = wanted.filter((_, i) => there[i]);
+  const newer =
+    remote &&
+    there[0] &&
+    there[1] &&
+    (await run(cwd, ['merge-base', '--is-ancestor', wanted[0][1], wanted[1][1]])).code === 0;
+  return { remote, main, bases: newer ? [bases[1], bases[0], ...bases.slice(2)] : bases };
 }
 
 export async function familyOf(cwd, { held = new Map(), now = Date.now() } = {}) {

@@ -1,4 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
+import { readMap } from './git-map.mjs';
 import { keptThread } from '../server/kept-thread.mjs';
 import { RefusalError, guard, readBody, reply } from '../server/webui-http.mjs';
 
@@ -62,8 +63,18 @@ export function gitRoutes({ root, home, changed = () => {} }) {
       } catch {}
     }
   };
+  const diskNow = async (again) => {
+    const places = await reader.call('placesFor', where);
+    return sizes.call('diskOf', { ...places, again });
+  };
   return {
     reads: {
+      '/git/mark': read(async (url) => {
+        const all = url.searchParams.get('all') === '1';
+        const disk = all ? await diskNow(false).catch(() => null) : null;
+        const found = await reader.call('markOf', where, { all, sizes: disk?.sizes });
+        return found.ok ? { ...found, measuring: Boolean(disk?.measuring) } : { ok: true, n: 0, mb: 0 };
+      }),
       '/git': read(async (url) => reader.call('viewOf', where, url.searchParams.get('place'))),
       '/git/trees': read(async () => reader.call('treesView', where)),
       '/git/one': read(async (url) =>
@@ -75,10 +86,12 @@ export function gitRoutes({ root, home, changed = () => {} }) {
           b: targetIn(url, 'b'),
         }),
       ),
+      '/git/map': read(async (url) => {
+        const found = await reader.call('rootFor', where, url.searchParams.get('place'));
+        return found.ok ? { ok: true, ...(await readMap(found.root ?? root)) } : found;
+      }),
       '/git/disk': read(async (url) => {
-        const places = await reader.call('placesFor', where);
-        const disk = await sizes.call('diskOf', { ...places, again: url.searchParams.get('again') === '1' });
-        return { ok: true, ...disk };
+        return { ok: true, ...(await diskNow(url.searchParams.get('again') === '1')) };
       }),
     },
     posts: {

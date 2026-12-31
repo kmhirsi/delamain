@@ -493,7 +493,11 @@ pre {
 .pu-track-key span,
 .ck-tray-sum > span,
 .insights .key li,
-.talk-draft-commit .ck-meta {
+.talk-draft-commit .ck-meta,
+.g-mp-off > span,
+.g-fb-st,
+.g-cu-disk,
+.g-page .mono:has(> .icon) {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -648,7 +652,8 @@ pre {
   line-height: 1.75;
 }
 
-.branch-note > svg {
+.branch-note > svg,
+.g-ft {
   flex: none;
   width: 0.875rem;
   height: 0.875rem;
@@ -692,7 +697,9 @@ pre {
 
 .repo-item,
 .orch-filter,
-.pc-line {
+.pc-line,
+.g-place-end,
+.g-rp .caps {
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -1218,7 +1225,8 @@ main.view-leaving {
   color: var(--muted);
 }
 
-.empty :is(h1, h2) {
+.empty :is(h1, h2),
+.g-empty h2 {
   margin: 0;
   color: var(--text);
   font-size: var(--text-heading);
@@ -1940,7 +1948,11 @@ svg,
 .commit-done,
 .commit-branch,
 .remote-ready,
-.su-verdict {
+.su-verdict,
+.g-dk[data-slim] > span,
+.g-dk header,
+.g-rp-row,
+.g-rp-pin {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -2255,7 +2267,8 @@ span.stepper,
 .ex-limit,
 .orch-status,
 .pu-compare-bar label,
-.pv-allow {
+.pv-allow,
+.g-banner b {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -2529,7 +2542,8 @@ a.card[data-lit] {
 .sech p,
 .ph p,
 .ts-l :is(small, p),
-.abs p {
+.abs p,
+.g-hint {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-small);

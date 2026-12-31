@@ -154,12 +154,31 @@ export async function treesView(where) {
   });
 }
 
+export async function markOf(where, { all: wanted = false, sizes = {} } = {}) {
+  return answer(async () => {
+    const all = await placeOf(where, null);
+    const { files, more } = await workOf(all.place);
+    const { list } = wanted ? await verdictsOf(all) : { list: [] };
+    const mb = list
+      .filter((one) => one.sort === 'safe' && one.place && !one.gone)
+      .reduce((sum, one) => sum + (sizes[one.place]?.mb ?? 0), 0);
+    return { place: all.place.id, name: all.place.name, n: files.length + (more ?? 0), mb };
+  });
+}
+
 export async function placesFor(where) {
   const all = await placesOf(where);
   return {
     main: all.main.path,
     places: all.places.filter((one) => !one.bare).map(({ id, path, gone }) => ({ id, path, gone })),
   };
+}
+
+export async function rootFor(where, id) {
+  return answer(async () => {
+    const { place } = await placeOf(where, id);
+    return { root: place.fam === 'main' ? null : place.path };
+  });
 }
 
 export async function oneOf(where, asked) {
