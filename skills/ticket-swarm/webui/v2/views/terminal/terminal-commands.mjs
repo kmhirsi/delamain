@@ -141,7 +141,7 @@ export const heldLine = (one, go) => {
     'button',
     { type: 'button', class: 'tm-held', title: 'Go to this command' },
     icon('next'),
-    h('span', { class: 'tm-held-text' }, one.text),
+    h('code', { class: 'tm-held-text' }, one.text),
     h('small', {}, one.ms === undefined ? 'runs now' : tookWords(one.ms)),
   );
   line.dataset.tone = one.code ? 'bad' : 'good';

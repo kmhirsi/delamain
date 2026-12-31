@@ -8,13 +8,14 @@ The Web UI has a terminal: the shells of the machine, in tabs and side by side, 
 | -------------------- | --------------------------------------------------------------------- | --------------------- | ------------------------------------------------------- |
 | Pseudo-terminal      | `@lydell/node-pty` 1.2.0-beta.19, optional                            | 12 MB on Windows      | MIT                                                     |
 | Drawing in the page  | `@xterm/xterm` 6 with WebGL, search, links, images, graphemes and fit | 11 MB                 | MIT                                                     |
-| Screen in the server | `@xterm/headless` with serialize                                      | 2 MB                  | MIT                                                     |
+| Screen in the server | `@xterm/headless`, with a small serialiser of our own                 | 2 MB                  | MIT                                                     |
 | Socket               | `ws`, no dependency of its own                                        | 0.2 MB                | MIT                                                     |
 | Icons                | Symbols Nerd Font Mono as WOFF2, in the package                       | 1.2 MB                | MIT, with the licences of its sets in `fonts/NOTICE.md` |
 
 - **`node-pty` itself** is 64 MB, for it has the files of every system, and it compiles on Linux when it is installed. `@lydell/node-pty` is the same code with one small package per system and no install script. Its price: another person packs it, and its version is a beta. It is an optional dependency, so a system it does not know still installs Delamain, with no terminal.
 - **`ghostty-web`** draws well and is smaller, but it has no WebGL, search, link or image add-on yet.
 - **On Windows we use the ConPTY that comes with the package**, not the one of Windows. That one moves the marks of a prompt before its text, and drops images.
+- **Our own serialiser (`terminal-screen.mjs`)**: that of xterm.js drew wrapped lines and colours of a full-screen program wrongly after a reload.
 - **WebSocket, not `/events` and `POST`.** One ordered stream both ways, and one place to check who may ask.
 
 ## Shell integration

@@ -4,10 +4,10 @@ import { MARK_OSC, fromBase64, readMark, readTyped } from './terminal-marks.mjs'
 import { branchOf, hostFolder } from './terminal-paths.mjs';
 import { familyOf } from './terminal-history.mjs';
 import { launchOf } from './terminal-profiles.mjs';
+import { screenKeeper } from './terminal-screen.mjs';
 
 const load = createRequire(import.meta.url);
 const { Terminal } = load('@xterm/headless');
-const { SerializeAddon } = load('@xterm/addon-serialize');
 
 const SCROLLBACK = 5000;
 const COMMANDS_MAX = 400;
@@ -66,8 +66,7 @@ export function terminalSession({
   const secret = randomBytes(12).toString('hex');
   const launch = launchOf(profile, { secret, cwd, history: history.folder(), prompt, version });
   const term = new Terminal({ ...size, scrollback: SCROLLBACK, allowProposedApi: true });
-  const pack = new SerializeAddon();
-  term.loadAddon(pack);
+  const screen = screenKeeper(term);
   const child = pty.spawn(launch.file, launch.args, {
     name: 'xterm-256color',
     ...size,
@@ -251,7 +250,7 @@ export function terminalSession({
       secret,
       cols: term.cols,
       rows: term.rows,
-      d: pack.serialize({ scrollback: SCROLLBACK }),
+      d: screen.draw(),
       runs,
       commands: commands.map((one) => Object.assign(told(one), { up: up(one.marker), top: up(one.top) })),
       prompt: up(prompted),

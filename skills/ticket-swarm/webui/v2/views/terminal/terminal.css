@@ -7,6 +7,7 @@
 }
 
 #terminal {
+  --tm-icon: 0.875rem;
   --tm-back: light-dark(#fff, #0d1117);
   --tm-orange: light-dark(#c2410c, #f0883e);
   --tm-cursor: light-dark(#0969da, #58a6ff);
@@ -146,12 +147,14 @@
   overflow: hidden;
   max-width: 11rem;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tm-tab > small {
   padding: 0 var(--space-1);
   border-radius: var(--radius-mark);
   background: var(--raised);
+  color: var(--muted);
 }
 
 .tm-tab[data-news]::after {
@@ -203,8 +206,8 @@
 .tm-held svg,
 .tm-notice svg {
   flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
+  width: var(--tm-icon);
+  height: var(--tm-icon);
   fill: none;
   stroke: currentcolor;
   stroke-width: 1.5;
@@ -230,10 +233,14 @@
   flex: 1;
 }
 
-.tm-stage {
-  display: flex;
+.tm-stage,
+.tm-body {
   flex: 1;
   min-height: 0;
+}
+
+.tm-stage {
+  display: flex;
 }
 
 .tm-pane {
@@ -273,7 +280,6 @@
   padding: 0 var(--space-1) 0 var(--space-3);
   color: var(--muted);
   font-size: var(--text-small);
-  white-space: nowrap;
 }
 
 #terminal[data-split] .tm-pane[data-front] > .tm-head {
@@ -290,9 +296,10 @@
 }
 
 .tm-head > span {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--space-1);
+  white-space: nowrap;
 }
 
 .tm-head > .tm-where {
@@ -347,8 +354,6 @@
 
 .tm-body {
   position: relative;
-  flex: 1;
-  min-height: 0;
 }
 
 .tm-body[data-asking] {
@@ -403,11 +408,11 @@
 
 .tm-mark[data-tone='running'] > button::before {
   background: none;
-  box-shadow: inset 0 0 0 1.5px var(--blue);
+  box-shadow: inset 0 0 0 var(--edge) var(--blue);
 }
 
 .tm-mark > button:hover::before {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 18%, transparent);
+  box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--text) 18%, transparent);
 }
 
 .tm-ghost {
