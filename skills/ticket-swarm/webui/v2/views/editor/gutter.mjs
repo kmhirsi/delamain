@@ -1,7 +1,7 @@
 import { codeRows } from './code-rows.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { call } from './api.mjs';
-import { onDocs } from './docs.mjs';
+import { onDocs, seeSaved } from './docs.mjs';
 import { zoneWidget } from './engine.mjs';
 import { diffLines, kindOfHunk } from './line-diff.mjs';
 import { settings } from './settings.mjs';
@@ -50,6 +50,7 @@ function putBack(monaco, editor, doc, hunk) {
   editor.pushUndoStop();
   editor.executeEdits('delamain', [{ range, text }]);
   editor.pushUndoStop();
+  seeSaved(doc);
 }
 
 const act = (name, words, run) => {
