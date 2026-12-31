@@ -498,7 +498,8 @@ pre {
 .g-mp-off > span,
 .g-fb-st,
 .g-cu-disk,
-.g-page .mono:has(> .icon) {
+.g-page .mono:has(> .icon),
+.ed-count {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);

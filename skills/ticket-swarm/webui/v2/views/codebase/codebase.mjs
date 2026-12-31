@@ -86,7 +86,8 @@ import { planAll } from './codebase-plan-all.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { failureOf } from '../../shell/failure.mjs';
-import { openFileViewer } from '../../shell/file-viewer.mjs';
+import { openFileItems } from './codebase-open.mjs';
+import { fileMarks, onFileMarks, openFile, tellMapFacts } from '../../shell/editor-seat.mjs';
 import { petRect } from '../../shell/pet-ask.mjs';
 import { PHONE } from '../../shell/device.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
@@ -374,6 +375,8 @@ function closePanel() {
   location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL });
 }
 
+const PULSE_MS = 4000;
+
 const showFacts = (file) => goWith({ ...NO_PANEL, file });
 
 function panelSlot(snapshot, code) {
@@ -649,6 +652,7 @@ function stage(base, laid, changed, draft = null) {
   let agreed = null;
   let spots = new Map();
   let contract = null;
+  let pulsed = null;
   const own = { at: null };
   const canvas = h('canvas', { class: 'cb-canvas' });
   const narrow = matchMedia(PHONE);
@@ -731,6 +735,7 @@ function stage(base, laid, changed, draft = null) {
     const numbered = place !== null || query.look === 'on';
     const looks = { quality: lens === 'quality', calm, numbered, logos: lang !== null, changes: marked };
     items = drawWorld(seen, snapshot, { ...focus, ...looks });
+    items.push(...openFileItems(seen, fileMarks(), pulsed));
     if (inContract()) {
       spots = impactSpots(seen, agreed.marks);
       items.push(...heldRects().map((rect) => ({ kind: 'rect', cls: 'cb-pick', rect, radius: 1 })));
@@ -1153,7 +1158,7 @@ function stage(base, laid, changed, draft = null) {
   });
   const openCode = (file, line = codeLine(snapshot, file, query)) => {
     const known = snapshot.files.some((one) => one.path === file);
-    openFileViewer(file, {
+    openFile(file, {
       line,
       more: known ? { name: 'About the file', mark: 'eye', act: () => showFacts(file) } : null,
       branch: elsewhere(),
@@ -1180,6 +1185,35 @@ function stage(base, laid, changed, draft = null) {
       sync();
     },
   });
+  const repaintMarks = () => {
+    if (canvas.isConnected && view.camera) {
+      redraw();
+      apply();
+    }
+  };
+  const forgetMarks = onFileMarks(() => (page.root && !drawn.has(page.root) ? forgetMarks() : repaintMarks()));
+  if (!draft) {
+    tellMapFacts({
+      snapshot,
+      about: (file) => {
+        if (canvas.isConnected) {
+          showFacts(file);
+        } else {
+          location.hash = hashOf(null, { file });
+        }
+      },
+      show: (file) => {
+        const { part, area } = base.files.find((one) => one.path === file) ?? {};
+        location.hash = hashOf(part ? { part, area } : null, {});
+        pulsed = file;
+        repaintMarks();
+        setTimeout(() => {
+          pulsed = null;
+          repaintMarks();
+        }, PULSE_MS);
+      },
+    });
+  }
   canvas.addEventListener('fit', fitAll);
   canvas.addEventListener('pointermove', (e) => {
     const { left, top } = canvas.getBoundingClientRect();

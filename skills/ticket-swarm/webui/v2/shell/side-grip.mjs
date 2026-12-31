@@ -43,15 +43,15 @@ export function keyedSide(key, leap, { width, room, side }) {
   return to === undefined ? null : fitSide(to, room);
 }
 
-export function sideGrip({ name, repo, side = 'right', width, room, set, column = null }) {
+export function sideGrip({ name, repo, side = 'right', width, room, set, column = null, what = 'the chat' }) {
   const el = h('div', {
     class: 'side-grip',
     role: 'separator',
     tabindex: 0,
     'aria-orientation': 'vertical',
-    'aria-label': 'Width of the chat',
+    'aria-label': `Width of ${what}`,
     'aria-valuemin': SIDE.min,
-    title: 'Drag, or use the arrow keys, to resize the chat. Double-click for its usual width.',
+    title: `Drag, or use the arrow keys, to resize ${what}. Double-click for the usual width.`,
     'data-side': side,
     'data-item': 'side-grip',
     'data-no-drag': '',

@@ -10,7 +10,7 @@ import {
 } from './chat-model.mjs';
 import { btn, codeBlock, diffBlock, termBlock } from './code-block.mjs';
 import { h, icon } from './dom.mjs';
-import { openFileViewer } from './file-viewer.mjs';
+import { openFile } from './editor-seat.mjs';
 import { langOfFile } from './hl.mjs';
 import { renderMarkdown } from './markdown.mjs';
 import { orb } from './marks.mjs';
@@ -44,7 +44,7 @@ export function stepCtx(given = {}) {
     unfolded: false,
     tray: false,
     model: null,
-    openFile: (file, opts) => openFileViewer(file, opts),
+    openFile,
     taskOf: () => null,
     known: new Set(),
     waits: () => false,

@@ -45,6 +45,7 @@ import { lostNote } from './lost-note.mjs';
 import { loseStreams, pageStream, refuseStreams, tryStreams } from './stream.mjs';
 import { takenWords } from './toast.mjs';
 import { applyTheme } from './theme.mjs';
+import { seatEditor } from './editor-seat.mjs';
 import { terminalSeat } from './terminal-seat.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
@@ -483,6 +484,9 @@ function takeModel(text) {
   followed.text = text;
   const prev = state.model;
   state.model = JSON.parse(text);
+  if (!prev) {
+    seatEditor(state.model.webui.root);
+  }
   if (!prev && startsHere(state.model, location.hash)) {
     location.hash = '#start';
   }

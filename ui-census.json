@@ -267,6 +267,16 @@
       "match": "skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs#notice",
       "kinds": ["duplicate"],
       "reason": "Same tag shape only (a details with a summary and a body): the note of what blocks an approval, not a settings or retry control"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/git/git-branches.mjs#side",
+      "kinds": ["duplicate"],
+      "reason": "Same tag shape only (an icon, a name and a line of words): a side of the comparison of two branches is read only; the proposal of an agent in the editor has its three buttons"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/editor/change.mjs#propose",
+      "kinds": ["duplicate"],
+      "reason": "Same tag shape only (an icon, a name and a line of words): a side of the comparison of two branches is read only; the proposal of an agent in the editor has its three buttons"
     }
   ],
   "baseline": {
