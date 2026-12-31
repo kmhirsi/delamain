@@ -1,10 +1,9 @@
 import { h } from '../../shell/dom.mjs';
 import { blockers, lensesIn, unread } from './plan-lenses.mjs';
-import { askedOf, changeLine, diffLines, historyStage, questionTurns } from './plan-history.mjs';
-import { answersFold, askCard, askStrip, askThread, cardOf } from './plan-ask.mjs';
-import { changeTarget, label, thinking, ticketName } from './plan-session.mjs';
-import { markdown } from '../inspector/ticket-markdown.mjs';
-import { nowOf, stationFor, touchedOf } from '../../../plan/plan-stations.mjs';
+import { changeLine, diffLines, historyStage, questionTurns } from './plan-history.mjs';
+import { answersFold, askStrip, askThread, cardOf } from './plan-ask.mjs';
+import { asking, changeTarget, label, thinking, ticketName } from './plan-session.mjs';
+import { CONTRACT, nowOf, stationFor, touchedOf, worksAt } from '../../../plan/plan-stations.mjs';
 import { gateBar, gateFor, stepWorks } from './plan-gate.mjs';
 import { glyph, mark, subRows } from './plan-rail.mjs';
 import { frameHead, shortName } from './plan-shell.mjs';
@@ -15,11 +14,10 @@ import { holdStage, mapNote, oldNote } from './plan-fresh.mjs';
 import { specWork } from './plan-spec.mjs';
 import { ticketsWork } from './plan-tickets.mjs';
 import { stageOf } from './plan-stages.mjs';
-import { answerWords, drawingTake, hasTakes, takeOfV, vLabel } from './plan-takes.mjs';
+import { drawingTake, hasTakes, takeOfV, vLabel } from './plan-takes.mjs';
 import { linkNames } from './plan-names.mjs';
 import { optionsPanel } from './plan-takes-view.mjs';
 import { mockupOf, screenBlock, uiFocus } from './plan-ui.mjs';
-import { sayBlock, talkHead, workingLine, youBubble } from '../../shell/talk.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -39,7 +37,7 @@ export const partOf = (session, picked) => {
 
 const WHOLE = new Set(['spec', 'tickets']);
 
-const LENS = new Set(['code', 'story', 'ui']);
+const LENS = new Set(CONTRACT);
 
 const lensless = (r) => list(r.parts).every((part) => !LENS.has(part));
 
@@ -47,8 +45,6 @@ export const turnsOf = (session, part) =>
   list(session.revisions).filter(
     (r) => list(r.parts).includes(part) || (WHOLE.has(part) && Boolean(r.ask) && lensless(r)),
   );
-
-const costOfTurns = (turns) => `$${turns.reduce((n, r) => n + (Number(r.costUsd) || 0), 0).toFixed(2)}`;
 
 export { diffLines };
 
@@ -175,63 +171,6 @@ function signoffTab(session, fx, lens) {
   return out;
 }
 
-const yourTurn = ({ about, text }) =>
-  h(
-    'li',
-    { class: 'pf-turn pf-yours', 'data-item': 'your-turn' },
-    about ? h('span', { class: 'chip pf-about', 'data-tone': 'blue' }, `@ ${about}`) : null,
-    youBubble({ text }),
-  );
-
-const busyIn = (session, fx, part) =>
-  thinking(session) ||
-  (LENS.has(part) ? session.impactRunning || fx.impacting : WHOLE.has(part) && Boolean(fx.sending));
-
-function workingTurns(session, fx, part) {
-  const sent = fx.sent?.part === part ? fx.sent : null;
-  return busyIn(session, fx, part) || sent
-    ? [
-        sent ? yourTurn(sent) : null,
-        h(
-          'li',
-          { class: 'pf-turn', 'data-item': 'planner-working' },
-          workingLine('Reading the code and working on it…', session.model),
-        ),
-      ].filter(Boolean)
-    : [];
-}
-
-function receipt(fx, r) {
-  const asked = askedOf(r);
-  const turn = plannerTurn(fx, r, asked ? r.reply || 'Done: the plan is updated.' : r.what || '—');
-  return asked ? [yourTurn(asked), turn] : [turn];
-}
-
-function plannerTurn(fx, r, says) {
-  return h(
-    'li',
-    { class: 'pf-turn', 'data-rev': String(r.n) },
-    h('span', { class: 'pf-who' }, r.by === 'you' ? 'You' : r.by === 'designer' ? 'Designer' : 'Planner'),
-    sayBlock(says),
-    h(
-      'span',
-      { class: 'pf-rcpt' },
-      glyph('history'),
-      h('b', {}, `r${r.n - 1} → r${r.n}`),
-      r.costUsd ? ` $${Number(r.costUsd).toFixed(2)}` : '',
-      r.restored ? ` · restored r${r.restored}` : '',
-      r.n > 1
-        ? button(
-            `undo:${r.n}`,
-            () => fx.restore?.({ undo: r.n }),
-            { class: 'pf-undo', disabled: fx.saving ? true : null },
-            'Undo',
-          )
-        : null,
-    ),
-  );
-}
-
 const talksWith = (part, fx) => (part === 'ui' && fx.selected && !fx.aims?.ui ? 'designer' : 'planner');
 
 function wholeScope(session, part, fx) {
@@ -310,116 +249,36 @@ export function askScope(session, part, fx = {}) {
   };
 }
 
-const FIRST_WORDS = 160;
+const cardList = (item, turns) => (turns.length > 0 ? h('ol', { class: `pf-turns ${item}` }, ...turns) : null);
 
-function firstWords(text) {
-  const line = text.split('\n')[0].replaceAll('**', '').replaceAll('`', '');
-  return line.length > FIRST_WORDS ? `${line.slice(0, FIRST_WORDS)}…` : line;
+function asksWord(session) {
+  const open = asking(session).length;
+  return open > 0 && !thinking(session) ? `${plural(open, 'question')} for you` : '';
 }
 
-export const designerTurns = (session, screen) => list(session.mockupChat).filter((c) => screen && c.screen === screen);
-
-function designerTurn(mockup, c, newest = false) {
-  const name = (v) => vLabel(mockup, v);
-  const said = answerWords(c.answer);
-  return h(
-    'li',
-    { class: 'pf-turn', 'data-v': String(c.version ?? '') },
-    h('span', { class: 'pf-who' }, c.ask ? 'You' : 'Designer'),
-    h(
-      'span',
-      { class: 'pf-what' },
-      c.ask || (newest ? 'Drew it' : firstWords(said)) || '—',
-      c.ask && said && !newest ? h('small', {}, ` · ${firstWords(said)}`) : null,
-    ),
-    h(
-      'span',
-      { class: 'pf-rcpt' },
-      glyph('history'),
-      h('b', {}, c.parent ? `${name(c.parent)} → ${name(c.version)}` : c.version ? name(c.version) : '—'),
-      c.costUsd ? ` $${Number(c.costUsd).toFixed(2)}` : '',
-    ),
-    newest && said ? h('div', { class: 'pf-answer', 'data-item': 'designer-answer' }, markdown(said)) : null,
-  );
-}
-
-const turnList = (props, ...turns) =>
-  h('ol', { class: 'talk-log pf-turns', role: 'log', 'aria-live': 'polite', ...props }, ...turns);
-
-function askTurns(session, fx) {
-  const over = nowOf(session) !== 'interview' && !thinking(session);
-  const receipts = over ? turnsOf(session, 'interview').filter((r) => askedOf(r)) : [];
-  const sent = fx.sent?.part === 'interview' && !fx.sent.about ? yourTurn(fx.sent) : null;
-  return turnList(
-    { class: 'talk-log pf-turns pq-thread' },
-    ...askThread(fx.ui, session, { over }),
-    ...receipts.slice(-2).flatMap((r) => receipt(fx, r)),
-    sent,
-  );
-}
-
-function dockTurns(session, fx, part) {
+export function planCards(session, given = {}) {
+  const { part, fx } = framing(session, given);
+  const asks = asksWord(session);
+  const named = ({ before = [], after = [], strip = null }) => ({
+    asks,
+    strip,
+    before: before.filter(Boolean).map((el) => linkNames(h('div', { class: 'pf-cards' }, el), session)),
+    after: after.filter(Boolean).map((el) => linkNames(h('div', { class: 'pf-cards' }, el), session)),
+  });
   if (part === 'interview') {
-    return [askTurns(session, fx)];
+    const over = nowOf(session) !== 'interview' && !thinking(session);
+    const { before, after } = askThread(fx.ui, session, { over });
+    return named({
+      strip: askStrip(fx.ui, session),
+      before: [cardList('pq-thread', before)],
+      after: [cardList('pq-open', after)],
+    });
   }
   if (part === 'history') {
-    const asked = questionTurns(session, { asked: fx.asked });
-    return [
-      h(
-        'div',
-        { class: 'pf-dock-head' },
-        glyph('msg'),
-        h('b', {}, 'History'),
-        h('span', {}, ' with the planner · a question here reads the plan: it changes nothing and does not restore'),
-      ),
-      asked.length > 0 ? turnList({ 'data-item': 'questions' }, ...asked) : null,
-    ];
+    return named({ before: [cardList('pf-asked', questionTurns(session))] });
   }
-  if (talksWith(part, fx) === 'designer') {
-    const screen = list(session.screens).find((one) => one.id === fx.selected);
-    const turns = designerTurns(session, fx.selected);
-    const cost = turns.reduce((n, c) => n + (Number(c.costUsd) || 0), 0);
-    return [
-      h(
-        'div',
-        { class: 'pf-dock-head', 'data-item': 'designer-turns' },
-        glyph('msg'),
-        h('b', {}, screen?.title ?? fx.selected),
-        h(
-          'span',
-          {},
-          turns.length > 0
-            ? ` with the designer · ${plural(turns.length, 'turn')} · $${cost.toFixed(2)}`
-            : ' with the designer · No designer turn yet',
-        ),
-      ),
-      turns.length > 0
-        ? turnList(
-            { 'data-who': 'designer' },
-            ...turns.slice(-2).map((c) => designerTurn(mockupOf(session, fx.selected), c, c === turns.at(-1))),
-          )
-        : null,
-    ];
-  }
-  const turns = turnsOf(session, part);
-  const working = workingTurns(session, fx, part);
-  const last = turns.slice(working.length > 0 ? -1 : -2);
-  const answers = part === 'spec' && fx.ui ? answersFold(fx.ui, session) : null;
-  return [
-    h(
-      'div',
-      { class: 'pf-dock-head' },
-      glyph('msg'),
-      h('b', {}, shortName(part)),
-      h('span', {}, ` with the ${talksWith(part, fx)} · ${plural(turns.length, 'turn')} · ${costOfTurns(turns)}`),
-      turns.length > 0
-        ? button('read-thread', () => fx.historyOpen?.(), { class: 'ghost pf-link' }, 'Read the thread')
-        : null,
-    ),
-    answers || last.length + working.length > 0
-      ? turnList({}, answers, ...last.flatMap((r) => receipt(fx, r)), ...working)
-      : null,
-  ];
+  const fold = part === 'spec' && fx.ui ? answersFold(fx.ui, session) : null;
+  return named({ before: [cardList('pq-thread', [fold].filter(Boolean))] });
 }
 
 function optionsButton(fx, takes, open) {
@@ -453,53 +312,6 @@ function scopeChip(fx, part, scope) {
   );
 }
 
-function sendsTo(session, fx, part, scope) {
-  const who = talksWith(part, fx);
-  const open = part === 'interview' && scope.about;
-  const selected = part === 'history' ? fx.histRev : fx.aims?.[part] ? null : fx.selected;
-  return {
-    label: `${scope.send}: ${scope.scope}`,
-    words: scope.placeholder,
-    busy: !open && (fx.sending || scope.busy || busyIn(session, fx, part)),
-    send: (message) => fx.askSend?.(part, selected, fx.from, message),
-    who,
-  };
-}
-
-function dock(session, fx, part, card) {
-  const scope = askScope(session, part, fx);
-  const at = part === 'ui' ? fx.uiAt : null;
-  const takes = at?.screen && at.kind === 'screens' && at.shown > 0 ? at : null;
-  const optionsOpen = takes && fx.options?.screen === takes.screen.id;
-  const to = sendsTo(session, fx, part, scope);
-  fx.talk?.(to);
-  const pop = optionsOpen && !takes.mockup.running ? optionsPanel(session, fx, takes) : null;
-  const head = talkHead({
-    role: to.who === 'designer' ? 'Designer' : 'Planner',
-    model: session.model,
-    working: Boolean(busyIn(session, fx, part)) || list(session.asked).length > 0,
-    slot: true,
-  });
-  return h(
-    'aside',
-    { class: 'pf-dock', 'data-part': part, 'aria-label': 'Planner' },
-    head,
-    part === 'interview' ? askStrip(fx.ui, session) : null,
-    card,
-    ...dockTurns(session, fx, part),
-    pop,
-    h(
-      'div',
-      { class: 'pf-to' },
-      h('b', {}, `To the ${to.who}`),
-      scopeChip(fx, part, scope),
-      scope.about ? h('span', {}, 'It answers no question.') : null,
-      takes ? optionsButton(fx, takes, optionsOpen) : null,
-    ),
-    h('div', { 'data-seat': '' }),
-  );
-}
-
 function framing(session, given) {
   if (given.history) {
     return { part: 'history', fx: given };
@@ -512,17 +324,72 @@ function framing(session, given) {
   return { part, fx: { ...given, uiAt: at, selected: at.screen?.id ?? null, from: at.shown || null } };
 }
 
-export function planDock(session, given = {}) {
+function openCard(session, fx) {
+  const open = fx.ui ? asking(session).length : 0;
+  return open > 0
+    ? h(
+        'p',
+        { class: 'pf-agent-away', 'data-tone': 'amber' },
+        `The planner asks ${plural(open, 'question')}.`,
+        button('to-questions', () => fx.pick?.('interview', null), { class: 'ghost pf-link' }, 'Answer'),
+      )
+    : null;
+}
+
+export const agentPart = (session, given = {}) => {
+  const { part } = framing(session, given);
+  return LENS.has(part) ? part : 'plan';
+};
+
+export function agentFoot(session, given = {}) {
   const { part, fx } = framing(session, given);
-  const now = part === 'interview' || !fx.ui ? null : cardOf(fx.ui, session);
-  const card = now ? askCard(fx.ui, session, now) : null;
-  return { el: linkNames(dock(session, fx, part, card), session), card };
+  const scope = askScope(session, part, fx);
+  const at = part === 'ui' ? fx.uiAt : null;
+  const takes = at?.screen && at.kind === 'screens' && at.shown > 0 ? at : null;
+  const optionsOpen = Boolean(takes && fx.options?.screen === takes.screen.id);
+  const about = scope.aimed || (part === 'ui' && fx.selected);
+  return [
+    part === 'interview' ? null : openCard(session, fx),
+    optionsOpen && !takes.mockup.running ? optionsPanel(session, fx, takes) : null,
+    about || takes
+      ? h(
+          'div',
+          { class: 'pf-to' },
+          h('b', {}, 'About'),
+          scopeChip(fx, part, scope),
+          takes ? optionsButton(fx, takes, optionsOpen) : null,
+        )
+      : null,
+  ];
+}
+
+export function agentSees(session, given = {}) {
+  const { part, fx } = framing(session, given);
+  const about = fx.aims?.[part]?.full;
+  const screen = part === 'ui' ? list(session.screens).find((one) => one.id === fx.selected) : null;
+  const ticket = part === 'tickets' && fx.ui ? changeTarget(fx.ui, session) : null;
+  const question = part === 'interview' ? cardOf(fx.ui, session) : null;
+  const lines = [
+    question && question.status !== 'settled'
+      ? `The question "${question.question}" is open, with "${question.recommended}" recommended.`
+      : null,
+    ticket ? `The ticket "${ticketName(session, ticket)}" (id ${ticket}) is open: the message is about it.` : null,
+    part === 'history' ? `The history is open${fx.histRev ? ` at revision r${fx.histRev}` : ''}.` : null,
+    screen
+      ? `The drawing "${screen.title}" (id ${screen.id}) is open${fx.from ? `, at version ${fx.from}` : ', not drawn yet'}.`
+      : null,
+    about ? `The owner points at "${about}": the message is about it.` : null,
+  ].filter(Boolean);
+  return {
+    title: part === 'history' ? 'The history of the plan' : `${shortName(part)} of the plan`,
+    items: [{ id: 'at', label: 'What is open', lines }],
+  };
 }
 
 function notice(session, fx, lens) {
   const sig = session.signatures?.[lens];
   const changes = list(sig?.changes).length;
-  const gate = nowOf(session) === lens && !fx.history ? gateFor(session, fx) : null;
+  const gate = worksAt(session, lens) && !fx.history ? gateFor(session, fx, lens) : null;
   const fails = gate?.item === 'fix-items';
   if (changes === 0 && !fails) {
     return null;
@@ -626,7 +493,9 @@ const undrawn = (session) => !list(session.mockups).some(({ versions }) => list(
 const emptyAt = (session, part) => (part === 'ui' ? undrawn(session) : LENS.has(part) && lensEmpty(session, part));
 
 const holdsAt = (session, fx, part) =>
-  Boolean(session.views?.hold) && !fx.history && partOf(session, nowOf(session)) === part;
+  Boolean(session.views?.hold) &&
+  !fx.history &&
+  (partOf(session, nowOf(session)) === part || (worksAt(session, part) && emptyAt(session, part)));
 
 function mainOf(session, fx, part, note) {
   if (holdsAt(session, fx, part)) {

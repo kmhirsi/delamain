@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import { aboutOf, fileFinder, fileView, optionsOf, rawFile, skillList, uploadFile } from './pet-look.mjs';
+import { COMMANDS } from './pet-commands.mjs';
 import { petRoutes } from './pet-routes.mjs';
 
 const root = mkdtempSync(path.join(tmpdir(), 'pet-look-'));
@@ -46,7 +47,7 @@ describe('the skills a chat can use', () => {
         ['mine', 'Quoted: yes', 'you', undefined],
         ['pr', 'Write the body of a pull request.', 'this repo', undefined],
         ['tdd', 'Test first. Then code.', 'this repo', undefined],
-        ['compact', 'Make the chat shorter, to free room in the context.', 'built in', undefined],
+        ...COMMANDS.map(({ name, about, only }) => [name, about, 'built in', only]),
       ],
     );
   });

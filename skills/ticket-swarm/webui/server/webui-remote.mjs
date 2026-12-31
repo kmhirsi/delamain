@@ -1,5 +1,6 @@
-import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { renameRetry } from '../../runner/interface-files.mjs';
 import { isAlive, keyOf } from '../home/webui-repos.mjs';
 import { keepAwake } from './webui-awake.mjs';
 import { readStatus, selfOf, serveOff, serveOn, servesOf, stepsOf } from './webui-tailscale.mjs';
@@ -31,7 +32,7 @@ const writeJson = (file, value) => {
   mkdirSync(path.dirname(file), { recursive: true });
   const draft = `${file}.${process.pid}.tmp`;
   writeFileSync(draft, `${JSON.stringify(value, null, 2)}\n`);
-  renameSync(draft, file);
+  renameRetry(draft, file);
 };
 
 export function readSetting(home) {

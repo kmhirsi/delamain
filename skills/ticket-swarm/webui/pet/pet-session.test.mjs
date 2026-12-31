@@ -230,6 +230,31 @@ describe('the pet session, design notes', () => {
   });
 });
 
+describe('the pet session, a command for Run app', () => {
+  it('shows the command an agent offers, keeps what the owner chose, and drops a call with no command', async () => {
+    const made = draftRepo();
+    const { pet, id, child } = await startDrafting(made);
+    const hand = (use, input) =>
+      child.feed({
+        type: 'assistant',
+        message: {
+          id: `m-${use}`,
+          content: [{ type: 'tool_use', id: use, name: 'mcp__swarm-home__offer_run_app', input }],
+        },
+      });
+    hand('t1', { name: 'Site', command: 'npm run dev', address: 'localhost:5173' });
+    hand('t2', { name: 'Broken' });
+    const cards = async () =>
+      (await pet.view({ id, since: -1 })).changed.map(([, item]) => item).filter(({ kind }) => kind === 'offered');
+    const [card, ...rest] = await cards();
+    assert.deepEqual([card.app.command, card.state, rest.length], ['npm run dev', 'open', 0]);
+    pet.offer({ id, item: card.id, state: 'added' });
+    assert.equal((await cards())[0].state, 'added');
+    assert.throws(() => pet.offer({ id, item: 'gone', state: 'added' }), /gone/u);
+    pet.close();
+  });
+});
+
 describe('the pet session, attacks', () => {
   it('keeps the attack an agent hands in for the owner, runs nothing, and says why it refuses one', async () => {
     const made = draftRepo();
@@ -714,6 +739,7 @@ describe('the pet prompt', () => {
       'mcp__swarm-home__report_audit',
       'mcp__swarm-home__report_attack',
       'mcp__swarm-home__report_design_notes',
+      'mcp__swarm-home__offer_run_app',
       'mcp__swarm-home__findings',
       'mcp__swarm-home__accept_findings',
       'mcp__swarm-home__reopen_findings',
@@ -774,5 +800,83 @@ describe('the pet session, questions', () => {
     const told = await card();
     assert.deepEqual([told.state, told.answers], ['answered', ['Drop']]);
     pet.close();
+  });
+});
+
+const say = (pet, id, text, skill = null) =>
+  pet.send({ id, text, skill, attach: checkAttach({}), settings: { model: 'sonnet' } });
+
+const flagOf = ({ argv }) => (argv.includes('--autocompact') ? argv[argv.indexOf('--autocompact') + 1] : null);
+
+describe('the pet session, commands', () => {
+  it('sets the size of this chat alone: the next process gets it as a flag', async () => {
+    const { spawn, calls } = fakeSpawn();
+    const pet = sessions(spawn);
+    const { id } = await say(pet, null, 'Hi');
+    calls[0].child.feed({ type: 'system', subtype: 'init', session_id: 's9' });
+    calls[0].child.feed({ type: 'result', total_cost_usd: 0.01 });
+    await until(async () => !(await pet.view({ id, wait: 0 })).meta.busy);
+    await say(pet, id, '120k', 'autocompact');
+    const { settings, meta, changed } = await pet.view({ id, wait: 0 });
+    assert.equal(settings.window, 120_000);
+    assert.equal(meta.busy, false, 'no turn runs for a setting');
+    assert.match(changed.at(-1)[1].text, /now made shorter at 120k/u);
+    await say(pet, id, 'Go on');
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].argv.includes('--autocompact'), false);
+    assert.equal(calls[1].argv[calls[1].argv.indexOf('--autocompact') + 1], '120000');
+    assert.equal(calls[1].argv[calls[1].argv.indexOf('--resume') + 1], 's9');
+  });
+
+  it('uses the size set for every chat, until a chat has its own', async () => {
+    const { spawn, calls } = fakeSpawn();
+    const pet = sessions(spawn);
+    const rest = async (id, n) => {
+      calls[n].child.feed({ type: 'system', subtype: 'init', session_id: `s${n}` });
+      calls[n].child.feed({ type: 'result', total_cost_usd: 0.01 });
+      await until(async () => !(await pet.view({ id, wait: 0 })).meta.busy);
+    };
+    const { id } = await say(pet, null, 'Hi');
+    await rest(id, 0);
+    assert.equal(pet.setSize(100_000).size, 100_000);
+    await say(pet, id, 'Go on');
+    await rest(id, 1);
+    await say(pet, id, '150k', 'autocompact');
+    await say(pet, id, 'And now');
+    await rest(id, 2);
+    pet.setSize('auto');
+    assert.equal((await pet.view({ id, wait: 0 })).settings.window, 'auto', 'every chat means this one too');
+    await say(pet, id, 'And at the end');
+    assert.deepEqual(calls.map(flagOf), [null, '100000', '150000', null]);
+    assert.throws(() => pet.setSize(5), /from 100k/u);
+    pet.setSize('auto');
+  });
+
+  it('says why a setting has to wait while the agent works', async () => {
+    const { spawn } = fakeSpawn();
+    const pet = sessions(spawn);
+    const { id } = await say(pet, null, 'Hi');
+    await say(pet, id, 'low', 'effort');
+    const { settings, changed } = await pet.view({ id, wait: 0 });
+    assert.equal(settings.effort, 'medium');
+    assert.match(changed.at(-1)[1].text, /when the agent is done/u);
+  });
+
+  it('forgets the chat on clear, and tells the agent about the repo again', async () => {
+    const { spawn, calls } = fakeSpawn();
+    const pet = sessions(spawn);
+    const { id } = await say(pet, null, 'Hi');
+    const { child } = calls[0];
+    child.feed({ type: 'result', total_cost_usd: 0.5 });
+    await say(pet, id, '', 'clear');
+    child.feed({ type: 'conversation_reset' });
+    child.feed({ type: 'system', subtype: 'init', session_id: 'fresh' });
+    child.feed({ type: 'result', total_cost_usd: 0 });
+    child.feed({ type: 'result', total_cost_usd: 0.1 });
+    await until(async () => (await pet.view({ id, wait: 0 })).meta.cost > 0.5);
+    const { meta } = await pet.view({ id, wait: 0 });
+    assert.ok(Math.abs(meta.cost - 0.6) < 1e-9, `the cost goes on from before: ${meta.cost}`);
+    assert.equal(meta.session, 'fresh');
+    assert.equal(meta.context.used, 0);
   });
 });
