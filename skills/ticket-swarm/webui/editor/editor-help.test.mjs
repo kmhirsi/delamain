@@ -230,5 +230,8 @@ test('edits, lint findings and the answer of an agent are read well', () => {
   assert.deepEqual(item.fixes[0].edits, [{ range: at(0, 2, 2), text: ';' }]);
   assert.equal(itemOf('oxlint', { message: 'm', severity: 1, range: at(0, 0, 1) }).severity, 'error');
   assert.equal(partOf('Sure.\n<part>\n  a();\n</part>'), '  a();');
-  assert.equal(partOf('No'), null);
+  assert.equal(partOf('```js\n  a();\n```'), '  a();');
+  assert.equal(partOf('\n  a();\n'), '  a();');
+  assert.equal(partOf('<part>\n</part>'), '');
+  assert.equal(partOf(' \n'), null);
 });
