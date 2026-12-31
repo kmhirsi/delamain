@@ -2,6 +2,8 @@ import { h } from '../../shell/dom.mjs';
 
 const VENDOR = new URL('../../../vendor/monaco/', import.meta.url);
 const WORKERS = { json: 'json', css: 'css', scss: 'css', less: 'css', html: 'html' };
+const DOCS_OPEN = 'expandSuggestionDocs';
+const DOCS_KEY = 'webui.editor.docs';
 const TOKENS = [
   ['', 'text'],
   ['comment', 'faint'],
@@ -156,6 +158,55 @@ const sheetOf = (href) =>
     document.head.append(link);
   });
 
+const nothing = () => ({ dispose: () => {} });
+
+function memory() {
+  const kept = new Map([[DOCS_OPEN, localStorage.getItem(DOCS_KEY) !== 'false']]);
+  const get = (key, _scope, fallback) => kept.get(key) ?? fallback;
+  return {
+    onDidChangeValue: () => nothing,
+    onDidChangeTarget: nothing,
+    onWillSaveState: nothing,
+    get,
+    getBoolean: get,
+    getNumber: get,
+    getObject: get,
+    store: (key, value) => {
+      kept.set(key, value);
+      if (key === DOCS_OPEN) {
+        localStorage.setItem(DOCS_KEY, String(value));
+      }
+    },
+    storeAll: (rows) => {
+      for (const { key, value } of rows) {
+        kept.set(key, value);
+      }
+    },
+    remove: (key) => kept.delete(key),
+    keys: () => [...kept.keys()],
+    isNew: () => false,
+    hasScope: () => true,
+    log: () => {},
+    switch: async () => {},
+    flush: async () => {},
+    optimize: async () => {},
+  };
+}
+
+async function teachMarkup(monaco) {
+  const { conf, language } = await monaco.languages
+    .getLanguages()
+    .find(({ id }) => id === 'html')
+    .loader();
+  for (const id of ['vue', 'svelte']) {
+    monaco.languages.register({ id, extensions: [`.${id}`] });
+    monaco.languages.setLanguageConfiguration(id, conf);
+    monaco.languages.setMonarchTokensProvider(id, language);
+  }
+  monaco.languages.register({ id: 'json', extensions: ['.jsonc'], filenames: ['.prettierrc'] });
+  monaco.languages.register({ id: 'dockerfile', filenames: ['Containerfile'], filenamePatterns: ['Dockerfile.*'] });
+}
+
 async function load() {
   globalThis.MonacoEnvironment = {
     getWorker: (_id, label) =>
@@ -177,6 +228,8 @@ async function load() {
     language.setModeConfiguration({ ...language.modeConfiguration, ...plain });
   }
   monaco.jsonDefaults.setDiagnosticsOptions({ validate: true, comments: 'ignore', trailingCommas: 'ignore' });
+  monaco.editor.create(h('div'), {}, { storageService: memory() }).dispose();
+  await teachMarkup(monaco);
   paintTheme(monaco);
   const again = () => paintTheme(monaco);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', again);

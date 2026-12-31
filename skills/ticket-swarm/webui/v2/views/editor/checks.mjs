@@ -209,7 +209,7 @@ export function teachChecks(monaco) {
     }
   });
   onDocs((what, doc) => {
-    if (['edited', 'opened', 'reread', 'settled'].includes(what)) {
+    if (['edited', 'opened', 'reread', 'settled', 'checked'].includes(what)) {
       checkSoon(monaco, doc);
     }
   });
