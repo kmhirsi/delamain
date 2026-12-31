@@ -25,6 +25,7 @@ import { foldPlain, newPlain, plainUpdate } from './plain-chats.mjs';
 import { orbitPlans, orbitRoute, orbitTakes, orbitUpdate } from './orbit.mjs';
 import { onPlans, takePlans } from './plan-feed.mjs';
 import { redrawHead, redrawList } from './plan-orbs.mjs';
+import { pressHold } from './press-hold.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
 import {
@@ -39,6 +40,7 @@ import {
 } from './status.mjs';
 import { asksSheet, hereSheet, withSheet } from './here-sheet.mjs';
 import { remoteMark } from './remote-mark.mjs';
+import { startGitMark } from './git-mark.mjs';
 import { failureOf, refusalWords } from './failure.mjs';
 import { GONE } from './remote-panel.mjs';
 import { isRemotePage, keepAboveKeyboard } from './device.mjs';
@@ -47,6 +49,8 @@ import { loseStreams, pageStream, refuseStreams, tryStreams } from './stream.mjs
 import { takenWords } from './toast.mjs';
 import { applyTheme } from './theme.mjs';
 import { terminalRefusal, terminalSeat } from './terminal-seat.mjs';
+import { seatEditor } from './editor-seat.mjs';
+import { runApp } from './run-app.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 const state = {
@@ -93,12 +97,15 @@ const navigation = () => ({
   failures,
   draft,
   redraw: () => void renderView(),
+  follow: branchChanged,
 });
+
+const holdsPress = pressHold(() => void renderView());
 
 async function renderView() {
   const { route } = state;
   const module = await viewModule(route.view);
-  if (route !== state.route) {
+  if (route !== state.route || (drawn === route && holdsPress())) {
     return;
   }
   const view = byId('view');
@@ -385,6 +392,8 @@ const app = {
     renderPanel();
   },
   terminal: () => void terminal.toggle(),
+  runApp: () => running.go(),
+  chooseApp: () => running.choose(),
   repos: () => byId('repo-menu').showPopover(),
   branches: () => byId('branch-menu').showPopover(),
   chat: newPlain,
@@ -405,15 +414,27 @@ const terminal = terminalSeat({
   button: byId('terminal-open'),
   say: (words, tone = 'green') => notice(words, tone, false),
   draft: petDraft,
+  runs: () => running,
 });
 
 async function startInTerminal(agent) {
-  await terminal.start(agent);
+  await terminal.startAgent(agent);
   if (byId('terminal').hasAttribute('data-whole')) {
     foldPlain();
     petFold();
   }
 }
+
+const running = runApp({
+  host: byId('run-app'),
+  menu: byId('run-menu'),
+  wire: terminal.wire,
+  dock: terminal,
+  draft: petDraft,
+  say: (words, tone = 'green') => notice(words, tone, false),
+  away,
+});
+terminal.start();
 
 function listenCommands() {
   const box = commandBox(() => state.model, app);
@@ -498,6 +519,9 @@ function takeModel(text) {
   followed.text = text;
   const prev = state.model;
   state.model = JSON.parse(text);
+  if (!prev) {
+    seatEditor(state.model.webui.root);
+  }
   if (!prev && startsHere(state.model, location.hash)) {
     location.hash = '#start';
   }
@@ -569,6 +593,7 @@ preloadViews();
 if (globalThis.visualViewport) {
   keepAboveKeyboard(document.documentElement, visualViewport);
 }
+startGitMark(navigation);
 changeRoute();
 renderPanel();
 connect();

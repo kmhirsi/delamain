@@ -4,6 +4,7 @@ import { DRAFT_VIEWS } from '../../mcp/draft-edits.mjs';
 import { ATTACK_TOOL } from '../../mcp/attack-tool.mjs';
 import { REPORT } from '../../mcp/audit-tool.mjs';
 import { NOTES } from '../../mcp/notes-tool.mjs';
+import { OFFER_APP } from '../../mcp/run-app-tool.mjs';
 import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
 import { isCommand } from './pet-commands.mjs';
@@ -25,6 +26,11 @@ export const VIEW_GUIDE = [
   ['plan', 'Planning', 'a talk with a planner that turns an idea into tickets on the board'],
   ['map', 'Execution', 'every feature in progress: its tickets, the agents on them, the pull requests'],
   ['agents', 'Agents', 'the agents of the swarm, the pipeline they run in and their cost'],
+  [
+    'git',
+    'Git',
+    'what is not committed, on the map; branches, repos, submodules and worktrees; unused ones that can go',
+  ],
   ['health', 'Health', 'whether the repo is ready for agents: docs, checks, tracker and tools'],
   ['machines', 'Machines', 'the computers that run the tests: what each runs now, and the dry run of a new one'],
   ['insights', 'Insights', 'the numbers: cost, time, rounds and lessons'],
@@ -93,6 +99,7 @@ export const systemFor = (call) =>
     `- An audit of a threat, when the owner asks for one, ends with ${call(REPORT)}, not with a draft. Nothing you find or do not find makes a guard checked: only the owner says that.`,
     `- An attack on a guard, when the owner asks for one, ends with ${call(ATTACK_TOOL)}. Delamain runs it, not you.`,
     `- A design review, when the owner asks for one, ends with ${call(NOTES)}. Its notes are advice, and you change no code for them.`,
+    `- When the owner wants the Run app button to start something, read how this repo is started and call ${call(OFFER_APP)} with the command. They add it from a card; you never start it.`,
     ...VIEWS,
   ].join('\n');
 

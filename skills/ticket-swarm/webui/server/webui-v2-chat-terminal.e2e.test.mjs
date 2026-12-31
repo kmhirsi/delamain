@@ -98,6 +98,30 @@ test('In a terminal asks for the code once, then starts claude, and agy in a tab
   assert.deepEqual(errors, []);
 });
 
+test('an app that runs and an agent each get a tab of their own', OPTIONS, async (t) => {
+  const { page, pty, root, row, choose, allow, errors } = await open(t);
+  writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'shop', scripts: { dev: 'node site.cjs' } }));
+  await page.getByRole('button', { name: 'Choose what to run' }).click();
+  await page.getByText('Allow this browser once').waitFor();
+  await allow();
+  await page.locator('#run-menu').getByText('Found in package.json', { exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#run-app .run-go').click();
+  await page.getByRole('dialog', { name: 'Run app' }).getByRole('button', { name: 'Run it' }).click();
+  await page.locator('.tm-tab-name', { hasText: 'App' }).waitFor();
+  assert.equal(pty.made.length, 1);
+
+  await choose.click();
+  await row.getByRole('option', { name: 'Start agy in a terminal' }).click();
+  await until(() => pty.made[1]?.written.length, 'agy');
+  await page.locator('.tm-tab[aria-selected="true"]', { hasText: 'agy' }).waitFor();
+  assert.equal(typed(pty.made[1]), 'agy\r');
+  assert.equal(pty.made[1].options.cwd, root);
+  assert.equal(await page.locator('.tm-tab').count(), 2);
+  assert.equal(pty.made.length, 2);
+  assert.deepEqual(errors, []);
+});
+
 test('a plain chat stands above the terminal, not over it, wherever the orb is', OPTIONS, async (t) => {
   const { page, row, choose, allow, pty } = await open(t);
   const orb = await page.locator('.pet-orb').boundingBox();

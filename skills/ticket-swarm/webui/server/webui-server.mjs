@@ -33,7 +33,20 @@ const PUSH_MS = 500;
 const FOLLOW_MS = 1e3;
 export const BEAT_MS = 15e3;
 const GIT_MS = 5e3;
+const MONACO_TYPES = { mjs: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', ttf: 'font/ttf' };
+const MONACO = [
+  'monaco.mjs',
+  'monaco.css',
+  'codicon.ttf',
+  ...['editor', 'css', 'html', 'json'].map((name) => `${name}.worker.mjs`),
+];
 const FILES = {
+  ...Object.fromEntries(
+    MONACO.map((name) => [
+      `/vendor/monaco/${name}`,
+      [`../../../docs/vendor/monaco/${name}`, MONACO_TYPES[name.split('.').at(-1)]],
+    ]),
+  ),
   '/': ['v2/shell/index.html', 'text/html; charset=utf-8'],
   '/runner/interface-ladder.mjs': ['../runner/interface-ladder.mjs', 'text/javascript; charset=utf-8'],
   '/runner/ladder/ladder.mjs': ['../runner/ladder/ladder.mjs', 'text/javascript; charset=utf-8'],
@@ -622,11 +635,11 @@ export async function startServer({ root, port, remote, remoteTrust = () => null
     clearInterval(follow);
     clearInterval(pulse);
     hub.close();
-    terminal.close();
+    const ended = terminal.close();
     stopWatch();
     server.close();
     server.closeAllConnections();
-    await Promise.all([cache.close(), chat.close(), swept, remote?.close()]);
+    await Promise.all([cache.close(), chat.close(), swept, remote?.close(), ended]);
     await dropTrees(root);
   };
   void loaded.then(() => setImmediate(hub.warm));

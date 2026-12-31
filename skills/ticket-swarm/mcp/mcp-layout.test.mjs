@@ -99,6 +99,7 @@ test('the home server answers show and propose, each by its own check', async ()
     'report_audit',
     'report_attack',
     'report_design_notes',
+    'offer_run_app',
     ...FINDING_TOOLS,
   ]);
   assert.equal(call('show', { view: 'codebase', why: 'The map.' }).result.isError, false);

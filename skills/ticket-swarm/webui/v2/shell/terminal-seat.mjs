@@ -1,3 +1,5 @@
+import { keptKey, terminalWire } from '../views/terminal/terminal-wire.mjs';
+
 const KEPT = 'delamain.terminal.dock';
 const viewOf = (name) => import(`../views/${name}/${name}.mjs`);
 
@@ -19,19 +21,20 @@ export async function terminalRefusal() {
   }
 }
 
-export function terminalSeat({ dock, button, say, draft }) {
+export function terminalSeat({ dock, button, say, draft, runs }) {
+  const wire = terminalWire();
   let loading = null;
   const marked = () => button.setAttribute('aria-expanded', String(!dock.hidden));
   const load = async () => {
     const { terminalDock } = await viewOf('terminal');
-    return terminalDock({ dock, say, draft, closed: marked });
+    return terminalDock({ dock, say, draft, wire, runs: runs(), closed: marked });
   };
   const loaded = () => {
     loading ??= load();
     return loading;
   };
-  const start = async (agent) => {
-    (await loaded()).start(agent);
+  const startAgent = async (agent) => {
+    (await loaded()).startAgent(agent);
     marked();
   };
   const toggle = async () => {
@@ -43,15 +46,29 @@ export function terminalSeat({ dock, button, say, draft }) {
     }
     marked();
   };
-  button.addEventListener('click', () => void toggle());
-  addEventListener('keydown', (event) => {
-    if (event.ctrlKey && !event.altKey && event.code === 'Backquote' && !event.defaultPrevented) {
-      event.preventDefault();
+  const reveal = async () => {
+    const terminal = await loaded();
+    terminal.reveal({ quiet: true });
+    marked();
+  };
+  const showRun = async (key) => {
+    const terminal = await loaded();
+    terminal.showRun(key);
+    marked();
+  };
+  const start = () => {
+    button.addEventListener('click', () => void toggle());
+    addEventListener('keydown', (event) => {
+      if (event.ctrlKey && !event.altKey && event.code === 'Backquote' && !event.defaultPrevented) {
+        event.preventDefault();
+        void toggle();
+      }
+    });
+    if (wasOpen()) {
       void toggle();
+    } else if (keptKey()) {
+      void wire.connect();
     }
-  });
-  if (wasOpen()) {
-    void toggle();
-  }
-  return { toggle, start };
+  };
+  return { toggle, reveal, showRun, wire, start, startAgent };
 }

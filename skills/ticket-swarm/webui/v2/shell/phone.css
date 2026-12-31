@@ -305,11 +305,32 @@
     height: 2px;
   }
 
-  .chat-new > :is(span, svg) {
+  .chat-new > svg {
     display: none;
   }
 
+  .run-app {
+    border: 0;
+    background: none;
+  }
+
+  .run-app > :is(.run-go, .run-at),
+  .run-more > svg {
+    display: none;
+  }
+
+  .run-app > .run-more {
+    padding: 0 var(--space-1);
+    border: 0;
+  }
+
+  .run-more > .run-mark,
+  .run-more > .run-dot {
+    display: inline-flex;
+  }
+
   #chat-menu,
+  #run-menu,
   #repo-menu,
   #branch-menu {
     inset: var(--title-bar) 0.5rem auto;
@@ -400,15 +421,16 @@
   }
 }
 
-@media (width < 480px) {
-  .titlebar .brand-name {
+@media (width < 1280px) {
+  .chat-new > span,
+  #refresh-time,
+  .titlebar .primary > span {
     display: none;
   }
 }
 
-@media (width < 380px) {
-  #refresh-time,
-  .titlebar .primary > span {
+@media (width < 480px) {
+  .titlebar .brand-name {
     display: none;
   }
 }

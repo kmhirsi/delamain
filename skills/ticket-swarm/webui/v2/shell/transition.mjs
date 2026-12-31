@@ -9,6 +9,7 @@ const RAIL = [
   'plan',
   'map',
   'agents',
+  'git',
   'health',
   'machines',
   'insights',

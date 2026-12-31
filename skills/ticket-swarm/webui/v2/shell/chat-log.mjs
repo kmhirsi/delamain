@@ -2,7 +2,8 @@ import { activityOf, changesOf, filesOf, onlyNews, openAsk } from './chat-model.
 import { stepCtx } from './chat-steps.mjs';
 import { actingOn } from './drafts.mjs';
 import { answerOf } from './failure.mjs';
-import { openFileViewer, openOutputViewer } from './file-viewer.mjs';
+import { openFile as openInFiles } from './editor-seat.mjs';
+import { openOutputViewer } from './file-viewer.mjs';
 import { keyedAnswer } from './talk-question.mjs';
 import { noteLine, sayBlock, talkItem, workingLine, youBubble } from './talk.mjs';
 
@@ -74,7 +75,7 @@ export function chatLog(log, host) {
   const taskOf = (id) => host.thread()?.meta?.tasks?.find((task) => task.id === id) ?? null;
 
   function openFile(file, opts = {}) {
-    return openFileViewer(file, {
+    return openInFiles(file, {
       ...opts,
       change: changesOf(host.thread()?.items).get(file) ?? null,
       root: host.root(),
@@ -117,6 +118,7 @@ export function chatLog(log, host) {
       key: `${host.key()}:${at}`,
       onReply: host.reply,
       onDraft: host.draft,
+      onOffer: host.offer,
       onChange: host.change,
       ctx,
     });
