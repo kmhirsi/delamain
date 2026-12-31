@@ -308,6 +308,52 @@ void test('help for a language is offered once, downloads nothing by itself and 
   assert.ok(!asked.includes('/editor/languages/install'));
 });
 
+void test('the orb and its chat keep clear of an open file, and the orb goes back', OPTIONS, async (t) => {
+  const { page } = await open(t);
+  const orb = page.locator('.pet-orb').first();
+  await orb.waitFor();
+  const { x: before } = await orb.boundingBox();
+  await pick(page, 'say.mjs');
+  const dock = await page.locator('.ed-dock').boundingBox();
+  const clear = async (one) => {
+    const { x, width } = await one.boundingBox();
+    return x + width <= dock.x;
+  };
+  await until(() => clear(orb), 'the orb stays over the file');
+  await orb.click();
+  const panel = page.locator('.pet-panel');
+  await panel.waitFor();
+  await until(() => clear(panel), 'the chat opens over the file');
+  await page
+    .locator('.pet-panel')
+    .getByRole('button', { name: /^Close/u })
+    .first()
+    .click();
+  await tab(page, 'say.mjs').click();
+  await page.getByRole('button', { name: /^Hide/u }).click();
+  await until(async () => Math.abs((await orb.boundingBox()).x - before) < 2, 'the orb does not go back');
+});
+
+void test('a changed block is put back, and lint is fixed on save when that is on', OPTIONS, async (t) => {
+  const { page, full, read } = await open(t);
+  writeFileSync(full('.oxlintrc.json'), '{ "rules": { "prefer-const": "error" } }\n');
+  await pick(page, 'sum.mjs');
+  await page.getByRole('button', { name: 'Trust this repo' }).click();
+  await page.locator('.ed-group .view-line').last().click();
+  await typeAtEnd(page, 'export const extra = 1;');
+  await page.locator('.ed-line').first().click();
+  await page.getByRole('button', { name: 'Put back' }).click();
+  await until(async () => (await unsaved(page).count()) === 0, 'the file still differs');
+  await page.locator('.ed-bar summary').last().click();
+  await page.getByLabel('Fix lint on save').check();
+  await page.keyboard.press('Escape');
+  await page.locator('.ed-group .view-line').last().click();
+  await typeAtEnd(page, 'let more = 1;\nexport { more };');
+  await page.keyboard.press('Control+s');
+  await until(async () => (await unsaved(page).count()) === 0, 'the file was not saved');
+  assert.equal(read(SUM), `${CODE[SUM]}const more = 1;\nexport { more };\n`);
+});
+
 void test('a small edit works on the width of a phone', OPTIONS, async (t) => {
   const { page, read } = await open(t, { viewport: { width: 390, height: 844 } });
   await pick(page, 'sum.mjs');

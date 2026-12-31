@@ -189,6 +189,12 @@ const settle = (doc, { text, hash }) => {
   tell('settled', doc);
 };
 
+export function seeSaved(doc) {
+  if (!doc.disk && !doc.gone && doc.model.getValue() === doc.base) {
+    settle(doc, { text: doc.base, hash: doc.hash });
+  }
+}
+
 export async function mergeDoc(doc) {
   const { disk } = doc;
   const merged = await call('merge', { base: doc.base, mine: doc.model.getValue(), theirs: disk.text });
