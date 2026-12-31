@@ -22,6 +22,8 @@ The Web UI has a terminal: the shells of the machine, in tabs and side by side, 
 
 Delamain starts a shell with a file of its own (`terminal/integration/`). It loads the profile of the owner first, then adds a prompt and marks: an escape sequence of its own number (6973) with a secret per terminal, so that a file that is shown cannot forge one. It writes to no profile. History goes to files of Delamain (`~/.claude/swarm/terminal/history/`); the history files of the shells are read, never written. A line that starts with a space or looks like it has a secret is not kept.
 
+The Bash of macOS is 3.2, of 2007, and has none of what the marks need. A Bash before 4.4 opens as a basic shell: it works, with no prompt of Delamain, no exit codes and no suggestions, and the list of shells says so. A newer Bash on the `PATH` is used in its place. Zsh, the shell of macOS, has all of it.
+
 ## Who may use it
 
 A terminal is every power the owner has. What we guard against:
