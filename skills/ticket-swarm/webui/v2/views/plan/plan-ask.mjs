@@ -2,7 +2,7 @@ import { h, icon } from '../../shell/dom.mjs';
 import { sayBlock, workingLine, youBubble } from '../../shell/talk.mjs';
 import { answerParts, withRemark } from '../../../plan/plan-answer.mjs';
 import { mark } from './plan-rail.mjs';
-import { answerText, asking, focused, label, questionsOf, roundWords, thinking } from './plan-session.mjs';
+import { answerText, asking, focused, label, questionsOf, thinking } from './plan-session.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -427,8 +427,7 @@ function sideTurns(ui, session, d) {
     );
   const about = (one) => one.about === d.id;
   const served = list(session.asked);
-  const mineOnly = list(ui?.state?.asks).filter((one) => !served.some((two) => two.question === one.question));
-  const waiting = [...served, ...mineOnly].filter(about);
+  const waiting = served.filter(about);
   return [
     ...list(session.questions)
       .filter(about)
@@ -464,8 +463,6 @@ export function answersFold(ui, session) {
   return fold(ui, session, all, `Your ${plural(all.length, 'answer')}`);
 }
 
-const WAITS = 'I check the code against your answers. Then I ask more, or the scope is ready.';
-
 export const readyWords = (session) =>
   `That was the last question. The scope is written from your ${plural(settledOf(session).length, 'answer')}: read it on this page. Say here what to change, or go on.`;
 
@@ -481,24 +478,17 @@ export function askThread(ui, session, { over = false } = {}) {
   const now = cardOf(ui, session);
   const open = now && now.status !== 'settled' ? now : null;
   const others = asking(session).filter((d) => d !== open);
-  const last = thinking(session)
-    ? h(
-        'li',
-        { class: 'pf-turn', 'data-item': 'planner-working' },
-        workingLine(settled.length > 0 ? WAITS : roundWords(session), session.model),
-      )
-    : over
-      ? h('li', { class: 'pf-turn', 'data-item': 'planner-ready' }, sayBlock(readyWords(session)))
-      : null;
-  return [
-    fold(ui, session, early, `${plural(early.length, 'earlier answer')}`),
-    ...rowsOf(
-      ui,
-      session,
-      settled.filter((d) => !early.includes(d)),
-    ),
-    ...others.flatMap((d) => sideTurns(ui, session, d)),
-    ...(open ? [...sideTurns(ui, session, open), h('li', {}, askCard(ui, session, open))] : []),
-    last,
-  ].filter(Boolean);
+  return {
+    before: [
+      fold(ui, session, early, `${plural(early.length, 'earlier answer')}`),
+      ...rowsOf(
+        ui,
+        session,
+        settled.filter((d) => !early.includes(d)),
+      ),
+      ...others.flatMap((d) => sideTurns(ui, session, d)),
+      over ? h('li', { class: 'pf-turn', 'data-item': 'planner-ready' }, sayBlock(readyWords(session))) : null,
+    ].filter(Boolean),
+    after: open ? [...sideTurns(ui, session, open), h('li', {}, askCard(ui, session, open))] : [],
+  };
 }

@@ -15,6 +15,7 @@ import { takeAttack } from '../codebase/webui-codebase-attacks.mjs';
 import { takeAudit } from '../codebase/webui-codebase-audits.mjs';
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
+import { onPlannerTurns } from '../plan/webui-plan-live.mjs';
 import { chatOf, viewAgents } from '../plan/webui-view-agents.mjs';
 import { agyChats, agySkill } from './pet-agy.mjs';
 import { isCommand, settingOf } from './pet-commands.mjs';
@@ -236,6 +237,8 @@ export function petSessions({
       child: null,
       waiters: new Set(),
       asks: new Map(),
+      turns: new Set(),
+      answers: false,
       idle: null,
     };
     if (t.settings.provider !== 'claude') {
@@ -261,7 +264,8 @@ export function petSessions({
     }
     const t = make(id, saved.settings, saved.title, saved.role ?? null);
     t.seen = saved.seen ?? {};
-    const meta = { ...emptyThread().meta, ...saved.state.meta, busy: false, draft: '', phase: null, tool: null };
+    const meta = { ...emptyThread().meta, ...saved.state.meta, busy: false, outside: 0, draft: '', phase: null };
+    meta.tool = null;
     t.state = reduce({ ...saved.state, meta }, { type: 'pet/exit', text: '' });
     t.before = saved.before ?? '';
     for (const item of t.state.items.filter((one) => one.kind === 'drawing' && one.state === 'drawing')) {
@@ -386,6 +390,10 @@ export function petSessions({
       } catch {}
     }
     if (event.type === 'result') {
+      t.answers = false;
+      if (t.turns.size > 0) {
+        apply(t, { type: 'pet/busy' });
+      }
       save(t);
       rest(t);
     }
@@ -548,6 +556,7 @@ export function petSessions({
         return;
       }
       t.child = null;
+      t.answers = false;
       t.asks.clear();
       apply(t, { type: 'pet/exit', text });
       save(t);
@@ -617,6 +626,34 @@ export function petSessions({
     const id = chatOf(role);
     return load(id) ?? make(id, agents.settingsOf(role), agents.nameOf(role), role);
   }
+
+  function plannerSays(role, event, turn) {
+    let t;
+    try {
+      t = agents.owns(role.plan) ? viewChat(role) : null;
+    } catch {
+      return;
+    }
+    if (!t) {
+      return;
+    }
+    if (event.type === 'pet/begun') {
+      const { context, cache, model } = t.state.meta;
+      t.kept = t.turns.size > 0 ? t.kept : { context, cache, model };
+      t.turns.add(turn);
+      apply(t, event);
+      save(t);
+    } else if (event.type === 'pet/rest') {
+      t.turns.delete(turn);
+      t.title = agents.nameOf(role);
+      apply(t, { ...event, kept: t.turns.size > 0 ? {} : t.kept, answers: t.answers });
+      save(t);
+    } else if (!turn.signal.aborted) {
+      apply(t, event);
+    }
+  }
+
+  const deaf = onPlannerTurns(home, plannerSays);
 
   const othersOf = (t) =>
     [...(t.role ? [] : threads.values())]
@@ -691,6 +728,7 @@ export function petSessions({
     }
     const message = petMessage({ ...args, ...skillOf(t, skill) });
     t.seen = isCommand(skill) ? t.seen : seen;
+    t.answers = true;
     try {
       DRIVE[t.settings.provider].write(t, message, { uploads: stored });
     } catch (error) {
@@ -738,13 +776,17 @@ export function petSessions({
     const t = need(id);
     if (t.state.meta.busy) {
       t.stops = (t.stops ?? 0) + 1;
-      if (t.child) {
+      for (const turn of t.turns) {
+        turn.abort();
+      }
+      if (t.child && t.answers) {
         DRIVE[t.settings.provider].stop(t);
       }
       for (const ask of t.asks.keys()) {
         apply(t, { type: 'pet/answered', id: ask, choice: 'no' });
       }
       t.asks.clear();
+      t.answers = false;
       apply(t, { type: 'pet/stopped' });
       onAsks();
     }
@@ -910,6 +952,7 @@ export function petSessions({
     );
 
   function close() {
+    deaf();
     for (const t of threads.values()) {
       clearTimeout(t.idle);
       for (const wake of t.waiters) {

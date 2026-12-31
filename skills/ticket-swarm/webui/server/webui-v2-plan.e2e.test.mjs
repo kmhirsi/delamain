@@ -570,11 +570,7 @@ void test('the quick ticket form shows "No test seam" under the text, with no Fi
   assert.deepEqual(errors, []);
 });
 
-const changeBox = (page) =>
-  page
-    .getByRole('textbox', { name: /change/iu })
-    .or(page.getByPlaceholder(/change/iu))
-    .first();
+const changeBox = (page) => page.getByRole('textbox', { name: 'Message the Planner' });
 
 const plannerOf = async (page) => {
   const planner = page.getByRole('complementary', { name: 'Planner' });
@@ -582,24 +578,23 @@ const plannerOf = async (page) => {
   return planner;
 };
 
-void test('the change box shows the target pill: all tickets, then the ticket', OPTIONS, async (t) => {
+void test('the chat says which ticket a message is about, once one is picked', OPTIONS, async (t) => {
   const { page, pick, errors } = await open(t);
   const planner = await plannerOf(page);
   await changeBox(planner).waitFor();
   const scope = planner.locator('.pf-scope');
-  await scope.getByText('@ All tickets', { exact: true }).waitFor();
+  assert.equal(await scope.count(), 0, 'no pill for the whole plan');
   await pick(2);
   const end = Date.now() + 5000;
   let text = '';
   for await (const _ of loopWhile(() => Date.now() < end)) {
     text = await scope.innerText().catch(() => '');
-    if (text.includes(TITLES[1]) && !text.includes('All tickets')) {
+    if (text.includes(TITLES[1])) {
       break;
     }
     await sleep(50);
   }
   assert.ok(text.includes(TITLES[1]), `the pill names the selected ticket: ${text}`);
-  assert.ok(!text.includes('All tickets'), `the pill is not "All tickets": ${text}`);
   assert.deepEqual(errors, []);
 });
 
@@ -613,10 +608,10 @@ const askChange = async ({ url, id }) => {
   assert.equal(response.status, 200, await response.text());
 };
 
-void test('a change shows in the conversation as your turn with its comment', OPTIONS, async (t) => {
+void test('a change that the planner made shows in its chat with its comment', OPTIONS, async (t) => {
   const { page, errors } = await open(t, { extra: [DRAFT], before: askChange });
   const planner = await plannerOf(page);
-  await planner.locator('.pf-turn').filter({ hasText: 'merge-marker 1 and 2' }).first().waitFor();
+  await planner.locator('.talk-note').filter({ hasText: 'merge-marker 1 and 2' }).first().waitFor();
   assert.equal(await changeBox(planner).isVisible(), true, 'the change box stays after the round');
   assert.deepEqual(errors, []);
 });

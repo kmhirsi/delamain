@@ -2,9 +2,10 @@
 import '../../update-gh-board/path-only.mjs';
 import path from 'node:path';
 import { homedir } from 'node:os';
-import { CHANGE, DRAW, READ_VIEW, specsOf } from './contract-tools.mjs';
+import { CHANGE, DRAW, PLAN, READ_VIEW, specsOf } from './contract-tools.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
 import { drawingFor, readChange, viewText } from '../webui/plan/webui-contract-change.mjs';
+import { planText, readPlanChange } from '../webui/plan/webui-plan-offer.mjs';
 import { loadSession } from '../webui/plan/webui-plan.mjs';
 
 const TOLD =
@@ -23,11 +24,11 @@ export function answerTool({ root, home, id, lens }, tool, args) {
     return bad('This plan is gone.');
   }
   if (tool === READ_VIEW) {
-    const text = viewText({ home, session }, args?.view);
-    return text === null ? bad('Give "view" as ui, story or code.') : good(text);
+    const text = args?.view === PLAN ? planText(session) : viewText({ home, session }, args?.view);
+    return text === null ? bad('Give "view" as ui, story, code or plan.') : good(text);
   }
   if (tool === CHANGE) {
-    const { error } = readChange({ root, session, lens }, args);
+    const { error } = lens === PLAN ? readPlanChange(session, args) : readChange({ root, session, lens }, args);
     return error ? bad(error) : good(TOLD);
   }
   if (tool === DRAW && lens === 'ui') {

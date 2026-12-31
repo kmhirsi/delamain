@@ -17,7 +17,6 @@ const QUIET = {
   stopTask: nothing,
 };
 
-const HOLDS = 'It holds for the next turns of this plan, those of the designer too.';
 const BEGINS = 'It holds for each turn of the new plan, those of the designer too.';
 
 export const filesOf = ({ uploads, pastes, mentions } = {}) =>
@@ -40,62 +39,12 @@ export const plannerSettings = (planner) => ({
 export const plannerName = (planner) =>
   planner?.models?.find(({ id }) => id === planner.model)?.name ?? planner?.model ?? null;
 
-export function pickAhead(planner, pick, draw) {
-  let ahead = {};
-  let waiting = 0;
-  return {
-    settings: () => ({ ...plannerSettings(planner()), ...ahead }),
-    async pick({ model, effort }) {
-      const change = Object.fromEntries(Object.entries({ model, effort }).filter(([, to]) => to !== undefined));
-      ahead = { ...ahead, ...change };
-      waiting += 1;
-      await pick(change);
-      waiting -= 1;
-      if (waiting === 0) {
-        ahead = {};
-        draw();
-      }
-    },
-  };
-}
-
 function named(box, { id = null, item, label }) {
   if (id) {
     box.input.id = id;
   }
   box.input.setAttribute('data-item', item);
   box.input.setAttribute('aria-label', label);
-}
-
-export function plannerBox({ planner, pick, fail }) {
-  const to = { send: () => false, words: '', busy: false };
-  const ahead = pickAhead(planner, pick, () => box.draw());
-  const box = chatBox({
-    ...QUIET,
-    without: new Set(['sees', 'skills', 'usage']),
-    about: HOLDS,
-    options: () => plannerOptions(planner()),
-    settings: ahead.settings,
-    sending: () => to.busy,
-    words: () => to.words,
-    send: (message) => to.send(message),
-    pick: (change) => void ahead.pick(change),
-    fail,
-  });
-  box.el.setAttribute('data-planner', '');
-  named(box, { id: 'plan-ask', item: 'ask', label: 'Message the planner' });
-  return {
-    box,
-    aim({ send, words, label, busy }) {
-      Object.assign(to, { send, words, busy: Boolean(busy) });
-      box.input.setAttribute('aria-label', label);
-      box.el.toggleAttribute('data-unset', !planner());
-      box.draw();
-      if (box.queued() && !to.busy) {
-        void box.send();
-      }
-    },
-  };
 }
 
 export function startPlanner(planner, chosen = {}) {
@@ -149,24 +98,4 @@ export function fieldBox({ item, label, words, send, fail }) {
   named(box, { item, label });
   box.draw();
   return box;
-}
-
-export function seatDock(host, next, box) {
-  const old = host.querySelector(':scope > .pf-dock');
-  const seat = next.querySelector(':scope > [data-seat]');
-  if (!old?.contains(box)) {
-    seat.replaceWith(box);
-    host.replaceChildren(next);
-    return;
-  }
-  for (const kid of Array.from(old.children).filter((one) => one !== box)) {
-    kid.remove();
-  }
-  for (const { name, value } of next.attributes) {
-    old.setAttribute(name, value);
-  }
-  const kids = [...next.children];
-  const at = kids.indexOf(seat);
-  box.before(...kids.slice(0, at));
-  box.after(...kids.slice(at + 1));
 }

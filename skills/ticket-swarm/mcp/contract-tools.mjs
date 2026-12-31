@@ -1,8 +1,12 @@
+import { TICKET_SCHEMA } from './plan-mcp.mjs';
+
 export const READ_VIEW = 'read_contract';
 export const CHANGE = 'propose_change';
 export const DRAW = 'draw_screen';
 
 export const VIEWS = ['ui', 'story', 'code'];
+export const PLAN = 'plan';
+export const LENSES = [PLAN, ...VIEWS];
 
 export const LISTS = {
   ui: { components: 'name', screens: 'id', decisions: 'id' },
@@ -47,13 +51,49 @@ const changeSpec = (lens) => ({
   },
 });
 
+const planSpec = {
+  name: CHANGE,
+  description:
+    'Offer the owner one change to the scope or the tickets. Nothing changes until they accept it. Give only what ' +
+    'changes: every ticket you leave out stays as it is.',
+  inputSchema: {
+    type: 'object',
+    required: ['title'],
+    properties: {
+      title: { type: 'string', description: `What changes, in one line of at most ${TITLE_MAX} characters.` },
+      set: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'The title of the parent issue.' },
+          scope: { type: 'string', description: 'The text of the scope, whole.' },
+          tickets: {
+            type: 'array',
+            description: 'Tickets to add or change. A ticket that exists needs its id and the fields that change.',
+            items: { ...TICKET_SCHEMA, required: ['id'] },
+          },
+        },
+      },
+      drop: {
+        type: 'object',
+        properties: { tickets: { type: 'array', items: { type: 'string' }, description: 'The ids to take out.' } },
+      },
+    },
+  },
+};
+
 const readSpec = {
   name: READ_VIEW,
-  description: 'Read one view of the contract as it is now: every item, whether it checks, and what is approved.',
+  description: 'Read one part of the plan as it is now: a view of its contract, or its scope and tickets.',
   inputSchema: {
     type: 'object',
     required: ['view'],
-    properties: { view: { enum: VIEWS, description: 'ui (UI), story (UX) or code (Architecture).' } },
+    properties: {
+      view: {
+        enum: LENSES,
+        description:
+          'ui (UI), story (UX), code (Architecture) or plan (the open questions, the scope and the tickets).',
+      },
+    },
   },
 };
 
@@ -74,4 +114,8 @@ const drawSpec = {
   },
 };
 
-export const specsOf = (lens) => [readSpec, changeSpec(lens), ...(lens === 'ui' ? [drawSpec] : [])];
+export const specsOf = (lens) => [
+  readSpec,
+  lens === PLAN ? planSpec : changeSpec(lens),
+  ...(lens === 'ui' ? [drawSpec] : []),
+];

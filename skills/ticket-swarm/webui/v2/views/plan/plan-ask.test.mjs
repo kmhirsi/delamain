@@ -27,7 +27,7 @@ function desk(session, more = {}) {
     return { el: `[${id}]`, input, blank: () => input.value === '', send: () => sent.push(['box', input.value]) };
   };
   const ui = {
-    state: { deck: freshDeck(), asks: [], ...more },
+    state: { deck: freshDeck(), ...more },
     redraw: nothing,
     now: () => session,
     send: (answers, how) => sent.push([answers, how?.next ?? null, how?.attached ?? null]),
@@ -85,7 +85,7 @@ test('a changed answer has its tag, and a question asked again has its pill unti
     open('d', { round: 2 }),
   ]);
   const { ui } = desk(session);
-  assert.match(text(askThread(ui, session)).join(' '), /Q1 · changed/u);
+  assert.match(text(askThread(ui, session).before).join(' '), /Q1 · changed/u);
   const strip = askStrip(ui, session);
   const pill = (id) => byItem(strip, `focus:${id}`);
   assert.deepEqual(
@@ -164,7 +164,7 @@ test('older answers fold, and the fold opens at a press or for an answer that is
   const old = ['a', 'b', 'c', 'd', 'e'].map((id) => said(id, `${id}!`));
   const session = plan([...old, open('f', { round: 2 })]);
   const { ui } = desk(session);
-  const fold = () => find(askThread(ui, session)[0], (one) => one.tagName === 'DETAILS');
+  const fold = () => find(askThread(ui, session).before[0], (one) => one.tagName === 'DETAILS');
   assert.match(fold().textContent, /^2 earlier answersQ1a\?/u);
   assert.equal(fold().hasAttribute('open'), false);
   movesOf(ui, session).aim('b');
@@ -178,21 +178,20 @@ test('older answers fold, and the fold opens at a press or for an answer that is
 
 test('a question to the planner shows once while it waits, at its question, which stays open', () => {
   const session = plan([open('a'), open('b')], { asked: [{ question: 'Why?', about: 'a' }] });
-  const { ui } = desk(session, { asks: [{ question: 'Why?', about: 'a' }] });
-  const waits = askThread(ui, session);
+  const { ui } = desk(session);
+  const waits = askThread(ui, session).after;
   assert.equal(waits.filter((one) => one.dataset.item === 'side-question').length, 1);
   assert.match(text(waits).join(' '), /Asked at Q1Why\?.*Looking it up\. You can go on answering\./u);
   assert.equal(cardOf(ui, session).id, 'a');
   const done = plan(session.decisions, { questions: [{ question: 'Why?', about: 'a', answer: 'Because.' }] });
-  ui.state.asks = [];
-  assert.match(text(askThread(ui, done)).join(' '), /Why\?.*Because\..*a\?/u);
+  assert.match(text(askThread(ui, done).after).join(' '), /Why\?.*Because\..*a\?/u);
 });
 
-test('after the last answer the thread says what the planner does, then that the scope is ready', () => {
+test('after the last answer the thread says that the scope is ready, and no card waits', () => {
   const session = plan([said('a', 'x')], { state: 'thinking' });
   const { ui } = desk(session);
-  assert.match(text(askThread(ui, session)).at(-1), /I check the code against your answers/u);
-  const over = askThread(ui, { ...session, state: 'idle' }, { over: true });
+  assert.deepEqual(askThread(ui, session).after, []);
+  const over = askThread(ui, { ...session, state: 'idle' }, { over: true }).before;
   assert.match(text(over).at(-1), /That was the last question\. The scope is written from your 1 answer/u);
 });
 

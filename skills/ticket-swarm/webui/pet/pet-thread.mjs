@@ -690,6 +690,26 @@ const OWN = {
       push(next, { kind: 'note', tone: 'bad', text: event.text || 'The agent stopped before it answered.' });
     }
   },
+  'pet/begun': (next, event, { now }) => {
+    const { meta } = next;
+    meta.outside = (meta.outside ?? 0) + 1;
+    Object.assign(meta, { busy: true, began: now, phase: 'wait', error: null });
+    if (event.what) {
+      push(next, { kind: 'note', tone: 'plain', text: event.what });
+    }
+  },
+  'pet/busy': (next) => {
+    next.meta.busy = true;
+  },
+  'pet/rest': (next, event) => {
+    if (!event.answers) {
+      halt(next);
+    }
+    const { meta } = next;
+    meta.outside = Math.max(0, (meta.outside ?? 0) - 1);
+    Object.assign(meta, event.kept, { busy: event.answers || meta.outside > 0, draft: '' });
+    meta.phase = meta.busy ? meta.phase : null;
+  },
   'pet/stopped': (next) => {
     halt(next);
     next.meta.busy = false;

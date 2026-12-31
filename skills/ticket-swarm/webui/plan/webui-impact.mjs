@@ -7,7 +7,8 @@ import { swarmDirOf } from '../../agent-streams/usage/ledger.mjs';
 import { readMap, readStories, storyId } from '../../health/index.mjs';
 import { readLines } from '../../runner/interface-files.mjs';
 import { sectionOf } from './webui-draft-hints.mjs';
-import { plannedBy, runTurn } from './webui-plan-turn.mjs';
+import { plannedBy, runTurn, STOPPED } from './webui-plan-turn.mjs';
+import { plannerTurn } from './webui-plan-live.mjs';
 import { addCost, loadSession, mergedDraft, noteReads, patchSession, PlanError } from './webui-plan.mjs';
 import { isSigned, oneLine, REPLY_MAX, signature, withoutOld } from './webui-revisions.mjs';
 import { screensFor } from './webui-mockups.mjs';
@@ -734,6 +735,10 @@ export async function impactTurn(ctx, { id, ask, lens = null }) {
   readyFor(session);
   running.add(id);
   const { onReads, stop } = noteReads(root, id);
+  const what = `Writing ${part === 'design' ? 'UI and UX' : behind(part) ? 'the architecture' : 'the contract'}`;
+  const live = plannerTurn({ home, id, lens: lens ?? (behind(part) ? 'code' : 'ui'), what });
+  const { signal, onEvent } = live;
+  const turnOf = { root, spawn, cfg, planned: plannedBy(session), extra: ctx.extra, onReads, onEvent, signal };
   try {
     const old = await freshViews(ctx, session);
     const facts = { ...repoFacts(root), root, screens: screensFor(session, { components: false }).map((s) => s.id) };
@@ -766,12 +771,12 @@ export async function impactTurn(ctx, { id, ask, lens = null }) {
     let reply = '';
     let seen = [];
     const attempt = async (errors, again) => {
-      const turn = await runTurn(
-        { root, spawn, cfg, provider, planned: plannedBy(session), extra: ctx.extra, role: 'lens', onReads },
-        sessionId,
-        impactMessage({ ...base, errors }),
-      );
+      const turn = await runTurn({ ...turnOf, provider, role: 'lens' }, sessionId, impactMessage({ ...base, errors }));
       cost += Number(turn.result?.total_cost_usd) || 0;
+      if (turn.stopped) {
+        addCost({ home, id, usd: cost });
+        throw new PlanError(409, STOPPED);
+      }
       sessionId = turn.sessionId ?? sessionId;
       if (Array.isArray(turn.reads)) {
         reads = new Set([...(reads ?? []), ...turn.reads.map((file) => repoPath(root, file))]);
@@ -822,6 +827,7 @@ export async function impactTurn(ctx, { id, ask, lens = null }) {
     return impact;
   } finally {
     running.delete(id);
+    live.end();
     stop();
   }
 }

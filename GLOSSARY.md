@@ -36,6 +36,10 @@ _Avoid_: Tab, tile, phase
 The lasting agent of one view of the contract: the UI designer, the UX or the Architect. It answers on its view, and changes that view only once the owner accepts.
 _Avoid_: Lens agent, planner
 
+**Planner**:
+The lasting agent of a plan outside its contract: it asks the questions, writes the scope and cuts the tickets, and talks in one chat. It changes the scope or a ticket only once the owner accepts.
+_Avoid_: Plan bot, designer
+
 **Scope**:
 What the feature is and is not, written from the owner's answers and approved before any UI, UX or architecture. On GitHub it is the text of the parent issue.
 _Avoid_: PRD, spec outline
