@@ -5,7 +5,7 @@ import { readDisk, readTrees, readView } from './git-load.mjs';
 import { S } from './git-state.mjs';
 
 const UNDO_MS = 9000;
-const hub = { draw: () => {}, goTo: () => {} };
+const hub = { draw: () => {}, goTo: () => {}, running: null };
 export const onSend = (draw, goTo) => Object.assign(hub, { draw, goTo });
 export const redraw = () => hub.draw();
 export const goTab = (tab) => hub.goTo(tab);
@@ -44,7 +44,7 @@ export async function look(what, args = {}) {
   return hold(ask('/git/look', { what, place: S.place, ...args }));
 }
 
-export async function send(act, args = {}, { busy = act, quiet = false } = {}) {
+async function sent(act, args, { busy = act, quiet = false }) {
   const place = args.place ?? S.place;
   S.busy = busy;
   hub.draw();
@@ -77,3 +77,10 @@ export async function send(act, args = {}, { busy = act, quiet = false } = {}) {
   }
   return done;
 }
+
+export async function send(act, args = {}, how = {}) {
+  hub.running = sent(act, args, how);
+  return hub.running;
+}
+
+export const whenFree = async () => hub.running;

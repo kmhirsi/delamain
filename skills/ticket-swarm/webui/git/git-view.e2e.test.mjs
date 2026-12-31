@@ -78,6 +78,21 @@ test('changes are blocks of the map: open one, stage a block, commit it', OPTION
   assert.match(git('status', '--porcelain'), /^ ?M src\/api\/cart\.mjs$/mu);
 });
 
+test('Ctrl Enter while a file is still being staged commits once it is', OPTIONS, async (t) => {
+  const { page, git } = await open(t);
+  await mark(page, 'src/api/cart.mjs').click();
+  await page.route('**/git/act', async (route) => {
+    await sleep(1500);
+    await route.continue();
+  });
+  await act(box(page), 'stage', 'src/api/cart.mjs').click();
+  await page.locator('#git-message').fill('Pressed early');
+  await page.keyboard.press('Control+Enter');
+  await toast(page, 'Undo');
+  assert.equal(git('log', '-1', '--format=%s'), 'Pressed early');
+  assert.match(git('show', '--name-only', '--format=', 'HEAD'), /cart\.mjs/u);
+});
+
 test('a discard says what goes, keeps a copy, and Undo brings it back', OPTIONS, async (t) => {
   const { page, text, git } = await open(t);
   const before = text('src/api/cart.mjs');
