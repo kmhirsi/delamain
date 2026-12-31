@@ -14,6 +14,10 @@ import { findProfiles } from './terminal-profiles.mjs';
 let browser = null;
 after(() => closeBrowser(browser));
 
+if (process.platform === 'darwin') {
+  process.env.SHELL = '/bin/zsh';
+}
+
 const FAILING = { powershell: "node -e 'process.exit(3)'", cmd: 'cmd /c exit 3' };
 
 function repo(t) {
@@ -58,6 +62,11 @@ for (const profile of await findProfiles()) {
     const { id } = (await until(() => heard.find((one) => one.t === 'opened'), 'The terminal')).terminal;
     const atPrompt = () => heard.findLast((one) => one.t === 'state')?.terminal.phase === 'prompt';
     if (profile.kind === 'plain') {
+      if (profile.id === 'bash') {
+        const out = path.join(root, 'folder one', 'out.txt');
+        await say({ t: 'in', id, d: 'cd "folder one" && echo basic > out.txt\r' });
+        await until(() => existsSync(out) && readFileSync(out, 'utf8') === 'basic\n', 'The file of the basic shell');
+      }
       return;
     }
     await until(atPrompt, 'The prompt');

@@ -111,7 +111,7 @@ __dl_before() {
 __dl_after() {
   local face
   local folder=$PWD
-  if [[ $OSTYPE == @(msys|cygwin)* && ! $PWD =~ ^/[a-zA-Z](/|$) ]]; then
+  if [[ ($OSTYPE == msys* || $OSTYPE == cygwin*) && ! $PWD =~ ^/[a-zA-Z](/|$) ]]; then
     folder=$(builtin pwd -W 2>/dev/null || builtin pwd)
   fi
   __dl_mark "P;$folder"
