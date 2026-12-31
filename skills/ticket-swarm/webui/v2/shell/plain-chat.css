@@ -63,7 +63,7 @@
 
 .plain-term .plain-word::after {
   position: absolute;
-  inset: -0.5rem -0.125rem;
+  inset: 0 -0.125rem -0.5rem;
   content: '';
 }
 
