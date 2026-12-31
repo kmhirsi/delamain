@@ -355,6 +355,28 @@ describe('a chat on Antigravity', () => {
     pet.close();
   });
 
+  it('makes a chat over its size shorter before the next message', async () => {
+    const { pet, child, send, see } = await chat();
+    pet.setSize(100_000);
+    child.update({ sessionUpdate: 'usage_update', used: 120_000, size: 1_000_000 });
+    await tick();
+    child.end();
+    await tick();
+    await send('Go on');
+    await tick();
+    assert.equal(child.texts().at(-1), '/compact');
+    child.end();
+    await tick();
+    assert.match(child.texts().at(-1), /Go on/u);
+    assert.equal((await see()).meta.busy, true);
+    child.end();
+    await tick();
+    await send('Once more');
+    await tick();
+    assert.match(child.texts().at(-1), /Once more/u, 'it is not made shorter twice for the same size');
+    pet.close();
+  });
+
   it('makes the chat shorter, and changes model and effort while it is open', async () => {
     const { pet, id, child, items, send } = await chat();
     child.end();

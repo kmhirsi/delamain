@@ -43,6 +43,11 @@ function checkStreaming(argv) {
   assert.deepEqual(loose, [], 'the permission settings of the repo apply');
 }
 
+void test('an orchestrator gets the size that is set for every chat', () => {
+  assert.equal(after(orchArgv(293, 'tier3', { chatSize: 100_000 }), '--autocompact'), '100000');
+  assert.equal(orchArgv(293, 'tier3', { chatSize: 'auto' }).includes('--autocompact'), false);
+});
+
 void test('orchArgv runs /orchestrate-parent with the model', () => {
   const argv = orchArgv(293, 'tier3');
   checkStreaming(argv);

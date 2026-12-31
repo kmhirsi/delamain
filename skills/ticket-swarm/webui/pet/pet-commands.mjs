@@ -1,3 +1,5 @@
+import { FULL, SIZE_MIN } from './chat-size.mjs';
+
 const own = { from: 'built in' };
 const claude = { ...own, only: 'claude' };
 
@@ -12,7 +14,7 @@ export const COMMANDS = [
     name: 'autocompact',
     about: 'Set the size at which this chat is made shorter by itself.',
     hint: 'A size from 100k, like 120k, or auto',
-    ...claude,
+    ...own,
   },
   { name: 'context', about: 'See what fills the context of this chat.', hint: 'Press Enter', ...claude },
   { name: 'usage', about: 'See how much of your plan is used.', hint: 'Press Enter', ...claude },
@@ -23,7 +25,6 @@ export const COMMANDS = [
 ];
 
 const NAMES = new Set(COMMANDS.map(({ name }) => name));
-export const WINDOW_MIN = 100_000;
 
 export const isCommand = (name) => NAMES.has(name);
 
@@ -35,17 +36,22 @@ export function typedCommand({ skill = null, text = '' }) {
 function windowOf(word) {
   const { n, k } = /^(?<n>\d+)(?<k>k?)$/u.exec(word)?.groups ?? {};
   const size = n ? Number(n) * (k ? 1000 : 1) : 0;
-  return size >= WINDOW_MIN ? size : null;
+  return size >= SIZE_MIN ? size : null;
 }
 
 const SETS = {
   autocompact(word, { settings }) {
     if (!word) {
-      const now = settings.window ? `at ${settings.window / 1000}k tokens` : 'when the context is almost full';
+      const now = Number.isInteger(settings.window)
+        ? `at ${settings.window / 1000}k tokens`
+        : 'when your Claude settings say, or when the context is almost full';
       return { say: `This chat is made shorter ${now}. Write a size to change it, like /autocompact 120k.` };
     }
-    if (word === 'auto') {
-      return { change: { window: null }, say: 'This chat is made shorter when the context is almost full.' };
+    if (word === FULL) {
+      return {
+        change: { window: FULL },
+        say: 'This chat is made shorter when your Claude settings say, or when the context is almost full.',
+      };
     }
     const window = windowOf(word);
     return window
@@ -53,7 +59,7 @@ const SETS = {
           change: { window },
           say: `This chat is now made shorter at ${window / 1000}k tokens. Your other chats keep theirs.`,
         }
-      : { say: `Write a size from ${WINDOW_MIN / 1000}k, like /autocompact 120k, or /autocompact auto.` };
+      : { say: `Write a size from ${SIZE_MIN / 1000}k, like /autocompact 120k, or /autocompact auto.` };
   },
   model(word, { settings, models }) {
     const found = models.find(({ id }) => id === word);

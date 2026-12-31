@@ -114,7 +114,8 @@ const cheapest = () => {
   const model = state.cheap && !state.id ? providerOf(state.options, state.settings.provider)?.models[0]?.id : null;
   return model ? { model } : {};
 };
-const opening = () => (state.mode && !state.id ? { mode: state.mode } : {});
+const opening = () =>
+  state.id ? {} : { ...(state.mode && { mode: state.mode }), ...(state.window && { window: state.window }) };
 const settingsNow = () => ({ ...state.settings, ...cheapest(), ...opening(), ...state.thread?.settings });
 const busy = () => Boolean(state.thread?.meta?.busy);
 const dockRoom = () => innerWidth - RAIL;
@@ -1148,6 +1149,7 @@ async function loadOptions() {
 }
 
 function forget() {
+  state.window = null;
   state.thread = null;
   state.error = '';
   state.folds = {};
@@ -1240,13 +1242,15 @@ async function move({ provider, model }) {
 }
 
 async function pick({ provider, ...change }) {
+  const { window, ...lasting } = change;
   if (provider && provider !== settingsNow().provider) {
     await move({ provider, model: change.model });
     return;
   }
   state.cheap = state.cheap && !change.model;
   state.mode = change.mode ? null : state.mode;
-  remember(change);
+  remember(lasting);
+  state.window = window ?? state.window;
   if (state.thread) {
     state.thread = { ...state.thread, settings: { ...state.thread.settings, ...change } };
   }

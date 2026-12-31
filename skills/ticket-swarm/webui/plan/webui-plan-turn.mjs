@@ -9,6 +9,7 @@ import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { nameField } from './plan-name.mjs';
 import { SHOWS } from './plan-stations.mjs';
 import { recordQuietly } from '../../agent-streams/usage/ledger.mjs';
+import { sizeOfAll } from '../pet/chat-size.mjs';
 import { turnCost } from '../../agent-streams/usage/session-cost.mjs';
 
 export const PLAN_MODEL = 'tier3';
@@ -278,6 +279,7 @@ export function planArgv(sessionId, cfg, opts) {
     sessionId,
     model: provider.mapModel(opts?.model ?? PLAN_MODEL, cfg),
     effort: opts?.effort ?? null,
+    window: opts?.window,
     cfg,
     root: opts?.root,
     server,
@@ -347,7 +349,13 @@ export async function runTurn(
   } catch (error) {
     return { rounds: [], sessionId: null, result: { is_error: true, result: error.message } };
   }
-  const argv = planArgv(sessionId, resolvedCfg, { provider: provider.id, root, tool, ...planned });
+  const argv = planArgv(sessionId, resolvedCfg, {
+    provider: provider.id,
+    root,
+    tool,
+    ...planned,
+    window: sizeOfAll(root),
+  });
   const read = (text) =>
     provider.readPlanStream?.(text, {
       server: tool.server,

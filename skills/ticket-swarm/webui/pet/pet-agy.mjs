@@ -158,9 +158,19 @@ async function tune(t, live) {
 
 const HOME_WIRING = (root) => ({ args: [HOME_SERVER, root, FINDINGS_COMMAND], system: systemFor });
 
+const usedBy = (t) => t.state.meta.context.used;
 const modeOf = (t) => (t.role ? 'plan' : t.settings.mode);
 
-export function agyChats({ root: given, dir, launch, emit, allow = () => [], pollMs = POLL_MS, wired = null }) {
+export function agyChats({
+  root: given,
+  dir,
+  launch,
+  emit,
+  allow = () => [],
+  pollMs = POLL_MS,
+  wired = null,
+  sizeNow = () => null,
+}) {
   const root = path.resolve(given);
   const wiring = (t) => wired?.(t) ?? HOME_WIRING(root);
   const folderOf = (t) => path.join(dir, 'agy', t.id);
@@ -378,8 +388,7 @@ export function agyChats({ root: given, dir, launch, emit, allow = () => [], pol
     emit(t, { type: 'result', is_error: error !== undefined, result: error ?? '', total_cost_usd: live.spent });
   }
 
-  async function prompt(t, live, blocks, { alone = false } = {}) {
-    const { stops } = live;
+  async function prompt(t, live, blocks, { alone = false, stops = live.stops } = {}) {
     live.pending += 1;
     live.poll ??= setInterval(() => drain(t, live), pollMs);
     live.poll.unref?.();
@@ -406,10 +415,22 @@ export function agyChats({ root: given, dir, launch, emit, allow = () => [], pol
   }
 
   async function compact(t, live) {
+    live.shrunk = usedBy(t);
     emit(t, { type: 'system', subtype: 'status', status: 'compacting' });
     if (await prompt(t, live, agyBlocks(COMPACT), { alone: true })) {
       emit(t, { type: 'system', subtype: 'compact_boundary' });
     }
+  }
+
+  const isFull = (t, live) =>
+    live.running === 0 && live.shrunk !== usedBy(t) && Number.isInteger(sizeNow(t)) && usedBy(t) >= sizeNow(t);
+
+  async function shrinkFirst(t, live, blocks) {
+    const { stops } = live;
+    live.pending += 1;
+    await compact(t, live);
+    live.pending -= 1;
+    await prompt(t, live, blocks, { stops });
   }
 
   const retune = (t) => {
@@ -452,7 +473,12 @@ export function agyChats({ root: given, dir, launch, emit, allow = () => [], pol
       }
       const live = liveOf(t) ?? start(t);
       live.idle = false;
-      quietly(message === COMPACT ? compact(t, live) : prompt(t, live, agyBlocks(message, extra)));
+      if (message === COMPACT) {
+        quietly(compact(t, live));
+        return;
+      }
+      const go = isFull(t, live) ? shrinkFirst : prompt;
+      quietly(go(t, live, agyBlocks(message, extra)));
     },
     stop: (t) => {
       const live = liveOf(t);

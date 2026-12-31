@@ -61,7 +61,9 @@ export function normalSettings(given = {}, base = null) {
     model,
     effort: provider === 'antigravity' ? capEffort(effort, model) : effort,
     mode: pick(given.mode, p.modes, pick(from.mode, p.modes, p.defaults.mode)),
-    ...(from.window || given.window ? { window: given.window ?? from.window } : {}),
+    ...(from.window || given.window
+      ? { window: given.window ?? from.window, sized: given.window ? given.sized : from.sized }
+      : {}),
   };
 }
 

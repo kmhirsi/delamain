@@ -13,6 +13,7 @@ import {
   taskRows,
   tokensOf,
 } from './chat-model.mjs';
+import { saveSize, sizeName, sizesWith, sizeWords } from './chat-size.mjs';
 import { todoList } from './chat-steps.mjs';
 import { btn } from './code-block.mjs';
 import { h, icon, s } from './dom.mjs';
@@ -64,6 +65,8 @@ function keepChoice(view, choice) {
   }
   return true;
 }
+
+const everyWords = (size) => `Use ${sizeName(size)} for every chat`;
 
 export function ringEl(share) {
   const r = 6;
@@ -736,6 +739,29 @@ export function chatBox(host) {
     );
   }
 
+  async function sizeAll(window) {
+    const saved = await saveSize(window);
+    if (saved.error) {
+      fail(saved.error);
+    } else if (state.menu === 'set') {
+      drawPop();
+    }
+  }
+
+  function sizeRows(now) {
+    const all = host.options()?.size;
+    if (all === undefined) {
+      return [];
+    }
+    const own = now.window ?? all;
+    return [
+      popTitle(h('span', {}, 'Make it shorter at'), h('span', {}, 'tokens')),
+      segment('Make it shorter at', sizesWith(own), own, (window) => host.pick({ window })),
+      popNote(sizeWords(own, all)),
+      own === all ? null : btn(everyWords(own), everyWords(own), () => void sizeAll(own), { cls: 'ck-size-all' }),
+    ];
+  }
+
   function setPop() {
     const now = host.settings();
     const { provider } = look();
@@ -780,6 +806,7 @@ export function chatBox(host) {
                   popNote(provider.modes.find((mode) => mode.id === now.mode)?.hint ?? ''),
                 ]
               : []),
+            ...sizeRows(now),
             host.about ? popNote(host.about) : null,
             ...(without.has('usage')
               ? []
@@ -822,9 +849,9 @@ export function chatBox(host) {
         ),
         h('div', { class: 'ck-usage' }, h('div', { class: 'ck-usage-bar' }, bar)),
         popNote(
-          host.settings().window
+          Number.isInteger(host.settings().window)
             ? `The agent makes this chat shorter by itself at ${kTokens(host.settings().window)} tokens.`
-            : 'The agent makes the chat shorter by itself near 95%. Type /autocompact to set the size.',
+            : 'The agent makes the chat shorter by itself when your Claude settings say, or near 95%. Set a size in the settings of the chat.',
         ),
         h('hr'),
         popTitle(h('span', {}, 'This chat'), h('span', {}, cost ? `${cost} at API prices` : 'nothing spent yet')),
@@ -1188,7 +1215,7 @@ export function chatBox(host) {
     const free = Boolean(mode?.free);
     const words = [provider?.name ?? 'Claude Code', name, effort && `effort ${effort}`, alone].filter(Boolean);
     setBtn.setAttribute('aria-label', `Settings of this chat: ${words.join(', ')}`);
-    setBtn.title = alone ? 'Model, effort and what it may do alone' : 'Model and effort';
+    setBtn.title = alone ? 'Model, effort, size and what it may do alone' : 'Model and effort';
     setBtn.replaceChildren(
       ...[
         h('span', { class: 'ck-pick-text', 'data-keep': '' }, name),
