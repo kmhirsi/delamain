@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { heldRepos, S } from './heldset.mjs';
 
-const H = 'file:///C:/Users/Khalil/Documents/repos/delamain/docs/discovery-study/harness';
+const H = 'file:///C:/Users/owner/Documents/repos/delamain/docs/discovery-study/harness';
 const { repoScore } = await import(`${H}/score.mjs`);
 const { truthOf } = await import(`${H}/tally.mjs`);
 

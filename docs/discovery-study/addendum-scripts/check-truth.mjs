@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const HARNESS = 'C:/Users/Khalil/Documents/repos/delamain/docs/discovery-study/harness';
+const HARNESS = 'C:/Users/owner/Documents/repos/delamain/docs/discovery-study/harness';
 const { codebookOf } = await import(pathToFileURL(path.join(HARNESS, 'codebook.mjs')).href);
 const book = codebookOf();
 

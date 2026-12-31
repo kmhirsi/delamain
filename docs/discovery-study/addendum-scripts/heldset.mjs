@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-export const S = 'C:/Users/Khalil/AppData/Local/Temp/claude/s/483015285556/scratchpad';
+export const S = 'C:/Users/owner/AppData/Local/Temp/claude/s/483015285556/scratchpad';
 export const SETS = { A: `${S}/held`, B: `${S}/heldB`, C: `${S}/heldC` };
 
 const fullOf = (clone) => {
