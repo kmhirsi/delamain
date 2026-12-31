@@ -79,6 +79,11 @@
   ],
   "excused": [
     {
+      "match": "skills/ticket-swarm/webui/v2/views/terminal/fonts/*",
+      "kinds": ["asset"],
+      "reason": "The icon font that programs in the terminal draw with (Nerd Fonts), not icons of the app: the app draws its own from the shell"
+    },
+    {
       "match": "docs/reels/*",
       "kinds": ["asset"],
       "reason": "The README reels: recordings written by journeys/tape/film.mjs and journeys/readme-reels.mjs, not parts of the app"

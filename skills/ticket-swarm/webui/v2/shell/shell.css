@@ -331,6 +331,7 @@ pre {
     'act setup insp' auto
     'act main insp' minmax(0, 1fr)
     'act panel panel' auto
+    'act term term' auto
     'status status status' 1.5rem / 3rem minmax(0, 1fr) auto;
   height: 100vh;
 }
