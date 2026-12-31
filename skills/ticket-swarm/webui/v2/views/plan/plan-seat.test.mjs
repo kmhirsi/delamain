@@ -69,3 +69,26 @@ test('a component whose approval was taken back says that you did it', () => {
   const signatures = { ui: { changes: [{ kind: 'mockup', key: 'component-switch', change: 'removed' }] } };
   assert.equal(planItems(session({ impact, screens, signatures }), 'ui')[0].why, 'You took back its approval');
 });
+
+test('the UX map gets the approved version of a drawing, else the last one, and no component', async () => {
+  const plan = {
+    id: 'p',
+    screens: [
+      { id: 'a', title: 'Settings' },
+      { id: 'b', title: 'Notes' },
+      { id: 'c', title: 'Colours', component: 'Swatch' },
+      { id: 'd', title: 'Empty' },
+    ],
+    mockups: [
+      { screen: 'a', approved: 1, versions: [{ version: 1 }, { version: 2 }] },
+      { screen: 'b', versions: [{ version: 1 }, { version: 2 }] },
+      { screen: 'c', versions: [{ version: 1 }] },
+      { screen: 'd', versions: [] },
+    ],
+  };
+  const { drawingsOf } = await import('./plan-seat.mjs');
+  assert.deepEqual(drawingsOf(plan), {
+    a: { title: 'Settings', approved: true, src: '/plan/mockup.png?id=p&screen=a&v=1' },
+    b: { title: 'Notes', approved: false, src: '/plan/mockup.png?id=p&screen=b&v=2' },
+  });
+});
