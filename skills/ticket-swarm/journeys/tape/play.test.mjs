@@ -114,6 +114,18 @@ test('a tape made before the row of chats has no other chats, and that is no mis
   );
 });
 
+test('a plan recorded before its agents had chats shows an empty chat, never the chat of another', async (t) => {
+  const { player, get } = await played(t);
+  const { value } = await get('/pet/thread?plan=p1&lens=ui&since=-1');
+  assert.equal(value.id, 'p1-ui');
+  assert.equal(value.seq, 0);
+  assert.equal(value.meta.busy, false);
+  assert.deepEqual(
+    player.asked().map(({ how }) => how),
+    ['empty'],
+  );
+});
+
 test('a route answers as at the scene: the same address, else the same path, else a 404 with the path', async (t) => {
   const { player, get } = await played(t);
   assert.deepEqual(await get('/ticket?n=13'), { status: 200, how: 'exact', value: 'thirteen' });

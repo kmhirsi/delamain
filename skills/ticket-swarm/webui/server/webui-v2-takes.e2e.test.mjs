@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
+import { standInClaude } from '../../fixtures/claude-bin.mjs';
 import { fakeClaude, init, places, result } from '../../fixtures/plan-session.mjs';
 import { saveMockup } from '../plan/webui-mockups.mjs';
 import { revise } from '../plan/webui-revisions.mjs';
@@ -204,6 +205,7 @@ const ANSWER = 'r1 wrote the draft; nothing changed since.';
 
 test('a question in the History of the plan is answered in the chat and changes nothing', async (t) => {
   const { root, home } = places(t, 'question');
+  t.after(standInClaude());
   await seed(home, root);
   let release;
   const { calls, spawn } = fakeClaude([
