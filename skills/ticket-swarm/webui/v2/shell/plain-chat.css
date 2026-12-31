@@ -44,7 +44,7 @@
   opacity: 0.55;
 }
 
-.plain-word {
+.plain-term .ck-opt-text .plain-word {
   position: relative;
   display: inline;
   height: auto;
@@ -55,18 +55,19 @@
   color: var(--text);
   font: inherit;
   font-family: var(--mono);
+  line-height: inherit;
   text-decoration: underline dotted;
   text-underline-offset: 0.2em;
   pointer-events: auto;
 }
 
-.plain-word::after {
+.plain-term .plain-word::after {
   position: absolute;
   inset: -0.5rem -0.125rem;
   content: '';
 }
 
-.plain-word:hover:not(:disabled) {
+.plain-term .plain-word:hover:not(:disabled) {
   background: none;
   color: var(--blue);
 }

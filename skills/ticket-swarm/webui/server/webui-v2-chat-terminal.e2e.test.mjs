@@ -185,6 +185,17 @@ for (const width of [375, 320]) {
       await page.locator('#terminal').evaluate((el) => el.contains(document.elementFromPoint(150, 300))),
       true,
     );
+    await choose.tap();
+    const [term, other] = [await row.boundingBox(), await page.locator('#chat-menu > .ck-opt').first().boundingBox()];
+    assert.ok(term.height <= other.height + 8, `the row is ${term.height} px high, another is ${other.height}`);
+    await whole(row).tap();
+    await until(() => pty.made[1]?.written.length, 'claude');
+    await page.waitForFunction(() => document.querySelectorAll('.tm-tab').length === 2);
+    const shown = await page.locator('.tm-tab-seat[data-on]').evaluate((el) => {
+      const [tab, strip] = [el.getBoundingClientRect(), el.parentElement.getBoundingClientRect()];
+      return el.textContent === 'claude' && tab.left >= strip.left - 1 && tab.left < strip.right - 24;
+    });
+    assert.equal(shown, true, 'the tab of the new terminal is on the screen');
     assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= width);
     assert.deepEqual(errors, []);
   });
