@@ -9,6 +9,7 @@ import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { nameField } from './plan-name.mjs';
 import { SHOWS } from './plan-stations.mjs';
 import { recordQuietly } from '../../agent-streams/usage/ledger.mjs';
+import { turnCost } from '../../agent-streams/usage/session-cost.mjs';
 
 export const PLAN_MODEL = 'tier3';
 export const TURN_MS = 30 * 60e3;
@@ -302,6 +303,15 @@ function planEnv() {
 
 export const plannedBy = ({ model, effort } = {}) => ({ model: model ?? PLAN_MODEL, effort: effort ?? null });
 
+function withOwnCost(root, provider, resumed, turn) {
+  const total = turn.result?.total_cost_usd;
+  if (!provider.capabilities?.runningCost || typeof total !== 'number') {
+    return turn;
+  }
+  const own = turnCost(root, { resumed, session: turn.sessionId, total });
+  return { ...turn, result: { ...turn.result, total_cost_usd: own } };
+}
+
 export async function runTurn(
   {
     root,
@@ -340,10 +350,15 @@ export async function runTurn(
   return new Promise((settle) => {
     let out = '';
     let recorded = false;
-    const resolve = (turn) => {
-      if (!recorded && out) {
-        recorded = true;
-        recordQuietly(root, { provider, cfg: resolvedCfg, out, role, key: 'webui', model: planned.model });
+    const resolve = (given) => {
+      if (recorded) {
+        return;
+      }
+      recorded = true;
+      const turn = withOwnCost(root, provider, sessionId, given);
+      if (out) {
+        const usd = turn.result?.total_cost_usd;
+        recordQuietly(root, { provider, cfg: resolvedCfg, out, usd, role, key: 'webui', model: planned.model });
       }
       settle(turn);
     };
