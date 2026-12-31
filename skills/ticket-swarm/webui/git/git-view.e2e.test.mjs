@@ -184,6 +184,7 @@ test('the small panel commits from another view, and a file in it opens the map'
   await panel.locator('#git-message').fill('From the side');
   await act(panel, 'commit', '').click();
   await until(() => git('log', '-1', '--format=%s') === 'From the side', 'the commit is made');
+  await panel.locator('[data-act="file"][data-arg*="items.mjs"]').waitFor({ state: 'detached' });
   await panel.locator('[data-act="file"]').first().click();
   await page.locator('#view .g-fb').waitFor();
   assert.equal(new URL(page.url()).hash, '#git');
