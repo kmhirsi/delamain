@@ -143,6 +143,12 @@ export async function moveBack({ cwd, place, body }) {
   return { say: 'Undone.' };
 }
 
+const stashesOf = async (cwd) =>
+  (await read(cwd, 'stash', 'list', '--format=%H%x09%gs')).split(/\r?\n/u).flatMap((row) => {
+    const [sha, ...words] = row.split('\t');
+    return sha ? [{ sha, words: words.join('\t') }] : [];
+  });
+
 export async function stashFiles(cwd, status, words) {
   const paths = status.files
     .filter((one) => one.s !== 'S' && !one.path.endsWith('/'))
@@ -153,10 +159,10 @@ export async function stashFiles(cwd, status, words) {
   if (!status.head) {
     refuse('There is no commit yet, so git cannot stash. Commit first.');
   }
-  const before = (await read(cwd, 'rev-parse', '--verify', '--quiet', 'refs/stash')).trim();
+  const before = new Set((await stashesOf(cwd)).map((one) => one.sha));
   await must(cwd, ['stash', 'push', '-u', '-m', words, ...FROM_LIST], { input: listed(paths), timeoutMs: HOOK_MS });
-  const sha = (await read(cwd, 'rev-parse', '--verify', '--quiet', 'refs/stash')).trim();
-  return sha && sha !== before ? { sha, n: status.files.length } : refuse('git made no stash.');
+  const made = (await stashesOf(cwd)).find((one) => !before.has(one.sha) && one.words.endsWith(`: ${words}`));
+  return made ? { sha: made.sha, n: status.files.length } : refuse('git made no stash.');
 }
 
 export async function stashAll({ cwd, place, body }) {
@@ -205,6 +211,18 @@ export async function stashPop({ cwd, body }) {
   const now = await stashAt(cwd, sha);
   await must(cwd, ['stash', 'drop', '-q', now.ref]);
   return { say: 'Your files are back.' };
+}
+
+export async function broughtBack(cwd, left) {
+  if (!left) {
+    return 'your files are as they were';
+  }
+  try {
+    await stashPop({ cwd, body: { id: left.sha } });
+    return 'your files are as they were';
+  } catch {
+    return 'your files are in a stash';
+  }
 }
 
 export async function stashDrop({ cwd, place, body }) {

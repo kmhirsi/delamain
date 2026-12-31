@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { chmodSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import { commitIn, gitIn, gitRepo, numbered, put } from '../../fixtures/git-repo.mjs';
 import { actOf, lookOf, viewOf } from './git-engine.mjs';
@@ -212,4 +214,36 @@ test('no act changes the files of a folder where an agent works', async (t) => {
   const done = await Promise.all(acts.map(async (one) => actOf(repo.where, { ...one, place })));
   assert.deepEqual([...new Set(done.map((one) => one.error))], ['The coder of #9 works here. Nothing was changed.']);
   assert.equal(gitIn(dir, ['status', '--porcelain', '--branch']), before);
+});
+
+function failing(repo, name) {
+  repo.git('config', 'core.hooksPath', '.git/own-hooks');
+  const other = `git stash store -m "On main: of another session" $(git commit-tree -p HEAD -p HEAD~1 -m other HEAD^{tree})`;
+  put(repo.root, `.git/own-hooks/${name}`, `#!/bin/sh\n${other}\nexit 1\n`);
+  chmodSync(path.join(repo.root, '.git', 'own-hooks', name), 0o755);
+}
+
+test('a merge that a hook stops brings your own files back, not the stash of another session', async (t) => {
+  const repo = gitRepo(t);
+  repo.git('checkout', '-q', '-b', 'side');
+  repo.commit('Side', { 'side.txt': 'side\n' });
+  repo.git('checkout', '-q', 'main');
+  repo.commit('Main', { 'main.txt': 'main\n' });
+  repo.put('src/two.mjs', 'work\n');
+  failing(repo, 'pre-merge-commit');
+  const done = await actOf(repo.where, { act: 'merge', from: head('side'), how: 'stash' });
+  assert.match(done.error, /did not merge, and your files are as they were/u);
+  assert.equal(repo.text('src/two.mjs'), 'work\n');
+  assert.match(repo.git('stash', 'list', '--format=%gs'), /^On main: of another session$/u);
+});
+
+test('a merge that clashes says that your own files wait in a stash', async (t) => {
+  const repo = gitRepo(t);
+  repo.git('checkout', '-q', '-b', 'side');
+  repo.commit('Side', { 'src/two.mjs': 'side\n' });
+  repo.git('checkout', '-q', 'main');
+  repo.commit('Main', { 'src/two.mjs': 'main\n' });
+  repo.put('README.md', 'work\n');
+  const done = good(await actOf(repo.where, { act: 'merge', from: head('side'), how: 'stash' }));
+  assert.match(done.say, /Your own files are in a stash/u);
 });

@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, readlinkSync, renameSync, symlinkSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { isLink, removeDir } from '../../runner/interface-files.mjs';
+import { isLink, removeDir, renameRetry } from '../../runner/interface-files.mjs';
 import { dropTree } from '../../private/sync.mjs';
 import { limited, line, must, read, refuse, rows, run, saidOf } from './git-run.mjs';
 import { isIn, keep, keepFiles, lonelyOf } from './git-keep.mjs';
@@ -313,7 +313,7 @@ function mustBeFree(dir) {
       `Something still has ${path.basename(dir)} open: an editor, a terminal or a program. Close it, then try again. Nothing was removed.`,
     );
   }
-  renameSync(aside, dir);
+  renameRetry(aside, dir);
 }
 
 async function emptied(cwd) {
