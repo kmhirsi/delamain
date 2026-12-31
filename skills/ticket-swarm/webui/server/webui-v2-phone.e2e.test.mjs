@@ -39,6 +39,7 @@ const HASHES = [
   'inbox',
   'plan',
   'agents',
+  'git',
   'machines',
   'insights',
   'health',
