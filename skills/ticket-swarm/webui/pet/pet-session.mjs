@@ -1,4 +1,5 @@
 import { spawn as nodeSpawn } from 'node:child_process';
+import { setSizeOfAll, sizeOf } from './chat-size.mjs';
 import { pullDocs, syncDocs } from '../../private/sync.mjs';
 import { refuseAntigravity, withGuards } from '../../private/guards.mjs';
 import { randomUUID } from 'node:crypto';
@@ -89,7 +90,7 @@ export function petArgs({ settings, session, allow = [], root = process.cwd(), w
     settings.effort,
     '--permission-mode',
     settings.mode,
-    ...(settings.window ? ['--autocompact', String(settings.window)] : []),
+    ...(Number.isInteger(settings.window) ? ['--autocompact', String(settings.window)] : []),
     '--permission-prompt-tool',
     'stdio',
     '--mcp-config',
@@ -216,6 +217,8 @@ export function petSessions({
   const rows = new Map();
   let skills = [];
 
+  const sizeNow = (t) => sizeOf(root, t.settings);
+
   const save = (t) => {
     mkdirSync(dir, { recursive: true });
     const { id, title, settings, state, before, role, seen } = t;
@@ -229,7 +232,7 @@ export function petSessions({
     const t = {
       id,
       title,
-      settings: normalSettings(settings),
+      settings: normalSettings(settings?.window && !settings.sized ? { ...settings, sized: now() } : settings),
       state: emptyThread(),
       before: '',
       role,
@@ -577,7 +580,8 @@ export function petSessions({
   function startClaude(t) {
     const cfg = readBoardConfig(root);
     const { session } = t.state.meta;
-    const settings = t.role ? { ...t.settings, mode: 'default' } : t.settings;
+    t.size = sizeNow(t);
+    const settings = { ...t.settings, window: t.size, ...(t.role ? { mode: 'default' } : {}) };
     const argv = petArgs({ settings, session, allow: cfg?.swarm?.allow ?? [], root, wiring: wired(t) });
     const child = spawn(bin ?? findClaude(cfg), argv, pipes());
     return watch(t, child, (event) => onEvent(t, event), { resumed: Boolean(session) });
@@ -585,6 +589,7 @@ export function petSessions({
 
   const agy = agyChats({
     root,
+    sizeNow,
     wired,
     dir,
     emit: onEvent,
@@ -607,7 +612,6 @@ export function petSessions({
       model: (t, model) => t.child?.stdin.write(modelLine(model)),
       mode: (t, mode) => (t.role ? null : t.child?.stdin.write(modeLine(mode))),
       effort: (t) => endForNew(t, 'Change the effort when the agent is done.'),
-      window: (t) => endForNew(t, 'Change the size of the chat when the agent is done.'),
       answer: (t, ask, choice, pending, answers) => t.child.stdin.write(answerLine(ask, choice, pending, answers)),
       stopTask: (t, task) => t.child.stdin.write(controlLine({ subtype: 'stop_task', task_id: task.id })),
     },
@@ -703,15 +707,27 @@ export function petSessions({
     return { id: t.id };
   }
 
+  function resize(t) {
+    const { busy, tasks } = t.state.meta;
+    const works = busy || tasks.some(({ state }) => state === 'run');
+    if (t.child && !works && t.settings.provider === 'claude' && t.size !== sizeNow(t)) {
+      endForNew(t);
+    }
+  }
+
   async function send(input) {
     const { id, text, attach, settings, skill = null, uploads = [], pastes = [], mentions = [] } = input;
     const role = agents.roleOf(input.role);
     const t = role ? viewChat(role) : id ? need(id) : make(randomUUID(), settings, titleOf(input));
-    const wanted = settingOf(skill, text, { settings: t.settings, provider: PROVIDERS[t.settings.provider] });
+    const wanted = settingOf(skill, text, {
+      settings: { ...t.settings, window: sizeNow(t) },
+      provider: PROVIDERS[t.settings.provider],
+    });
     if (wanted) {
       return settle(t, { skill, text, ...wanted });
     }
     const steer = t.state.meta.busy;
+    resize(t);
     const stops = t.stops ?? 0;
     const first = t.again === true || !t.state.items.some((item) => item.kind === 'you');
     clearTimeout(t.idle);
@@ -817,12 +833,19 @@ export function petSessions({
       t.settings.effort = next.effort;
       apply(t, { type: 'pet/effort', effort: next.effort });
     }
-    if (given.window !== undefined && (given.window ?? undefined) !== t.settings.window) {
-      drive.window(t);
-      t.settings.window = given.window ?? undefined;
+    if (given.window !== undefined) {
+      Object.assign(t.settings, { window: given.window, sized: now() });
     }
     save(t);
     return { ok: true };
+  }
+
+  function setSize(window) {
+    try {
+      return { ok: true, size: setSizeOfAll(root, window, now()) };
+    } catch (error) {
+      throw new PetError(400, error.message);
+    }
   }
 
   function moveTo({ id, settings }) {
@@ -870,7 +893,12 @@ export function petSessions({
     const role = agents.roleOf(given);
     const t = role ? viewChat(role) : need(id);
     const from = since > t.state.seq ? -1 : since;
-    const answerNow = () => ({ id: t.id, title: t.title, settings: t.settings, ...changedSince(t.state, from) });
+    const answerNow = () => ({
+      id: t.id,
+      title: t.title,
+      settings: { ...t.settings, window: sizeNow(t) },
+      ...changedSince(t.state, from),
+    });
     if (t.state.seq !== from || wait <= 0) {
       return Promise.resolve(answerNow());
     }
@@ -969,6 +997,7 @@ export function petSessions({
     answer,
     stop,
     set,
+    setSize,
     moveTo,
     stopTask,
     taskOutput,

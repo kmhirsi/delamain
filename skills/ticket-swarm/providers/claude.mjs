@@ -125,10 +125,12 @@ export function permissionModeOf(cfg) {
 
 const ORCH_LIST = ORCH_DENY.filter((entry) => !isExcused(commandOf(entry)));
 
+const sizeFlags = (window) => (Number.isInteger(window) ? ['--autocompact', String(window)] : []);
+
 function permissionFlags(cfg) {
   const own = { permissions: { allow: cfg?.swarm?.allow ?? [], deny: ORCH_LIST } };
   const settings = JSON.stringify(withAgentGuard(cfg?.root, own, ORCHESTRATOR));
-  return ['--permission-mode', permissionModeOf(cfg), '--settings', settings];
+  return ['--permission-mode', permissionModeOf(cfg), '--settings', settings, ...sizeFlags(cfg?.chatSize)];
 }
 
 function orchArgs({ prompt, model, cfg }) {
@@ -197,7 +199,7 @@ const PLAN_READ_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
 const PLAN_ALLOWED = ['Read', 'Grep', 'Glob', 'Bash(gh issue view:*)'];
 const PLAN_DENIED = ['Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task'];
 
-function planArgs({ sessionId, model, effort, planTool, moreTools = [], mcpServers }) {
+function planArgs({ sessionId, model, effort, planTool, moreTools = [], mcpServers, window }) {
   return [
     '-p',
     ...(sessionId ? ['--resume', sessionId] : []),
@@ -207,6 +209,7 @@ function planArgs({ sessionId, model, effort, planTool, moreTools = [], mcpServe
     '--model',
     model,
     ...(effort ? ['--effort', effort] : []),
+    ...sizeFlags(window),
     '--tools',
     PLAN_READ_TOOLS.join(','),
     '--allowedTools',

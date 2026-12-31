@@ -780,6 +780,8 @@ describe('the pet session, questions', () => {
 const say = (pet, id, text, skill = null) =>
   pet.send({ id, text, skill, attach: checkAttach({}), settings: { model: 'sonnet' } });
 
+const flagOf = ({ argv }) => (argv.includes('--autocompact') ? argv[argv.indexOf('--autocompact') + 1] : null);
+
 describe('the pet session, commands', () => {
   it('sets the size of this chat alone: the next process gets it as a flag', async () => {
     const { spawn, calls } = fakeSpawn();
@@ -798,6 +800,30 @@ describe('the pet session, commands', () => {
     assert.equal(calls[0].argv.includes('--autocompact'), false);
     assert.equal(calls[1].argv[calls[1].argv.indexOf('--autocompact') + 1], '120000');
     assert.equal(calls[1].argv[calls[1].argv.indexOf('--resume') + 1], 's9');
+  });
+
+  it('uses the size set for every chat, until a chat has its own', async () => {
+    const { spawn, calls } = fakeSpawn();
+    const pet = sessions(spawn);
+    const rest = async (id, n) => {
+      calls[n].child.feed({ type: 'system', subtype: 'init', session_id: `s${n}` });
+      calls[n].child.feed({ type: 'result', total_cost_usd: 0.01 });
+      await until(async () => !(await pet.view({ id, wait: 0 })).meta.busy);
+    };
+    const { id } = await say(pet, null, 'Hi');
+    await rest(id, 0);
+    assert.equal(pet.setSize(100_000).size, 100_000);
+    await say(pet, id, 'Go on');
+    await rest(id, 1);
+    await say(pet, id, '150k', 'autocompact');
+    await say(pet, id, 'And now');
+    await rest(id, 2);
+    pet.setSize('auto');
+    assert.equal((await pet.view({ id, wait: 0 })).settings.window, 'auto', 'every chat means this one too');
+    await say(pet, id, 'And at the end');
+    assert.deepEqual(calls.map(flagOf), [null, '100000', '150000', null]);
+    assert.throws(() => pet.setSize(5), /from 100k/u);
+    pet.setSize('auto');
   });
 
   it('says why a setting has to wait while the agent works', async () => {

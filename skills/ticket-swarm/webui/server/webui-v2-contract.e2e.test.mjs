@@ -167,3 +167,19 @@ test('the planner talks in the same chat window as Delamain, and is stopped ther
   await page.locator('.pf-agent .talk-you').filter({ hasText: 'Why these screens?' }).waitFor();
   assert.deepEqual(errors, []);
 });
+
+test('a size set for every chat in one chat holds in the others', OPTIONS, async (t) => {
+  const { page, errors, url } = await onContract(t);
+  const seg = (name) => page.getByRole('group', { name: 'Make it shorter at' }).getByRole('button', { name });
+  await page.locator('.pf-agent .ck-pick[data-menu-of="set"]').click();
+  assert.equal(await seg('Auto').getAttribute('aria-pressed'), 'true');
+  await seg('100k').click();
+  await page.getByRole('button', { name: 'Use 100k for every chat' }).click();
+  await page.locator('.ck-pop-note').filter({ hasText: 'Every chat uses this size' }).waitFor();
+  assert.equal((await (await fetch(`${url}/pet/options`)).json()).size, 100_000);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-item="agent:code"]').click();
+  await page.locator('.pf-agent .ck-pick[data-menu-of="set"]').click();
+  assert.equal(await seg('100k').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(errors, []);
+});

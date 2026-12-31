@@ -26,7 +26,7 @@ describe('the commands of a chat', () => {
   it('sets the window of this chat, from 100k', () => {
     assert.deepEqual(set('autocompact', '120k').change, { window: 120_000 });
     assert.deepEqual(set('autocompact', '150000').change, { window: 150_000 });
-    assert.deepEqual(set('autocompact', 'auto').change, { window: null });
+    assert.deepEqual(set('autocompact', 'auto').change, { window: 'auto' });
     assert.equal(set('autocompact', '20k').change, undefined);
     assert.match(set('autocompact', '', { window: 120_000 }).say, /at 120k tokens/u);
   });

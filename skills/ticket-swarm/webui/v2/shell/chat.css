@@ -1725,6 +1725,11 @@ details[open] > summary > .ck-chev {
   font-weight: 400;
 }
 
+.ck-size-all {
+  justify-self: start;
+  align-self: flex-start;
+  margin: 0 var(--space-2) var(--space-2);
+}
 .ck-pop-note {
   margin: 0;
   padding: var(--space-1) var(--space-2) var(--space-2);

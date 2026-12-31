@@ -2,6 +2,7 @@ import { guard, ownHost, readBody, reply } from '../server/webui-http.mjs';
 import { BODY_MAX, checkMentions, checkPastes, checkSkill, checkUploads, previewUploads } from './pet-input.mjs';
 import { branchFileView } from './pet-branch-file.mjs';
 import { chatItem } from './pet-inbox.mjs';
+import { sizeIn } from './chat-size.mjs';
 import { typedCommand } from './pet-commands.mjs';
 import { fileFinder, fileView, optionsOf, rawFile, uploadFile } from './pet-look.mjs';
 import { checkAttach, checkText, PetError } from './pet-prompt.mjs';
@@ -25,6 +26,7 @@ function settingsOf(body) {
     model: text(body?.model),
     mode: text(body?.mode),
     effort: text(body?.effort),
+    window: sizeIn(body?.window),
   };
 }
 
@@ -90,6 +92,7 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, onPlan, onAsks
     },
     '/pet/stop': (body) => sessions.stop({ id: body?.id }),
     '/pet/set': (body) => sessions.set({ id: body?.id, ...defined(settingsOf(body)) }),
+    '/pet/size': (body) => sessions.setSize(body?.window),
     '/pet/move': (body) => sessions.moveTo({ id: body?.id, settings: defined(settingsOf(body?.settings)) }),
     '/pet/task': (body) => sessions.stopTask({ id: body?.id, task: String(body?.task ?? '') }),
     '/pet/change/accept': (body) => sessions.changes.accept(changeIn(body)),
