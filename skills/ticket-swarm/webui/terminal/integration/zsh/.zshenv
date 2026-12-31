@@ -1,0 +1,7 @@
+if [[ -f "$DELAMAIN_TERM_ZDOTDIR/.zshenv" ]]; then
+  __dl_zdotdir=$ZDOTDIR
+  ZDOTDIR=$DELAMAIN_TERM_ZDOTDIR
+  . "$DELAMAIN_TERM_ZDOTDIR/.zshenv"
+  DELAMAIN_TERM_ZDOTDIR=$ZDOTDIR
+  ZDOTDIR=$__dl_zdotdir
+fi

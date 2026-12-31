@@ -149,7 +149,7 @@ export async function main(argv) {
     noteRepo({ home, root, port: Number(new URL(server.url).port) });
   }
   if (!values['no-open']) {
-    openBrowser(server.url);
+    openBrowser(server.pairUrl());
   }
 }
 

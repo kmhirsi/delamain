@@ -1735,7 +1735,7 @@ const logoStrip = (logos) =>
     ),
   );
 
-const V2 = /^(?:\/@[0-9a-f]{12})?\/v2\//u;
+const V2 = /^(?:\/@[0-9a-f]{12})?\/v2\/(?!vendor\/)/u;
 
 async function loadedRules() {
   const hrefs = [...document.styleSheets]
