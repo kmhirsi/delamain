@@ -20,6 +20,57 @@
   padding: var(--space-2);
 }
 
+.plain-term {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  pointer-events: none;
+}
+
+.plain-term > .ck-opt {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  pointer-events: auto;
+}
+
+.plain-term > :is(.ck-ico, .ck-opt-text) {
+  position: relative;
+}
+
+.plain-term[data-off] > :is(.ck-ico, .ck-opt-text) {
+  opacity: 0.55;
+}
+
+.plain-word {
+  position: relative;
+  display: inline;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-family: var(--mono);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  pointer-events: auto;
+}
+
+.plain-word::after {
+  position: absolute;
+  inset: -0.5rem -0.125rem;
+  content: '';
+}
+
+.plain-word:hover:not(:disabled) {
+  background: none;
+  color: var(--blue);
+}
+
 .pet-panel:focus-within {
   z-index: 1;
 }

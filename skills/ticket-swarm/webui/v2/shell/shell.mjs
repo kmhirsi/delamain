@@ -19,9 +19,9 @@ import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
 import { VIEWS, parseHash } from './router.mjs';
 import { leave } from './transition.mjs';
-import { petDraft, petModel, petNew, petUpdate } from './pet.mjs';
+import { petDraft, petFold, petModel, petNew, petUpdate } from './pet.mjs';
 import { chatChooser, opensChooser } from './chat-chooser.mjs';
-import { newPlain, plainUpdate } from './plain-chats.mjs';
+import { foldPlain, newPlain, plainUpdate } from './plain-chats.mjs';
 import { orbitPlans, orbitRoute, orbitTakes, orbitUpdate } from './orbit.mjs';
 import { onPlans, takePlans } from './plan-feed.mjs';
 import { redrawHead, redrawList } from './plan-orbs.mjs';
@@ -46,7 +46,7 @@ import { lostNote } from './lost-note.mjs';
 import { loseStreams, pageStream, refuseStreams, tryStreams } from './stream.mjs';
 import { takenWords } from './toast.mjs';
 import { applyTheme } from './theme.mjs';
-import { terminalSeat } from './terminal-seat.mjs';
+import { terminalRefusal, terminalSeat } from './terminal-seat.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 const state = {
@@ -407,11 +407,23 @@ const terminal = terminalSeat({
   draft: petDraft,
 });
 
+async function startInTerminal(agent) {
+  await terminal.start(agent);
+  if (byId('terminal').hasAttribute('data-whole')) {
+    foldPlain();
+    petFold();
+  }
+}
+
 function listenCommands() {
   const box = commandBox(() => state.model, app);
   byId('command').addEventListener('click', () => box.open());
   opensChooser(byId('chat-new'));
-  chatChooser(byId('chat-menu'), { plain: newPlain, delamain: petNew });
+  chatChooser(byId('chat-menu'), {
+    plain: newPlain,
+    delamain: petNew,
+    terminal: { start: (agent) => void startInTerminal(agent), refusal: terminalRefusal },
+  });
   repoMenu(byId('repo-menu'));
   sheet = hereSheet({ app });
   byId('brand-open').addEventListener('click', () => sheet.open());

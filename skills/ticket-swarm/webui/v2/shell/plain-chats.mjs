@@ -49,10 +49,11 @@ function orbRect() {
 function area() {
   const docked = document.querySelector('.pet-panel[data-docked]')?.getBoundingClientRect().left;
   const beside = petRect()?.left;
+  const floor = '#terminal:not([hidden], [data-whole])';
   const right = docked ?? (beside > innerWidth / 2 ? beside : innerWidth);
   return {
     top: edgeOf('.titlebar', 'bottom', 0) + TOP_GAP,
-    bottom: edgeOf('.statusbar', 'top', innerHeight),
+    bottom: edgeOf(floor, 'top', edgeOf('.statusbar', 'top', innerHeight)),
     right,
     orb: orbRect(),
   };
@@ -134,6 +135,12 @@ export function openPlain(id, opts) {
   show(known ?? make(chatRowOf(id)?.provider ?? 'claude', id), opts);
 }
 
+export function foldPlain() {
+  for (const one of up) {
+    shut(one);
+  }
+}
+
 export const isPlain = (id) => chatRowOf(id)?.plain === true;
 
 export const plainShows = (id) => up.some((one) => one.id() === id);
@@ -163,3 +170,4 @@ onChatFeed(() => {
   }
 });
 addEventListener('resize', placePlain);
+new ResizeObserver(placePlain).observe(document.getElementById('terminal'));

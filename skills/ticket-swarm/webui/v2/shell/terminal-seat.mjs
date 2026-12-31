@@ -9,6 +9,16 @@ const wasOpen = () => {
   }
 };
 
+export async function terminalRefusal() {
+  try {
+    const response = await fetch('/terminal');
+    const { open, words, missing, error } = await response.json();
+    return open ? missing : (words ?? error);
+  } catch {
+    return 'Delamain does not answer.';
+  }
+}
+
 export function terminalSeat({ dock, button, say, draft }) {
   let loading = null;
   const marked = () => button.setAttribute('aria-expanded', String(!dock.hidden));
@@ -16,9 +26,16 @@ export function terminalSeat({ dock, button, say, draft }) {
     const { terminalDock } = await viewOf('terminal');
     return terminalDock({ dock, say, draft, closed: marked });
   };
-  const toggle = async () => {
+  const loaded = () => {
     loading ??= load();
-    const terminal = await loading;
+    return loading;
+  };
+  const start = async (agent) => {
+    (await loaded()).start(agent);
+    marked();
+  };
+  const toggle = async () => {
+    const terminal = await loaded();
     if (dock.hidden) {
       terminal.reveal();
     } else {
@@ -36,5 +53,5 @@ export function terminalSeat({ dock, button, say, draft }) {
   if (wasOpen()) {
     void toggle();
   }
-  return { toggle };
+  return { toggle, start };
 }
