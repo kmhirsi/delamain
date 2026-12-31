@@ -203,6 +203,8 @@ for (const width of [375, 320]) {
     await chat.getByRole('button', { name: 'New chat' }).tap();
     await row.getByRole('option', { name: 'Start agy in a terminal' }).tap();
     await chat.waitFor({ state: 'detached' });
+    const button = await page.getByRole('button', { name: 'Allow this browser' }).boundingBox();
+    assert.ok(button.x >= 0 && button.x + button.width <= width, 'the button is on the screen');
     await allow();
     await until(() => pty.made[0]?.written.length, 'agy');
     assert.equal(typed(pty.made[0]), 'agy\r');
