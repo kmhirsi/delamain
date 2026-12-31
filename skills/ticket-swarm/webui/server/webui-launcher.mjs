@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { foldersRoute, openRoute, reposRoute, stopRoute } from '../home/webui-repos.mjs';
 import { projectRoutes } from '../home/webui-projects.mjs';
-import { listenOn, ownHost, reply } from './webui-http.mjs';
+import { BAD_ADDRESS, addressOfPage, listenOn, ownHost, reply } from './webui-http.mjs';
 import { serveAsset } from './webui-server.mjs';
 import { bindTrust, localPage, makeTrust, remoteRefusal } from './webui-trust.mjs';
 
@@ -33,7 +33,11 @@ function answer({ reads, posts }, req, res) {
     reply(res, 403, { error: refusal });
     return;
   }
-  const url = new URL(req.url, `http://${HOST}`);
+  const url = addressOfPage(req);
+  if (url === null) {
+    reply(res, 400, { error: BAD_ADDRESS });
+    return;
+  }
   if (req.method === 'POST' && Object.hasOwn(posts, url.pathname)) {
     void posts[url.pathname](req, res);
   } else if (req.method !== 'GET') {
