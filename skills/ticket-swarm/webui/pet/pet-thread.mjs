@@ -1,6 +1,7 @@
 import { ATTACK_TOOL } from '../../mcp/attack-tool.mjs';
 import { REPORT } from '../../mcp/audit-tool.mjs';
 import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
+import { CHANGE, DRAW, toolsOf } from '../../mcp/contract-tools.mjs';
 import { NOTES } from '../../mcp/notes-tool.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
 import { OFFER_APP, readApp } from '../../mcp/run-app-tool.mjs';
@@ -26,13 +27,16 @@ export const REPORT_TOOL = callOf(REPORT);
 export const ATTACK_CALL = callOf(ATTACK_TOOL);
 export const NOTES_CALL = callOf(NOTES);
 export const OFFER_CALL = callOf(OFFER_APP);
+export const CHANGE_CALL = callOf(CHANGE);
+export const DRAW_CALL = callOf(DRAW);
+export const contractCalls = (lens) => toolsOf(lens).map((name) => callOf(name));
 const HANDED_IN = new Map([
   [REPORT_TOOL, 'audited'],
   [ATTACK_CALL, 'attacked'],
   [NOTES_CALL, 'noted'],
 ]);
 export const FINDING_CALLS = FINDING_TOOLS.map((name) => callOf(name));
-const MADE = new Set(['proposed', 'audited', 'attacked', 'noted']);
+const MADE = new Set(['proposed', 'audited', 'attacked', 'noted', 'change', 'drawing']);
 const TTL_5M = 5 * 60e3;
 const TTL_1H = 60 * 60e3;
 const THINK_MIN_MS = 400;
@@ -62,6 +66,7 @@ export function emptyThread() {
       cache: { at: null, ttl: TTL_5M },
       cost: 0,
       costBase: 0,
+      costTotal: 0,
       limits: {},
       error: null,
     },
@@ -142,7 +147,33 @@ function todosOf(input) {
     }));
 }
 
+const textIn = (value, max) => clip(typeof value === 'string' ? value : '', max);
+
+function addContract(next, block) {
+  const { title, screen, ask } = block.input ?? {};
+  if (block.name === CHANGE_CALL) {
+    for (const old of next.items.filter((item) => item.kind === 'change' && item.state === 'open')) {
+      old.state = 'replaced';
+      mark(next, old);
+    }
+    push(next, { kind: 'change', id: draftId(block.id), title: textIn(title, 120), lines: [], state: 'building' });
+    return;
+  }
+  push(next, {
+    kind: 'drawing',
+    id: draftId(block.id),
+    screen: textIn(screen, 80),
+    title: textIn(title, 80) || textIn(screen, 80),
+    ask: textIn(ask, 400),
+    state: 'drawing',
+  });
+}
+
 function addTool(next, block, { root, now }) {
+  if (block.name === CHANGE_CALL || block.name === DRAW_CALL) {
+    addContract(next, block);
+    return;
+  }
   if (block.name === SHOW_TOOL) {
     const { view, why } = block.input ?? {};
     if (typeof view === 'string') {
@@ -316,6 +347,10 @@ function onResult(next, event) {
   }
   const cost = Number(event.total_cost_usd);
   if (Number.isFinite(cost)) {
+    if (cost < (next.meta.costTotal ?? 0)) {
+      next.meta.costBase = next.meta.cost;
+    }
+    next.meta.costTotal = cost;
     next.meta.cost = next.meta.costBase + cost;
   }
   const usage = Object.values(event.modelUsage ?? {}).find((m) => m?.contextWindow > 0);
@@ -421,6 +456,13 @@ function onCompact(next, event) {
   const sizes = typeof before === 'number' && typeof after === 'number' ? `: ${k(before)} → ${k(after)} tokens` : '';
   push(next, { kind: 'note', tone: 'plain', text: `The chat was made shorter${sizes}.` });
   return true;
+}
+
+function onReset(next) {
+  next.meta.context = { ...next.meta.context, used: 0 };
+  next.meta.cache = { ...next.meta.cache, at: null };
+  next.meta.todos = [];
+  push(next, { kind: 'note', tone: 'plain', text: 'The agent forgot what is above. It stays here for you to read.' });
 }
 
 const TASK_STATE = { completed: 'ok', failed: 'fail', killed: 'stopped', stopped: 'stopped' };
@@ -554,6 +596,7 @@ const SYSTEM = {
 
 const OWN = {
   'pet/you': (next, event, { now }) => {
+    next.meta.began = next.meta.busy ? next.meta.began : now;
     next.meta.busy = true;
     next.meta.phase = 'wait';
     next.meta.error = null;
@@ -564,6 +607,9 @@ const OWN = {
       at: now,
       ...(event.steer ? { steer: true } : {}),
     });
+  },
+  'pet/told': (next, event, { now }) => {
+    push(next, { kind: 'you', text: event.text, attach: event.attach, at: now });
   },
   'pet/answered': (next, event) => {
     const ask = next.items.find((i) => i.kind === 'ask' && i.id === event.id);
@@ -620,7 +666,10 @@ const OWN = {
     next.meta.context = { ...next.meta.context, window: event.window ?? next.meta.context.window };
   },
   'pet/start': (next, event) => {
-    next.meta.costBase = next.meta.cost;
+    if (!event.resumed) {
+      next.meta.costBase = next.meta.cost;
+      next.meta.costTotal = 0;
+    }
     next.meta.effort = event.effort ?? next.meta.effort;
   },
   'pet/patch': (next, event) => {
@@ -657,6 +706,26 @@ const OWN = {
       push(next, { kind: 'note', tone: 'bad', text: event.text || 'The agent stopped before it answered.' });
     }
   },
+  'pet/begun': (next, event, { now }) => {
+    const { meta } = next;
+    meta.outside = (meta.outside ?? 0) + 1;
+    Object.assign(meta, { busy: true, began: now, phase: 'wait', error: null });
+    if (event.what) {
+      push(next, { kind: 'note', tone: 'plain', text: event.what });
+    }
+  },
+  'pet/busy': (next) => {
+    next.meta.busy = true;
+  },
+  'pet/rest': (next, event) => {
+    if (!event.answers) {
+      halt(next);
+    }
+    const { meta } = next;
+    meta.outside = Math.max(0, (meta.outside ?? 0) - 1);
+    Object.assign(meta, event.kept, { busy: event.answers || meta.outside > 0, draft: '' });
+    meta.phase = meta.busy ? meta.phase : null;
+  },
   'pet/stopped': (next) => {
     halt(next);
     next.meta.busy = false;
@@ -684,6 +753,7 @@ function apply(next, event, ctx) {
     result: onResult,
     rate_limit_event: onLimits,
     control_request: onAsk,
+    conversation_reset: onReset,
   };
   if (!Object.hasOwn(handlers, type)) {
     return false;

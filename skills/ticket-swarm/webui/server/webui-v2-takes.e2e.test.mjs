@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
+import { standInClaude } from '../../fixtures/claude-bin.mjs';
 import { fakeClaude, init, places, result } from '../../fixtures/plan-session.mjs';
 import { saveMockup } from '../plan/webui-mockups.mjs';
 import { revise } from '../plan/webui-revisions.mjs';
@@ -200,14 +201,21 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
   assert.deepEqual(errors, []);
 });
 
-test('a question in the History of the plan is answered in the dock and changes nothing', async (t) => {
+const ANSWER = 'r1 wrote the draft; nothing changed since.';
+
+test('a question in the History of the plan is answered in the chat and changes nothing', async (t) => {
   const { root, home } = places(t, 'question');
+  t.after(standInClaude());
   await seed(home, root);
   let release;
   const { calls, spawn } = fakeClaude([
     {
       wait: new Promise((resolve) => (release = resolve)),
-      output: [init, result({ result: 'r1 wrote the draft; nothing changed since.', total_cost_usd: 0.03 })].join(''),
+      output: [
+        init,
+        `${JSON.stringify({ type: 'assistant', message: { id: 'm', content: [{ type: 'text', text: ANSWER }] } })}\n`,
+        result({ result: ANSWER, total_cost_usd: 0.03 }),
+      ].join(''),
     },
   ]);
   const server = await startServer({ root, port: 0, home, exec: async () => ({ code: 0, out: '' }), spawn });
@@ -227,21 +235,16 @@ test('a question in the History of the plan is answered in the dock and changes 
   await page.locator('.ph .pf-head [data-item="ask-open"]').click();
   await at('ask').fill('What did r1 change?');
   await page.locator('.plan-chat [data-planner] .talk-send').click();
-  await page.locator('[data-item="questions"] [data-state="reading"]').waitFor();
-  assert.match(await at('questions').textContent(), /Reading the history from r1/u);
+  const chat = page.getByRole('complementary', { name: 'Planner' });
+  await chat.locator('.talk-you', { hasText: 'What did r1 change?' }).waitFor();
+  await chat.locator('.talk-head[data-busy]').waitFor();
   release();
-  await page.waitForFunction(() =>
-    document.querySelector('[data-item="questions"]')?.textContent.includes('nothing changed since'),
-  );
-  assert.match(await at('questions').textContent(), /about r1.*read only, no revision/u);
+  await chat.locator('.talk-say', { hasText: 'nothing changed since' }).waitFor();
   assert.ok(calls[0].stdin.includes('What did r1 change?'), 'the planner is asked the question');
+  assert.ok(calls[0].stdin.includes('The history is open at revision r1'), 'and hears what is open');
   const now = saved();
   assert.deepEqual(now.draft, was.draft);
   assert.equal(now.revisions.length, was.revisions.length);
-  assert.deepEqual(
-    now.questions.map((q) => [q.question, q.rev]),
-    [['What did r1 change?', 1]],
-  );
   assert.deepEqual(errors, []);
 });
 

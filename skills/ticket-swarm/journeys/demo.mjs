@@ -514,8 +514,8 @@ const SEEN = { ...IMPACT, files: [], waits: ['code'] };
 
 const STATIONS = {
   scoped: {},
-  journeys: { impact: SEEN },
-  drawn: { impact: SEEN, signoff: { story: true } },
+  drawn: { impact: SEEN },
+  journeys: { impact: SEEN, signoff: { ui: true }, approved: { settings: 1, notes: 1 } },
   marked: { impact: IMPACT, signoff: { story: true, ui: true }, approved: { settings: 1, notes: 1 } },
 };
 
@@ -523,8 +523,8 @@ const GRILL = {
   writing: 'thinking',
   round2: 'asking',
   scoped: 'done',
-  journeys: 'done',
   drawn: 'done',
+  journeys: 'done',
   marked: 'done',
 };
 
@@ -926,8 +926,8 @@ export const SCENES = [
   'writing',
   'round2',
   'scoped',
-  'journeys',
   'drawn',
+  'journeys',
   'marked',
   'draft',
   'loose',

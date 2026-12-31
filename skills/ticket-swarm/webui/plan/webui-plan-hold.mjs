@@ -73,7 +73,8 @@ export function viewsFor(session, views) {
 
 const dueOf = (session) => (list(session.views?.waits).length > 0 ? null : DUE[turnAfter(session)]);
 
-const sameTurn = (one, two) => one.path === two.path && one.body.screen === two.body.screen;
+const sameTurn = (one, two) =>
+  one.path === two.path && one.body.screen === two.body.screen && one.body.lens === two.body.lens;
 
 export function heldTurns({ home = homedir(), root, views, turns, changed }) {
   let waiting = null;

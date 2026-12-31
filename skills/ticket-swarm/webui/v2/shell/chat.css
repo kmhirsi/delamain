@@ -1725,6 +1725,11 @@ details[open] > summary > .ck-chev {
   font-weight: 400;
 }
 
+.ck-size-all {
+  justify-self: start;
+  align-self: flex-start;
+  margin: 0 var(--space-2) var(--space-2);
+}
 .ck-pop-note {
   margin: 0;
   padding: var(--space-1) var(--space-2) var(--space-2);
@@ -2171,9 +2176,14 @@ pre.ck-preview {
   opacity: 1;
 }
 
-@container chat (max-width: 26rem) {
-  .ck-path,
+@container chat (max-width: 24rem) {
   .ck-pick-text {
+    display: none;
+  }
+}
+
+@container chat (max-width: 26rem) {
+  .ck-path {
     display: none;
   }
 
@@ -2276,6 +2286,7 @@ pre.ck-preview {
 .talk-draft-hint {
   flex: 1 1 10rem;
   min-width: 0;
+  white-space: normal;
 }
 
 .talk-draft-see {
@@ -2394,4 +2405,22 @@ pre.ck-preview {
   .side-grip {
     width: var(--space-4);
   }
+}
+
+.talk-change-rows > li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.talk-change-rows .chip {
+  flex: none;
+  min-width: 4.5rem;
+  text-align: center;
+}
+
+.talk-change-what {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

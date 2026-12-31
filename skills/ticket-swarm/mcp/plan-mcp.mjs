@@ -99,6 +99,8 @@ export const ASK_SCHEMA = {
   },
 };
 
+export const TICKET_SCHEMA = ASK_SCHEMA.properties.draft.properties.tickets.items;
+
 export function checkAsk(args) {
   const questions = Array.isArray(args?.questions) ? args.questions : null;
   if (!questions) {

@@ -174,6 +174,24 @@ describe('the thread', () => {
     assert.equal(s.meta.cost, 0.75);
   });
 
+  it('counts the running total of a resumed session once', () => {
+    const s = run([
+      { type: 'result', total_cost_usd: 0.5 },
+      { type: 'pet/start', resumed: true },
+      { type: 'result', total_cost_usd: 0.75 },
+    ]);
+    assert.equal(s.meta.cost, 0.75);
+  });
+
+  it('starts from the cost so far when the running total of a session began again', () => {
+    const s = run([
+      { type: 'result', total_cost_usd: 0.5 },
+      { type: 'pet/start', resumed: true },
+      { type: 'result', total_cost_usd: 0.25 },
+    ]);
+    assert.equal(s.meta.cost, 0.75);
+  });
+
   it('asks for approval in a plain sentence and records the answer', () => {
     const s = run([
       {

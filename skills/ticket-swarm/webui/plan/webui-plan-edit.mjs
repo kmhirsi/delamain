@@ -49,7 +49,7 @@ export function mergedDraft(session) {
   };
 }
 
-function loopOf(tickets, start) {
+export function loopOf(tickets, start) {
   const blockers = new Map(tickets.map((t) => [t.id, t.blockedBy ?? []]));
   const seen = new Set();
   const walk = (id, path) => {

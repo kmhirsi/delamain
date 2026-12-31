@@ -7,7 +7,8 @@ import { swarmDirOf } from '../../agent-streams/usage/ledger.mjs';
 import { readMap, readStories, storyId } from '../../health/index.mjs';
 import { readLines } from '../../runner/interface-files.mjs';
 import { sectionOf } from './webui-draft-hints.mjs';
-import { plannedBy, runTurn } from './webui-plan-turn.mjs';
+import { plannedBy, runTurn, STOPPED } from './webui-plan-turn.mjs';
+import { plannerTurn } from './webui-plan-live.mjs';
 import { addCost, loadSession, mergedDraft, noteReads, patchSession, PlanError } from './webui-plan.mjs';
 import { isSigned, oneLine, REPLY_MAX, signature, withoutOld } from './webui-revisions.mjs';
 import { screensFor } from './webui-mockups.mjs';
@@ -15,7 +16,7 @@ import { skipsUx, staysSame } from './plan-stations.mjs';
 import { freshViews } from './webui-plan-hold.mjs';
 import { mapNow } from '../codebase/webui-codebase-map.mjs';
 
-export const LENSES = ['story', 'code', 'ui'];
+export const LENSES = ['ui', 'story', 'code'];
 
 const CHANGES = {
   stories: ['modify', 'extend', 'new'],
@@ -28,7 +29,7 @@ const CHANGES = {
   assets: ['new', 'replace', 'remove'],
 };
 
-const lensName = { story: 'UX', code: 'Architecture', ui: 'UI' };
+export const lensName = { story: 'UX', code: 'Architecture', ui: 'UI' };
 
 const JSON_FENCE = /```json\s*\n([\s\S]*?)```/iu;
 const json = (value) => JSON.stringify(value, null, 2);
@@ -424,11 +425,11 @@ const HEAD = {
   design:
     'Say what this feature changes for the person who uses the app, before it is built, as one JSON object in a ```json ' +
     'fence. Read the repo: docs/STORIES.md for the stories, and the code of the screens it touches. Say nothing of the ' +
-    'files or the interfaces: the architecture is its own step, after the owner approves this one. Write:',
+    'files or the interfaces: the architecture is its own step. Write:',
   code:
-    'The owner approved the scope and what it changes on the screen. Now give the architecture, as one JSON object in a ' +
-    '```json fence: the files, the interfaces, the dependencies and the assets that build exactly that. Read the repo: ' +
-    'docs/MAP.md for the parts and areas. Leave out the story, the places and the screens: they are settled.',
+    'The owner approved the scope. Now give the architecture, as one JSON object in a ```json fence: the files, the ' +
+    'interfaces, the dependencies and the assets that build exactly that. Read the repo: docs/MAP.md for the parts and ' +
+    'areas. Leave out the story, the places and the screens: UX and UI are their own steps.',
   still:
     'The owner approved the scope below, and that nothing changes on the screen: every screen stays as it is. Now give ' +
     'the architecture, as one JSON object in a ```json fence: the files, the interfaces, the dependencies and the assets ' +
@@ -443,7 +444,7 @@ const FILES_RULE =
   'this turn does not check. Name the files the feature needs, not every file near it. Leave out docs/mockups/: Create ' +
   'writes those. Write:';
 
-const STORY_FIELDS = [
+export const STORY_FIELDS = [
   '- story: { text (the user story: As a ..., I want ..., so that ...), category, stories: [{ name (a ### of',
   '  docs/STORIES.md, or a new one), change: modify | extend | new, note }] }',
   '- places: [{ id (a place of the app map below), change: modify | extend | new | remove, note, on }]',
@@ -455,30 +456,30 @@ const STORY_FIELDS = [
   '  entries, each with its own `on` and note.',
 ];
 
-const CODE_FIELDS = [
+export const CODE_FIELDS = [
   '- files: [{ path, change: new | edit | remove, delta (lines added minus removed, a guess), tickets (draft',
   '  ticket ids), read (true if you opened the file this turn), note }]',
   '- interfaces: [{ name (a route like POST /plan/x, a file format, an export), change: add | change, note }]',
 ];
 
-const COMPONENT_FIELDS = [
+export const COMPONENT_FIELDS = [
   '- components: [{ name (a component of the UI rules: Buttons, Chips, State marks, Tier badge, Round pips, Orb,',
   '  Pills, Left colour bar, Toasts, Section label; or a new one), change: new | extend | reused, note }]',
 ];
 
-const ASSET_FIELDS = [
+export const ASSET_FIELDS = [
   '- deps: [{ name (an npm package), source (npm, a URL, vendored), dev (true for a dev dependency), change: add |',
   '  remove, note (why the feature needs it) }]: only what package.json does not have yet, or what goes',
   '- assets: [{ path (an image, icon, font, sound or data file), kind, usedBy (components or files that use it),',
   '  change: new | replace | remove, note }]: a new asset goes at a path that does not exist yet',
 ];
 
-const SCREEN_FIELDS = [
+export const SCREEN_FIELDS = [
   '- screens: [{ id (a screen of SCREENS), place (the place of the app map it shows, or the id of a new place',
   '  above) }]: one for each screen',
 ];
 
-const DECISION_FIELDS = [
+export const DECISION_FIELDS = [
   '- decisions: [{ id, question, options: [two or more] }]: what the owner must choose before the UI is settled',
 ];
 
@@ -521,7 +522,9 @@ export function impactMessage({
     parts.push(`THE SCOPE THE OWNER APPROVED:\n${scope}`);
   }
   if (settled) {
-    parts.push(`THE UX AND UI THE OWNER SIGNED:\n${json(settled)}`);
+    parts.push(
+      `${settled.signed ? 'THE UX AND UI THE OWNER SIGNED' : 'THE UX AND UI SO FAR, not approved yet'}:\n${json(settled.design)}`,
+    );
   }
   if (outline) {
     parts.push(`SPEC OUTLINE:\n${typeof outline === 'string' ? outline : json(outline)}`);
@@ -594,7 +597,7 @@ const SETTLED = (session) =>
     .filter((d) => d.answer !== null && d.answer !== undefined)
     .map((d) => ({ id: d.id, question: d.question, answer: d.answer }));
 
-const failures = (checked) =>
+export const failures = (checked) =>
   [
     ...checked.story.stories.map((one) => [one, `story "${one.name}" (${one.change})`]),
     ...checked.places.map((one) => [one, `place ${one.id} (${one.change})`]),
@@ -627,9 +630,14 @@ function seenIn(raw) {
   return [...said, ...drawn].filter(({ what }) => what).slice(0, SEEN_MAX);
 }
 
-export function partOf(session, ask = null) {
+const written = ({ impact }, lens) => Boolean(impact) && !list(impact.waits).includes(lens);
+
+export function partOf(session, ask = null, lens = null) {
   if (staysSame(session)) {
     return 'still';
+  }
+  if (lens && session.scope !== undefined) {
+    return lens === 'code' ? 'code' : 'design';
   }
   if (!session.impact) {
     return session.scope === undefined ? 'all' : 'design';
@@ -643,23 +651,17 @@ export function partOf(session, ask = null) {
   return ask ? 'design' : 'code';
 }
 
-function readyFor(session, part) {
+function readyFor(session) {
   if (session.scope === null) {
-    throw new PlanError(409, 'Approve the scope first: UX, UI and the architecture follow from it.');
-  }
-  const open = part === 'code' ? unsigned(session).filter((lens) => lens !== 'code') : [];
-  if (open.length > 0) {
-    throw new PlanError(
-      409,
-      `Approve ${open.map((lens) => lensName[lens]).join(' and ')} first: the architecture follows.`,
-    );
+    throw new PlanError(409, 'Approve the scope first: UI, UX and the architecture follow from it.');
   }
 }
 
 function settledDesign(session) {
   const { story, places, ways, components, screens, decisions } = cleanImpact(session.impact);
   const chosen = decisions.map((d) => ({ question: d.question, chosen: session.choices?.[d.id] ?? null }));
-  return { story, places, ways, components, screens, decisions: chosen };
+  const design = { story, places, ways, components, screens, decisions: chosen };
+  return { design, signed: unsigned(session).every((lens) => lens === 'code') };
 }
 
 const NOTHING = cleanImpact({});
@@ -673,8 +675,12 @@ function ownPart(impact, part) {
 
 const joined = {
   all: (_session, checked) => checked,
-  design: (_session, checked) => ({ ...checked, waits: ['code'] }),
-  code: ({ impact }, checked) => ({ ...without(impact, ['waits']), ...only(checked, CODE_KEYS) }),
+  design: (session, checked) =>
+    written(session, 'code') ? { ...checked, ...only(session.impact, CODE_KEYS) } : { ...checked, waits: ['code'] },
+  code: (session, checked) =>
+    written(session, 'story')
+      ? { ...without(session.impact, ['waits']), ...only(checked, CODE_KEYS) }
+      : { ...checked, waits: ['story', 'ui'] },
   still: (_session, checked) => ({ ...checked, waits: ['story', 'ui'] }),
 };
 
@@ -706,7 +712,14 @@ export function lastImpactCost(root) {
   return cost;
 }
 
-export async function impactTurn(ctx, { id, ask }) {
+const lastOf = (session, part) => {
+  if (part !== 'code') {
+    return session.impact ? cleanImpact(session.impact) : null;
+  }
+  return written(session, 'code') ? only(cleanImpact(session.impact), CODE_KEYS) : null;
+};
+
+export async function impactTurn(ctx, { id, ask, lens = null }) {
   const { home = homedir(), root, spawn, cfg } = ctx;
   const session = loadSession({ home, id });
   if (!session) {
@@ -715,10 +728,17 @@ export async function impactTurn(ctx, { id, ask }) {
   if (running.has(id)) {
     throw new PlanError(409, 'The impact is being written.');
   }
-  const part = partOf(session, text(ask, 8000));
-  readyFor(session, part);
+  if (lens !== null && !LENSES.includes(lens)) {
+    throw new PlanError(400, `Name a lens: ${LENSES.join(', ')}.`);
+  }
+  const part = partOf(session, text(ask, 8000), lens);
+  readyFor(session);
   running.add(id);
   const { onReads, stop } = noteReads(root, id);
+  const what = `Writing ${part === 'design' ? 'UI and UX' : behind(part) ? 'the architecture' : 'the contract'}`;
+  const live = plannerTurn({ home, id, lens: lens ?? (behind(part) ? 'code' : 'ui'), what });
+  const { signal, onEvent } = live;
+  const turnOf = { root, spawn, cfg, planned: plannedBy(session), extra: ctx.extra, onReads, onEvent, signal };
   try {
     const old = await freshViews(ctx, session);
     const facts = { ...repoFacts(root), root, screens: screensFor(session, { components: false }).map((s) => s.id) };
@@ -736,10 +756,10 @@ export async function impactTurn(ctx, { id, ask }) {
       stories: (facts.stories ?? []).flatMap((s) => s.stories.map((story) => `${s.name}: ${story.name}`)),
       places: [...(facts.places ?? new Map())].map(([pid, name]) => `${pid}: ${name}`),
       ask: text(ask, 8000) || null,
-      last: session.impact && part !== 'code' ? cleanImpact(session.impact) : null,
+      last: lastOf(session, part),
       part,
       scope: session.scope === undefined ? null : session.draft?.body,
-      settled: part === 'code' ? settledDesign(session) : null,
+      settled: part === 'code' && written(session, 'story') ? settledDesign(session) : null,
       mapDiff: facts.mapDiff,
     };
     const facing = behind(part) ? { ...facts, screens: null } : facts;
@@ -751,12 +771,12 @@ export async function impactTurn(ctx, { id, ask }) {
     let reply = '';
     let seen = [];
     const attempt = async (errors, again) => {
-      const turn = await runTurn(
-        { root, spawn, cfg, provider, planned: plannedBy(session), extra: ctx.extra, role: 'lens', onReads },
-        sessionId,
-        impactMessage({ ...base, errors }),
-      );
+      const turn = await runTurn({ ...turnOf, provider, role: 'lens' }, sessionId, impactMessage({ ...base, errors }));
       cost += Number(turn.result?.total_cost_usd) || 0;
+      if (turn.stopped) {
+        addCost({ home, id, usd: cost });
+        throw new PlanError(409, STOPPED);
+      }
       sessionId = turn.sessionId ?? sessionId;
       if (Array.isArray(turn.reads)) {
         reads = new Set([...(reads ?? []), ...turn.reads.map((file) => repoPath(root, file))]);
@@ -801,12 +821,13 @@ export async function impactTurn(ctx, { id, ask }) {
         attach: ctx.attach,
         reply,
         costUsd: cost,
-        parts: lensesOf(next).filter((lens) => part === 'all' || (lens === 'code') === behind(part)),
+        parts: lensesOf(next).filter((one) => part === 'all' || (one === 'code') === behind(part)),
       }),
     });
     return impact;
   } finally {
     running.delete(id);
+    live.end();
     stop();
   }
 }
@@ -879,8 +900,10 @@ export function choose({ home = homedir(), id, decision, option }) {
       if (!found || !found.options.includes(option)) {
         throw new PlanError(400, 'No such decision or option.');
       }
-      const last = lensesOf(session).at(-1);
-      return { choices: { ...session.choices, [decision]: option }, signoff: withoutOld(session.signoff, [last]) };
+      return {
+        choices: { ...session.choices, [decision]: option },
+        signoff: withoutOld(session.signoff, [decidingLens(session)]),
+      };
     },
     revision: (next, was) => {
       const { question } = list(next.impact.decisions).find((d) => d.id === decision);

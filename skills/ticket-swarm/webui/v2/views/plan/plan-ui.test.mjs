@@ -15,8 +15,7 @@ const {
   versionState,
 } = await import('./plan-ui.mjs');
 const { picturesFor } = await import('./plan-gallery.mjs');
-const { planDock } = await import('./plan-frame.mjs');
-const dockOf = (s, fx) => planDock(s, fx).el;
+const { agentFoot, agentPart, agentSees } = await import('./plan-frame.mjs');
 const { subRows } = await import('./plan-rail.mjs');
 
 const blank = { querySelector: () => null, querySelectorAll: () => [], body: { children: [] } };
@@ -477,17 +476,15 @@ test('screenFacts: place, size and theme, the tickets that name it, and its chec
   ]);
 });
 
-test('planFrame UI: the ask bar talks to the designer about the version shown, and sends it as from', () => {
-  const sent = [];
-  let box = null;
-  const talk = (to) => {
-    box = to;
-  };
-  const frame = dockOf(session(), { part: 'ui', focusScreen: 'home', talk, askSend: (...a) => sent.push(a) });
-  assert.match(frame.textContent, /To the designer@ Home with the shelf · v3/u);
-  assert.match(box.label, /Send to the designer: Home with the shelf · v3/);
-  box.send({ text: 'Denser' });
-  assert.deepEqual(sent, [['ui', 'home', 3, { text: 'Denser' }]]);
+test('the UI agent hears which drawing is open, and at which version', () => {
+  const fx = { part: 'ui', focusScreen: 'home' };
+  assert.equal(agentPart(session(), fx), 'ui');
+  assert.equal(agentPart(session(), { part: 'spec' }), 'plan');
+  const sees = agentSees(session(), fx);
+  assert.equal(sees.title, 'UI of the plan');
+  assert.deepEqual(sees.items[0].lines, ['The drawing "Home with the shelf" (id home) is open, at version 3.']);
+  const chip = agentFoot(session(), fx).find(Boolean);
+  assert.match(chip.textContent, /About@ Home with the shelf · v3/u);
 });
 
 const tagged = (el) => all(el).filter((one) => one.attrs.get('class') === 'pu-tag');
@@ -530,20 +527,6 @@ test('subRows UI: Screens counts the views, and Components asks for its own mock
   const [screens, components] = subRows(session(), 'ui');
   assert.deepEqual([screens.count, screens.word], [2, 'v3 to approve']);
   assert.deepEqual([components.kind, components.word], ['need', 'to draw']);
-});
-
-test('planFrame UI: the dock shows the designer turns of the screen in focus, never the planner', () => {
-  const frame = dockOf(session(), { part: 'ui', focusScreen: 'home' });
-  const head = item(frame, 'designer-turns');
-  assert.match(head.textContent, /Home with the shelf with the designer · 1 turn · \$0\.12/u);
-  assert.match(frame.textContent, /Make the shelf denser/u);
-  assert.equal(item(frame, 'read-thread'), undefined);
-  const none = dockOf(session({ mockupChat: [{ screen: 'edit', version: 2, ask: 'Other screen' }] }), {
-    part: 'ui',
-    focusScreen: 'home',
-  });
-  assert.match(item(none, 'designer-turns').textContent, /with the designer · No designer turn yet/u);
-  assert.doesNotMatch(none.textContent, /Other screen|planner/u);
 });
 
 const HOME = { id: 'home', title: 'Home' };
