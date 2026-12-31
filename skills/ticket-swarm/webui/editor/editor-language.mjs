@@ -321,6 +321,7 @@ export function languageHub({ root, trusted, spawn }) {
       return { status: statusOf(file), answer: null };
     }
     const lent = ACROSS.has(what) ? await openUsers(entry, { full, at }) : [];
+    const known = entry.server.able().completionProvider?.triggerCharacters?.includes(trigger);
     try {
       const params = {
         textDocument: { uri },
@@ -329,7 +330,7 @@ export function languageHub({ root, trusted, spawn }) {
         ...(newName === undefined ? {} : { newName }),
         ...(what === 'references' ? { context: { includeDeclaration: true } } : {}),
         ...(what === 'completion'
-          ? { context: trigger ? { triggerKind: 2, triggerCharacter: trigger } : { triggerKind: 1 } }
+          ? { context: known ? { triggerKind: 2, triggerCharacter: trigger } : { triggerKind: 1 } }
           : {}),
         ...(what === 'actions' ? { context: { diagnostics: diagnostics ?? [], only: ['quickfix'] } } : {}),
       };
