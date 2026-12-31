@@ -153,7 +153,7 @@ async function bashVersion(exec, file) {
 async function chooseBash({ exec, files }) {
   const versions = await Promise.all(files.map((file) => bashVersion(exec, file)));
   const at = Math.max(
-    versions.findIndex((version) => !version?.old),
+    versions.findIndex((version) => version?.old === false),
     0,
   );
   const version = versions[at];
