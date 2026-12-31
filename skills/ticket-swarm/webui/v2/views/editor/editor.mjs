@@ -381,6 +381,9 @@ async function open(path, { line = null, peek = false, find = null, range = null
 }
 
 async function saveAll() {
+  for (const group of groups.values()) {
+    group.say('');
+  }
   const done = await Promise.allSettled(dirtyDocs().map((doc) => saveDoc(doc)));
   const bad = done.find((one) => one.status === 'rejected');
   if (bad) {
