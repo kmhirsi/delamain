@@ -1276,7 +1276,7 @@ The page lists the repos you opened, newest first, and has three ways in. **Open
 - **Tools of the repo.** Lint, quick fixes and format run after **Do you trust this repo?**, asked once (ADR 0019). **Format on save** is on and **Fix lint on save** is off at first.
 - **Git.** Changed lines are marked at the line numbers; a press shows what was there, with **Put back**. **Who wrote this line** is a switch.
 - **Agent.** Ctrl+I on the selected lines asks for a change, which waits as a diff for **Accept** or **Refuse**.
-- **Keys.** As in VS Code: Ctrl+P (then `:12` or `@name`), Ctrl+Shift+F, F2, F12, Shift+F12, Ctrl+., Ctrl+\\.
+- **Keys.** As in VS Code: Ctrl+P (then `:12` or `@name`), Ctrl+Shift+F, F2, F12, Shift+F12, Ctrl+., `Ctrl+\`.
 - **Pictures, a file of another branch and the changes of a chat** open in the file viewer (5.16).
 
 ## 6. Live choreography

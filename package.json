@@ -10,6 +10,7 @@
     "bin/",
     "skills/",
     "agents/",
+    "docs/vendor/monaco/",
     "README.md",
     "LICENSE",
     "!**/*.test.mjs",

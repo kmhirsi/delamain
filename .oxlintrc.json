@@ -19,5 +19,5 @@
       "env": { "jest": true }
     }
   ],
-  "ignorePatterns": ["docs/vendor/**", "skills/ticket-swarm/webui/v2/vendor/**"]
+  "ignorePatterns": ["docs/vendor/**"]
 }
