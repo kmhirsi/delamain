@@ -61,16 +61,42 @@ function chipOf(item) {
 
 export const seatHost = (session, part) => hosts.get(`${session.id}:${part}`) ?? null;
 
+export function drawingsOf(session) {
+  const out = {};
+  for (const { screen, versions, approved } of list(session.mockups)) {
+    const v = approved ?? list(versions).at(-1)?.version;
+    const found = list(session.screens).find((one) => one.id === screen);
+    if (v && found && !found.component) {
+      out[screen] = {
+        title: found.title,
+        approved: Boolean(approved),
+        src: `/plan/mockup.png?${new URLSearchParams({ id: session.id, screen, v: String(v) })}`,
+      };
+    }
+  }
+  return out;
+}
+
 function extrasOf(session, fx, part, sections) {
   const aim = asks(fx, part);
   const items = planItems(session, part);
   const held = heldFor(session.id, part);
   const { impact } = session;
+  const drawings = part === 'story' ? drawingsOf(session) : {};
   if (sections) {
     drawn += 1;
   }
   return {
-    key: JSON.stringify([session.id, part, impact, items.map(({ why, bad }) => [why, bad]), sections ? drawn : null]),
+    key: JSON.stringify([
+      session.id,
+      part,
+      impact,
+      items.map(({ why, bad }) => [why, bad]),
+      sections ? drawn : null,
+      drawings,
+    ]),
+    drawings,
+    onDrawing: (screen) => fx.pick?.('ui', null, screen),
     impact: impact ?? null,
     branch: null,
     items,
@@ -87,6 +113,7 @@ function extrasOf(session, fx, part, sections) {
 }
 
 const NEXT = {
+  ui: ['What changes on each screen', 'The screens to draw, and the parts on them.'],
   story: ['What changes for the person using it', 'New places, and new ways to reach them.'],
   code: ['What changes in the code to do that', 'Files, interfaces and assets.'],
 };

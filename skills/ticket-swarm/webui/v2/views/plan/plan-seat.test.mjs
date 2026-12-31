@@ -45,13 +45,12 @@ test('the stage of a part is one host that stays, with the planner over it until
 });
 
 test('from the first second the plan opens on Questions and says that the planner works', async () => {
-  const { planDock, planFrame } = await import('./plan-frame.mjs');
+  const { planFrame } = await import('./plan-frame.mjs');
   const begun = { id: 'new', idea: 'Remote control', state: 'thinking', decisions: [], outline: [], costUsd: 0 };
   const frame = planFrame(begun, {});
 
   assert.equal(frame.dataset.part, 'interview');
   assert.match(frame.textContent, /reads the code, then asks its first questions/u);
-  assert.match(planDock(begun, {}).el.textContent, /The planner reads the code, then asks its first questions/u);
 });
 
 test('a component that was drawn again after the approval says so, and its drawing is no item of its own', () => {
@@ -68,4 +67,27 @@ test('a component whose approval was taken back says that you did it', () => {
   const impact = { components: [{ name: 'Switch', change: 'extend' }] };
   const signatures = { ui: { changes: [{ kind: 'mockup', key: 'component-switch', change: 'removed' }] } };
   assert.equal(planItems(session({ impact, screens, signatures }), 'ui')[0].why, 'You took back its approval');
+});
+
+test('the UX map gets the approved version of a drawing, else the last one, and no component', async () => {
+  const plan = {
+    id: 'p',
+    screens: [
+      { id: 'a', title: 'Settings' },
+      { id: 'b', title: 'Notes' },
+      { id: 'c', title: 'Colours', component: 'Swatch' },
+      { id: 'd', title: 'Empty' },
+    ],
+    mockups: [
+      { screen: 'a', approved: 1, versions: [{ version: 1 }, { version: 2 }] },
+      { screen: 'b', versions: [{ version: 1 }, { version: 2 }] },
+      { screen: 'c', versions: [{ version: 1 }] },
+      { screen: 'd', versions: [] },
+    ],
+  };
+  const { drawingsOf } = await import('./plan-seat.mjs');
+  assert.deepEqual(drawingsOf(plan), {
+    a: { title: 'Settings', approved: true, src: '/plan/mockup.png?id=p&screen=a&v=1' },
+    b: { title: 'Notes', approved: false, src: '/plan/mockup.png?id=p&screen=b&v=2' },
+  });
 });

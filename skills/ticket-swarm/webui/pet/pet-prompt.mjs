@@ -6,6 +6,7 @@ import { REPORT } from '../../mcp/audit-tool.mjs';
 import { NOTES } from '../../mcp/notes-tool.mjs';
 import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
+import { isCommand } from './pet-commands.mjs';
 import { callOf } from './pet-steps.mjs';
 
 export const FILE_MAX = 16 * 1024;
@@ -243,15 +244,13 @@ export function petParts({ text, attach, files = { read: [], listed: [] }, passp
     .filter((part) => part.text);
 }
 
-const BARE = new Set(['compact', 'clear', 'context', 'cost']);
-
 export function petMessage({ skill = null, call = `/${skill}`, ...rest }) {
   const parts = petParts(rest);
   if (!skill) {
     return parts.map((part) => part.text).join('\n\n');
   }
   const head = `${call} ${rest.text}`.trim();
-  const context = BARE.has(skill) ? [] : parts.filter((part) => !part.own).map((part) => part.text);
+  const context = isCommand(skill) ? [] : parts.filter((part) => !part.own).map((part) => part.text);
   return context.length > 0 ? [head, 'CONTEXT FROM THE WEB UI:', ...context].join('\n\n') : head;
 }
 

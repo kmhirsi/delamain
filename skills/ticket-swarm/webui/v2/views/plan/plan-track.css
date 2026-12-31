@@ -142,11 +142,11 @@
     scale var(--move-travel) var(--ease-spring);
 }
 
-.pf-track button:is([data-state='done'], [data-state='now']) b {
+.pf-track button:is([data-state='done'], [data-state='now'], [data-state='open']) b {
   color: var(--text);
 }
 
-.pf-track button:is([data-state='done'], [data-state='now'], [data-changed]) .pf-dot {
+.pf-track button:is([data-state='done'], [data-state='now'], [data-state='open'], [data-changed]) .pf-dot {
   scale: 1;
 }
 
@@ -164,6 +164,10 @@
   border-color: var(--blue);
   background: radial-gradient(circle, var(--blue) 40%, var(--canvas) 45%);
   box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--blue) 20%, transparent);
+}
+
+.pf-track button[data-state='open'] .pf-dot {
+  border-color: var(--blue);
 }
 
 .pf-track button[data-changed] .pf-dot,

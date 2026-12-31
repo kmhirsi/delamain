@@ -20,3 +20,13 @@ export async function fail(message) {
 export async function writeNested(file, text) {
   await offThread(import.meta.url, 'writeLater', file, text, 0);
 }
+
+export const neverEnds = () =>
+  new Promise((done) => {
+    setTimeout(done, 600e3);
+  });
+
+export function leavesOpen(file, text) {
+  setTimeout(() => null, 600e3);
+  writeFileSync(file, text);
+}

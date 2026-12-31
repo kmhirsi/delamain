@@ -1,5 +1,6 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { renameRetry } from '../../runner/interface-files.mjs';
 
 const KEEP = 20;
 const EARLIER_MOST = 5;
@@ -120,7 +121,7 @@ function saveList(root, list) {
   try {
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(`${file}.tmp`, `${JSON.stringify(list.slice(0, KEEP), null, 2)}\n`);
-    renameSync(`${file}.tmp`, file);
+    renameRetry(`${file}.tmp`, file);
   } catch {}
 }
 

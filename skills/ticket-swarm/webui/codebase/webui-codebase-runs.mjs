@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { renameRetry } from '../../runner/interface-files.mjs';
 import { configOf } from '../../health/index.mjs';
 import { getProvider } from '../../providers/index.mjs';
 import { processAlive } from '../../runner/files.mjs';
@@ -97,7 +98,7 @@ function save(root, record) {
   mkdirSync(dirOf(root), { recursive: true });
   const file = fileOf(root, record.id, 'json');
   writeFileSync(`${file}.tmp`, `${JSON.stringify(record, null, 2)}\n`);
-  renameSync(`${file}.tmp`, file);
+  renameRetry(`${file}.tmp`, file);
 }
 
 function readRecord(file) {

@@ -60,7 +60,7 @@ export function linkNames(el, session) {
   if (names.length === 0) {
     return el;
   }
-  for (const log of el.querySelectorAll('.pf-turns')) {
+  for (const log of ['.pf-turns', '.talk-log'].flatMap((one) => Array.from(el.querySelectorAll(one)))) {
     for (const spoken of SPOKEN) {
       for (const said of log.querySelectorAll(spoken)) {
         link(said, names);

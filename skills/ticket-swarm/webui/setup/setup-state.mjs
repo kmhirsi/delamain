@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { renameRetry } from '../../runner/interface-files.mjs';
 import { MAP_DOC } from '../../health/architecture-record.mjs';
 import { MAP_PLACEHOLDER } from '../../health/architecture/map-reader.mjs';
 import { readMark } from '../../../update-gh-board/private-mark.mjs';
@@ -41,7 +42,7 @@ export function writeState(root, change) {
   const file = fileOf(root);
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(`${file}.tmp`, `${JSON.stringify(next, null, 2)}\n`);
-  renameSync(`${file}.tmp`, file);
+  renameRetry(`${file}.tmp`, file);
   return next;
 }
 

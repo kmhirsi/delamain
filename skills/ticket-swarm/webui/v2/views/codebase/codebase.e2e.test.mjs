@@ -14,6 +14,7 @@ import { startServer } from '../../../server/webui-server.mjs';
 import { onceEach } from './codebase-draw.mjs';
 import { layoutWorld } from './codebase-layout.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
+import { loadPage } from '../../../../fixtures/page-load.mjs';
 import { removeLater } from '../../../../fixtures/remove-later.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -218,7 +219,7 @@ async function open(t, options = {}) {
     );
   }
   const base = server.url.replace(/\/$/u, '');
-  await page.goto(`${base}/${hash}`);
+  await loadPage(t, page, `${base}/${hash}`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
   return { page, reads, mapCalls, storyCalls };
 }
