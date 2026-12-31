@@ -117,9 +117,11 @@ async function othersOf(home, trees) {
   });
 }
 
+export const NO_REPO = 'This folder is not a git repo.';
+
 export async function placesOf({ root, home }) {
   const trees = await treesOf(root);
-  const main = trees[0] ?? refuse('This folder is not a git repo.');
+  const main = trees[0] ?? refuse(NO_REPO);
   const [subs, others] = await Promise.all([submodulesOf(main), othersOf(home, trees)]);
   const places = [...trees, ...subs, ...others];
   const swarm = swarmOf(main.path);

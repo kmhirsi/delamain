@@ -65,7 +65,7 @@ export function gitRoutes({ root, home, changed = () => {} }) {
   };
   const diskNow = async (again) => {
     const places = await reader.call('placesFor', where);
-    return sizes.call('diskOf', { ...places, again });
+    return places.ok ? { ok: true, ...(await sizes.call('diskOf', { ...places, again })) } : places;
   };
   return {
     reads: {
@@ -90,9 +90,7 @@ export function gitRoutes({ root, home, changed = () => {} }) {
         const found = await reader.call('rootFor', where, url.searchParams.get('place'));
         return found.ok ? { ok: true, ...(await readMap(found.root ?? root)) } : found;
       }),
-      '/git/disk': read(async (url) => {
-        return { ok: true, ...(await diskNow(url.searchParams.get('again') === '1')) };
-      }),
+      '/git/disk': read(async (url) => diskNow(url.searchParams.get('again') === '1')),
     },
     posts: {
       '/git/act': post(actOn, told),

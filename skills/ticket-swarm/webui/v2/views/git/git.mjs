@@ -113,7 +113,7 @@ const waiting = () =>
         h('p', { role: 'alert' }, D.error),
         btn('reload', '', 'Read again', { mark: 'refresh' }),
       )
-    : h('div', { class: 'g-empty' }, h('p', {}, h('span', { class: 'spinner' }), 'Reading the repo…'));
+    : h('div', { class: 'g-empty' }, h('p', {}, h('span', { class: 'spinner' }), 'Asking git…'));
 
 const cleaning = () =>
   S.cleaning
