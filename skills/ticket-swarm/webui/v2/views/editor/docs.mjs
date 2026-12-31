@@ -75,7 +75,7 @@ function watch(doc) {
   });
 }
 
-const facts = ({ encoding, bom, eol, mixed, readOnly, tools, language, trust, heavy, size }) => ({
+const facts = ({ encoding, bom, eol, mixed, readOnly, tools, language, offer, trust, heavy, size }) => ({
   encoding,
   bom,
   eol,
@@ -83,6 +83,7 @@ const facts = ({ encoding, bom, eol, mixed, readOnly, tools, language, trust, he
   readOnly,
   tools,
   language,
+  offer,
   trust,
   heavy,
   size,
@@ -238,6 +239,10 @@ async function look() {
       Object.assign(doc, { readOnly: row.readOnly, editors: row.editors, gone: row.hash === null });
       if (before !== JSON.stringify([doc.readOnly, doc.editors.map((one) => one.chat), doc.gone])) {
         tell('state', doc);
+      }
+      if (doc.checks !== row.checks) {
+        doc.checks = row.checks;
+        tell('checked', doc);
       }
       if (row.hash !== null && row.hash !== doc.hash && row.hash !== doc.disk?.hash) {
         await reread(doc, row, doc.turn);

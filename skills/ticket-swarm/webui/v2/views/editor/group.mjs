@@ -11,6 +11,7 @@ import { formatDoc, problemsOf } from './checks.mjs';
 import { docAt, isDirty, keepMine, leftToChoose, mergeDoc, saveDoc, takeDisk, uriOf } from './docs.mjs';
 import { engine } from './engine.mjs';
 import { countsOf, gutter, readBase } from './gutter.mjs';
+import { openServers, rowOf, serverNote } from './servers.mjs';
 import { settings } from './settings.mjs';
 
 const WIDE = 900;
@@ -59,7 +60,8 @@ const shared = (monaco) => ({
   inlayHints: { enabled: 'off' },
   lightbulb: { enabled: monaco.editor.ShowLightbulbIconMode.On },
   quickSuggestions: { other: true, comments: false, strings: false },
-  suggest: { showWords: true, preview: true },
+  suggest: { showWords: true, showInlineDetails: true },
+  hover: { above: true, delay: 250 },
   ariaLabel: 'File',
 });
 
@@ -463,7 +465,8 @@ export function makeGroup(id, host) {
     const wants = [...(doc?.tools?.linters ?? []), doc?.tools?.formatter].filter((tool) => tool?.repo);
     const server = doc?.language?.state === 'ask' ? [`the ${doc.language.name} language server`] : [];
     const names = [...new Set(wants.map((tool) => tool.name)), ...server];
-    if (doc?.kind === 'text' && !away() && ((doc.trust === null && names.length > 0) || state.asked)) {
+    const asks = doc?.kind === 'text' && !away() && ((doc.trust === null && names.length > 0) || state.asked);
+    if (asks) {
       const list = names.length > 0 ? `Then ${names.join(', ')} and agents can run here.` : 'Then agents can run here.';
       rows.push(
         note(
@@ -474,6 +477,10 @@ export function makeGroup(id, host) {
           button('No', 'Edit without its tools', () => answer('no')),
         ),
       );
+    }
+    const offer = doc?.kind === 'text' && !away() && !asks ? serverNote(doc) : null;
+    if (offer) {
+      rows.push(offer);
     }
     if (doc?.formatFailed) {
       rows.push(note('amber', 'Saved, but not formatted', doc.formatFailed));
@@ -502,12 +509,15 @@ export function makeGroup(id, host) {
     const at = state.editor.getPosition() ?? { lineNumber: 1, column: 1 };
     const { errors, warnings, notes: found } = problemsOf(monaco, doc);
     const { language, tools } = doc;
-    const tone = { on: 'green', missing: 'grey', ask: 'amber', failed: 'red' }[language?.state] ?? 'grey';
+    const tone = { on: 'green', inside: 'green', ask: 'amber', failed: 'red' }[language?.state] ?? 'grey';
+    const job = rowOf(language?.id)?.offer?.job;
+    const { reading } = language ?? {};
     const spoken = {
-      on: `${language?.name} language help is on`,
-      missing: `Install ${language?.needs} for ${language?.name} help`,
+      on: reading ? `${language.server} still reads the repo` : `${language?.name} help comes from ${language?.server}`,
+      inside: `${language?.name} help comes with the editor`,
+      missing: `There is no help for ${language?.name} yet`,
       ask: `${language?.name} help starts when you trust the repo`,
-      failed: `The ${language?.name} language server did not start`,
+      failed: `${language?.server} did not start`,
       none: 'No language help for this kind of file',
     }[language?.state ?? 'none'];
     const toolNames = [
@@ -535,7 +545,16 @@ export function makeGroup(id, host) {
       ),
       h('span', { class: 'ed-gap' }),
       toolNames.length > 0 ? h('span', { class: 'ed-tools', title: 'Tools of this repo' }, toolNames.join(', ')) : '',
-      h('span', { title: spoken, 'data-tone': tone, class: 'ed-lang' }, doc.model.getLanguageId()),
+      button(
+        job && !job.error
+          ? `Installing ${language.server}`
+          : ['typescript', 'css', undefined].includes(language?.id)
+            ? doc.model.getLanguageId()
+            : language.name,
+        away() ? spoken : `${spoken}. Show the help for all languages`,
+        () => away() || void openServers(language?.id),
+        { 'data-tone': reading ? 'amber' : tone, class: 'ghost ed-lang' },
+      ),
       h(
         'span',
         { title: 'How the file is written. A save keeps it' },

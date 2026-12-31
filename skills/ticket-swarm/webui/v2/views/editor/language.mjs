@@ -1,4 +1,5 @@
 import { call, wordsOf } from './api.mjs';
+import { knownFile } from './around.mjs';
 import { allDocs, docAt, openDoc, pathOf, saysFor, uriOf } from './docs.mjs';
 
 const KINDS = [
@@ -30,6 +31,9 @@ const KINDS = [
 ];
 const PLACES_MAX = 80;
 const SNIPPET = 2;
+const ROW_MAX = 80;
+const GO = 'delamain.hover.go';
+const MAP = 'delamain.hover.map';
 
 export const atOf = (position) => ({ line: position.lineNumber - 1, character: position.column - 1 });
 export const rangeIn = (monaco, { start, end }) =>
@@ -43,6 +47,8 @@ const markdown = (value) => {
   const text = Array.isArray(value) ? value.map((one) => one?.value ?? one).join('\n\n') : (value?.value ?? value);
   return typeof text === 'string' && text ? { value: text } : undefined;
 };
+
+const shortOf = (detail) => detail?.split('\n')[0].slice(0, ROW_MAX);
 
 const helped = (model) => {
   const path = pathOf(model.uri);
@@ -90,13 +96,15 @@ const symbolsIn = (monaco, found) =>
   }));
 
 function completions(monaco) {
-  const itemOf = (one, model, spot) => {
+  const itemOf = ({ type, ...one }, model, spot) => {
     const edit = one.textEdit;
     const word = model.getWordUntilPosition(spot);
     return {
-      label: one.labelDetails
-        ? { label: one.label, detail: one.labelDetails.detail, description: one.labelDetails.description }
-        : one.label,
+      label: {
+        label: one.label,
+        detail: one.labelDetails?.detail,
+        description: one.labelDetails?.description ?? type ?? shortOf(one.detail) ?? '',
+      },
       kind: monaco.languages.CompletionItemKind[KINDS[(one.kind ?? 1) - 1]],
       insertText: edit?.newText ?? one.insertText ?? one.label,
       insertTextRules:
@@ -219,7 +227,49 @@ function renames(monaco, renamed) {
   };
 }
 
-export function teachLanguages(monaco, { renamed }) {
+const linkTo = (words, command, ...given) =>
+  `[${words}](command:${command}?${encodeURIComponent(JSON.stringify(given))})`;
+
+function placeLine(model, position, place) {
+  if (!place) {
+    return null;
+  }
+  const line = place.range.start.line + 1;
+  const here = place.path === pathOf(model.uri) && line === position.lineNumber;
+  const name = `${(place.path ?? place.name).split('/').at(-1)}:${line}`;
+  const links = [
+    here ? null : linkTo(`Go to ${name}`, GO, model.uri.toString(), position.lineNumber, position.column),
+    place.path && knownFile(place.path) ? linkTo('Show on the map', MAP, place.path) : null,
+  ].filter(Boolean);
+  return links.length > 0 ? { value: links.join(' · '), isTrusted: { enabledCommands: [GO, MAP] } } : null;
+}
+
+function teachLinks(monaco, showOnMap) {
+  monaco.editor.registerCommand(GO, (_, uri, lineNumber, column) => {
+    const shown = monaco.editor.getEditors().filter((one) => one.getModel()?.uri.toString() === uri);
+    const editor = shown.find((one) => one.hasWidgetFocus()) ?? shown[0];
+    editor?.setPosition({ lineNumber, column });
+    editor?.focus();
+    editor?.trigger('hover', 'editor.action.revealDefinition');
+  });
+  monaco.editor.registerCommand(MAP, (_, path) => showOnMap(path));
+}
+
+export async function teachSchemas(monaco) {
+  const { schemas } = await call('schemas').catch(() => ({ schemas: [] }));
+  monaco.jsonDefaults.setDiagnosticsOptions({
+    ...monaco.jsonDefaults.diagnosticsOptions,
+    schemaRequest: 'ignore',
+    schemas: schemas.map(({ name, fileMatch, schema }) => ({
+      uri: `https://www.schemastore.org/${name}`,
+      fileMatch,
+      schema,
+    })),
+  });
+}
+
+export function teachLanguages(monaco, { renamed, showOnMap }) {
+  teachLinks(monaco, showOnMap);
   const { languages } = monaco;
   const all = { scheme: 'repo' };
   const places = (what) => async (model, position) =>
@@ -231,9 +281,20 @@ export function teachLanguages(monaco, { renamed }) {
   languages.registerReferenceProvider(all, { provideReferences: places('references') });
   languages.registerHoverProvider(all, {
     provideHover: async (model, position) => {
-      const found = await ask(model, 'hover', { at: atOf(position) }).catch(() => null);
+      const at = atOf(position);
+      const [found, targets] = await Promise.all([
+        ask(model, 'hover', { at }).catch(() => null),
+        ask(model, 'definition', { at }).catch(() => []),
+      ]);
       const contents = markdown(found?.contents);
-      return contents ? { contents: [contents], range: found.range ? rangeIn(monaco, found.range) : undefined } : null;
+      if (!contents) {
+        return null;
+      }
+      const props = markdown(found.props);
+      return {
+        contents: [placeLine(model, position, targets?.[0]), contents, props].filter(Boolean),
+        range: found.range ? rangeIn(monaco, found.range) : undefined,
+      };
     },
   });
   languages.registerDocumentSymbolProvider(all, {

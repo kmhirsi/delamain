@@ -8,6 +8,7 @@ import {
   onMapFacts,
   quickOpen as openQuick,
   tellFileMarks,
+  tellFilesEdge,
 } from '../../shell/editor-seat.mjs';
 import { keptSide, sideGrip } from '../../shell/side-grip.mjs';
 import { undoToast } from '../../shell/toast.mjs';
@@ -31,7 +32,7 @@ import {
 import { engine } from './engine.mjs';
 import { findPanel, quickOpen as quickBox } from './find.mjs';
 import { makeGroup } from './group.mjs';
-import { dropOutside, teachLanguages } from './language.mjs';
+import { dropOutside, teachLanguages, teachSchemas } from './language.mjs';
 import {
   closeTab,
   emptyLayout,
@@ -46,6 +47,7 @@ import {
   sizedPair,
   splitTo,
 } from './layout.mjs';
+import { onServers, onSettled, openServers } from './servers.mjs';
 import { onSettings, setSetting, settings, SWITCHES } from './settings.mjs';
 
 const RECENT_MAX = 12;
@@ -174,7 +176,21 @@ function settingsMenu() {
     'details',
     { class: 'menu ed-menu', name: 'ed-menu' },
     h('summary', { title: 'Settings of the editor', 'aria-label': 'Settings of the editor' }, icon('steer')),
-    h('div', {}, ...rows, h('hr'), h('label', { class: 'switch' }, trust, 'Trust the tools of this repo')),
+    h(
+      'div',
+      {},
+      ...rows,
+      h('hr'),
+      h('label', { class: 'switch' }, trust, 'Trust the tools of this repo'),
+      away
+        ? null
+        : button(
+            [icon('plug'), h('span', {}, 'Help for languages')],
+            'Language servers: installed, missing, install and remove',
+            () => void openServers(),
+            { class: 'ghost' },
+          ),
+    ),
   );
 }
 
@@ -217,6 +233,11 @@ function drawBar() {
   }
 }
 
+const tellEdge = () => {
+  const { left, width } = dock.getBoundingClientRect();
+  tellFilesEdge(state.open && width > 0 && !phone.matches ? Math.round(left) : null);
+};
+
 function place() {
   const page = document.documentElement;
   page.toggleAttribute('data-files', state.open);
@@ -224,6 +245,7 @@ function place() {
   dock.hidden = !state.open;
   remember();
   tellMarks();
+  tellEdge();
 }
 
 function show(on) {
@@ -392,20 +414,31 @@ async function saveAll() {
   draw();
 }
 
-async function setTrust(value) {
-  const { trust } = await call('trust', { answer: value });
-  state.trust = trust;
+async function readHelp(docs) {
   const monaco = await engine();
   await Promise.all(
-    allDocs()
+    docs
       .filter((doc) => doc.model)
       .map(async (doc) => {
-        const { tools, language } = await call('open', { path: doc.path });
-        Object.assign(doc, { trust, tools, language });
+        const { tools, language, offer, trust } = await call('open', { path: doc.path });
+        Object.assign(doc, { trust, tools, language, offer });
         checkNow(monaco, doc);
       }),
   );
   draw();
+}
+
+async function setTrust(value) {
+  const { trust } = await call('trust', { answer: value });
+  state.trust = trust;
+  await readHelp(allDocs());
+}
+
+async function helpChanged(id) {
+  if (id === 'json') {
+    teachSchemas(await engine());
+  }
+  await readHelp(allDocs().filter((doc) => doc.language?.id === id));
 }
 
 function sideOfDrop(e, el) {
@@ -444,6 +477,13 @@ function listenDrops() {
       move(moveTab(state.layout, { ...state.drag, to: Number(el.dataset.id), side }));
     }
     state.drag = null;
+  });
+  bar.addEventListener('keydown', (e) => {
+    const menu = e.key === 'Escape' ? e.target.closest('details[open]') : null;
+    if (menu) {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    }
   });
   document.addEventListener('pointerdown', (e) => {
     for (const menu of bar.querySelectorAll('details[open]')) {
@@ -525,7 +565,10 @@ function renamed(paths) {
 
 async function teach() {
   const monaco = await engine();
-  teachLanguages(monaco, { renamed });
+  teachLanguages(monaco, { renamed, showOnMap: host.showOnMap });
+  if (!away) {
+    teachSchemas(monaco);
+  }
   teachChecks(monaco);
   teachConflicts(monaco);
   monaco.editor.registerEditorOpener({
@@ -592,7 +635,7 @@ function hearDocs() {
     if (what === 'edited' && isDirty(doc)) {
       state.layout = keepTab(state.layout, doc.path);
     }
-    if (what !== 'edited' || now !== dirty) {
+    if (what !== 'edited' || now !== dirty || doc.merged) {
       dirty = now;
       soon();
     }
@@ -605,6 +648,9 @@ function hearDocs() {
     }
   });
   onMapFacts(soon);
+  onServers(soon);
+  onSettled((id) => void helpChanged(id));
+  new ResizeObserver(tellEdge).observe(dock);
   onSettings(() => {
     for (const group of groups.values()) {
       group.options();

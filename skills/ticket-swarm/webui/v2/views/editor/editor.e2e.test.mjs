@@ -39,9 +39,13 @@ const OPTIONS = { timeout: 90e3, skip: SKIP };
 const MODULES = path.resolve(import.meta.dirname, '..', '..', '..', '..', '..', '..', 'node_modules');
 const SUM = 'helpers/sum.mjs';
 const USE = 'webui/use.mjs';
+const PAGE = 'webui/page.svelte';
 const CODE = {
   [SUM]: 'export function addUp(a, b) {\n  return a + b;\n}\n\nexport const last = 9;\n',
   [USE]: "import { addUp } from '../helpers/sum.mjs';\n\nexport const three = addUp(1, 2);\n",
+  'webui/say.mjs':
+    '/** Greets a person.\n * @param {string} name Who to greet.\n */\nexport const greet = (name) => name.trim();\n\ngreet("a");\n',
+  [PAGE]: '<p>Hello</p>\n',
   '.prettierrc': '{ "singleQuote": true }\n',
   '.oxlintrc.json': '{ "rules": { "no-debugger": "error" } }\n',
   '.gitignore': 'node_modules\n',
@@ -242,6 +246,66 @@ void test('an agent change waits for Accept, and Refuse leaves the file alone', 
   await page.getByRole('button', { name: 'Accept' }).click();
   await until(async () => (await codeOf(page)).includes('last = 10'), 'the change is in the text');
   await unsaved(page).waitFor();
+});
+
+void test('the list of suggestions shows types and docs, and closing the docs is remembered', OPTIONS, async (t) => {
+  const { page } = await open(t);
+  await pick(page, 'say.mjs');
+  const docs = page.locator('.suggest-details-container');
+  const suggest = async () => {
+    await typeAtEnd(page, '"a".');
+    await page.locator('.suggest-widget.visible .monaco-list-row', { hasText: 'charAt' }).waitFor();
+  };
+  await suggest();
+  await docs.filter({ hasText: /[a-z]{4}/iu }).waitFor();
+  const row = page.locator('.suggest-widget.visible .monaco-list-row', { hasText: 'charAt' });
+  assert.match(await row.innerText(), /\(pos: number\): string/u);
+  await page.keyboard.press('Control+Space');
+  await docs.waitFor({ state: 'hidden' });
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await page.locator('.ed-group .view-line').first().click();
+  await suggest();
+  assert.equal(await docs.isVisible(), false);
+});
+
+void test('a hover shows the docs and leads to the definition and the map', OPTIONS, async (t) => {
+  const { page } = await open(t);
+  await pick(page, 'say.mjs');
+  await page
+    .locator('.ed-group .view-line', { hasText: 'greet("a")' })
+    .locator('span', { hasText: 'greet' })
+    .last()
+    .hover();
+  const hover = page.locator('.monaco-hover', { hasText: 'Greets a person.' });
+  await hover.waitFor();
+  assert.match(await hover.innerText(), /Go to say\.mjs:4 · Show on the map/u);
+  const line = await page.locator('.ed-group .view-line', { hasText: 'greet("a")' }).boundingBox();
+  const box = await hover.boundingBox();
+  assert.ok(box.y + box.height <= line.y + 1);
+  await hover.getByText('Go to say.mjs:4').click();
+  await page.locator('.ed-foot', { hasText: 'Ln 4' }).waitFor();
+});
+
+void test('help for a language is offered once, downloads nothing by itself and is listed', OPTIONS, async (t) => {
+  const { page } = await open(t);
+  const asked = [];
+  page.on('request', (one) => asked.push(new URL(one.url()).pathname));
+  await pick(page, 'page.svelte');
+  await page.getByRole('button', { name: 'Trust this repo' }).click();
+  const offer = page.locator('.ed-note', { hasText: 'Install help for Svelte?' });
+  await offer.waitFor();
+  assert.match(await offer.innerText(), /MB to download · MIT and Apache-2\.0 · from the npm registry/u);
+  await offer.getByRole('button', { name: 'Never for Svelte' }).click();
+  await offer.waitFor({ state: 'detached' });
+  await page.reload();
+  await page.locator('.ed-group .view-line').first().waitFor();
+  assert.equal(await offer.count(), 0);
+  await page.locator('.ed-foot .ed-lang').click();
+  const row = page.locator('.ed-server[data-id="svelte"]');
+  await row.getByRole('button', { name: 'Install' }).waitFor();
+  assert.match(await row.innerText(), /Not installed/u);
+  assert.ok(!asked.includes('/editor/languages/install'));
 });
 
 void test('a small edit works on the width of a phone', OPTIONS, async (t) => {
