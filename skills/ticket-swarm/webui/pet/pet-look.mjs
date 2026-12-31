@@ -7,6 +7,7 @@ import { StringDecoder } from 'node:string_decoder';
 import { findAgy } from '../../providers/antigravity.mjs';
 import { findClaude } from '../../providers/claude.mjs';
 import { readBoardConfig } from '../plan/webui-plan-turn.mjs';
+import { COMMANDS } from './pet-commands.mjs';
 import { inRoot, PetError } from './pet-prompt.mjs';
 import { PROVIDERS } from './pet-providers.mjs';
 
@@ -24,7 +25,6 @@ export const RAW_TYPES = {
   svg: 'image/svg+xml',
   pdf: 'application/pdf',
 };
-const COMMANDS = [{ name: 'compact', about: 'Make the chat shorter, to free room in the context.', from: 'built in' }];
 
 const extOf = (name) => /\.(?<ext>[\w-]+)$/u.exec(name)?.groups.ext.toLowerCase() ?? '';
 

@@ -319,9 +319,14 @@ export function chatBox(host) {
             'span',
             { class: 'ck-att' },
             tile('spark', 'purple'),
-            h('span', { class: 'ck-att-text' }, h('strong', {}, `/${draft.skill}`), h('span', {}, 'skill')),
+            h(
+              'span',
+              { class: 'ck-att-text' },
+              h('strong', {}, `/${draft.skill}`),
+              h('span', {}, picked()?.from === 'built in' ? 'command' : 'skill'),
+            ),
             btn(
-              'Remove the skill',
+              'Remove it',
               icon('close'),
               () => {
                 draft.skill = null;
@@ -561,6 +566,10 @@ export function chatBox(host) {
       input.focus();
     });
 
+  const commandRow = (command) => skillRow(command, 'grey', 'slash');
+
+  const picked = () => (host.options()?.skills ?? []).find(({ name }) => name === draft.skill);
+
   function slashPop() {
     const { provider } = look();
     const all = (host.options()?.skills ?? []).filter((skill) => !skill.only || skill.only === provider?.id);
@@ -568,8 +577,9 @@ export function chatBox(host) {
     const skills = found.filter((skill) => skill.from !== 'built in');
     const built = found.filter((skill) => skill.from === 'built in');
     return {
-      label: 'Skills',
+      label: 'Commands and skills',
       rows: [
+        ...(built.length > 0 ? [popTitle(h('span', {}, 'This chat')), ...built.map(commandRow), h('hr')] : []),
         popTitle(
           h('span', {}, 'Skills'),
           h('span', {}, `${skills.length} of ${all.filter((skill) => skill.from !== 'built in').length} in this repo`),
@@ -578,9 +588,6 @@ export function chatBox(host) {
         skills.length === 0
           ? popNote(all.length ? 'No skill has that name.' : 'Reading the skills of this repo')
           : null,
-        built.length ? h('hr') : null,
-        built.length ? popTitle(h('span', {}, 'Chat')) : null,
-        ...built.map((skill) => skillRow(skill, 'grey', 'fold')),
         keysFoot(),
       ],
     };
@@ -659,7 +666,7 @@ export function chatBox(host) {
         without.has('skills')
           ? null
           : optRow(
-              { lead: tile('slash', 'grey'), title: 'Use a skill', tail: h('kbd', {}, '/') },
+              { lead: tile('slash', 'grey'), title: 'Use a command or a skill', tail: h('kbd', {}, '/') },
               typedTool('slash', '/'),
             ),
         optRow({ lead: tile('at', 'grey'), title: 'Point at a file', tail: h('kbd', {}, '@') }, typedTool('at', '@')),
@@ -814,7 +821,11 @@ export function chatBox(host) {
           h('span', {}, `${kTokens(used)} of ${kTokens(window)} · ${pct(context.share)}`),
         ),
         h('div', { class: 'ck-usage' }, h('div', { class: 'ck-usage-bar' }, bar)),
-        popNote('The agent makes the chat shorter by itself near 95%.'),
+        popNote(
+          host.settings().window
+            ? `The agent makes this chat shorter by itself at ${kTokens(host.settings().window)} tokens.`
+            : 'The agent makes the chat shorter by itself near 95%. Type /autocompact to set the size.',
+        ),
         h('hr'),
         popTitle(h('span', {}, 'This chat'), h('span', {}, cost ? `${cost} at API prices` : 'nothing spent yet')),
         cache
@@ -1217,10 +1228,10 @@ export function chatBox(host) {
     input.placeholder =
       host.words?.() ??
       (draft.skill
-        ? 'Say what the skill should look at'
+        ? (picked()?.hint ?? 'Say what the skill should look at')
         : busy
           ? 'Steer it, or wait'
-          : 'Ask, or type / for skills and @ for files');
+          : 'Ask, or type / for commands and skills, @ for files');
     attachTool.setAttribute('aria-expanded', String(state.menu === 'attach'));
   }
 

@@ -16,6 +16,7 @@ import { takeAudit } from '../codebase/webui-codebase-audits.mjs';
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
 import { agyChats, agySkill } from './pet-agy.mjs';
+import { settingOf } from './pet-commands.mjs';
 import { petDrafts } from './pet-drafts.mjs';
 import { extraLabels, extraParts, handover, saveUploads, titleOf, userLine } from './pet-input.mjs';
 import {
@@ -71,6 +72,7 @@ export function petArgs({ settings, session, allow = [], root = process.cwd() })
     settings.effort,
     '--permission-mode',
     settings.mode,
+    ...(settings.window ? ['--autocompact', String(settings.window)] : []),
     '--permission-prompt-tool',
     'stdio',
     '--mcp-config',
@@ -139,6 +141,15 @@ function standing(live, { failed }) {
   const background = (meta?.tasks ?? []).some((task) => task.state === 'run');
   const at = live?.asks.size > 0 ? 'need' : busy || background ? 'work' : failed ? 'fail' : 'done';
   return { busy, at };
+}
+
+function endForNew(t, busy) {
+  if (t.state.meta.busy) {
+    throw new PetError(409, busy);
+  }
+  const child = t.child;
+  t.child = null;
+  child?.stdin?.end?.();
 }
 
 export function petSessions({
@@ -282,6 +293,10 @@ export function petSessions({
     }
     if (event.type === 'system' && event.subtype === 'init' && Array.isArray(event.skills) && event.skills.length > 0) {
       ({ skills } = event);
+    }
+    if (event.type === 'conversation_reset') {
+      t.again = true;
+      t.before = '';
     }
     const spent = t.state.meta.cost;
     apply(t, event);
@@ -459,14 +474,8 @@ export function petSessions({
       },
       model: (t, model) => t.child?.stdin.write(modelLine(model)),
       mode: (t, mode) => t.child?.stdin.write(modeLine(mode)),
-      effort: (t) => {
-        if (t.state.meta.busy) {
-          throw new PetError(409, 'Change the effort when the agent is done.');
-        }
-        const child = t.child;
-        t.child = null;
-        child?.stdin?.end?.();
-      },
+      effort: (t) => endForNew(t, 'Change the effort when the agent is done.'),
+      window: (t) => endForNew(t, 'Change the size of the chat when the agent is done.'),
       answer: (t, ask, choice, pending, answers) => t.child.stdin.write(answerLine(ask, choice, pending, answers)),
       stopTask: (t, task) => t.child.stdin.write(controlLine({ subtype: 'stop_task', task_id: task.id })),
     },
@@ -511,9 +520,28 @@ export function petSessions({
     };
   }
 
+  function settle(t, { skill, text, change = null, say }) {
+    apply(t, { type: 'pet/told', text, attach: [{ kind: 'skill', label: `/${skill}` }] });
+    let told = say;
+    try {
+      set({ id: t.id, ...change });
+    } catch (error) {
+      told = error.message;
+    }
+    if (told) {
+      apply(t, { type: 'pet/note', text: told });
+    }
+    save(t);
+    return { id: t.id };
+  }
+
   async function send(input) {
     const { id, text, attach, settings, skill = null, uploads = [], pastes = [], mentions = [] } = input;
     const t = id ? need(id) : make(randomUUID(), settings, titleOf(input));
+    const wanted = settingOf(skill, text, { settings: t.settings, provider: PROVIDERS[t.settings.provider] });
+    if (wanted) {
+      return settle(t, { skill, text, ...wanted });
+    }
     const steer = t.state.meta.busy;
     const stops = t.stops ?? 0;
     const first = t.again === true || !t.state.items.some((item) => item.kind === 'you');
@@ -610,6 +638,10 @@ export function petSessions({
       drive.effort(t);
       t.settings.effort = next.effort;
       apply(t, { type: 'pet/effort', effort: next.effort });
+    }
+    if (given.window !== undefined && (given.window ?? undefined) !== t.settings.window) {
+      drive.window(t);
+      t.settings.window = given.window ?? undefined;
     }
     save(t);
     return { ok: true };
