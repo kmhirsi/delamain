@@ -50,6 +50,11 @@ export function reply(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
+export const BAD_ADDRESS = 'This address cannot be read.';
+
+export const addressOfPage = ({ url }) =>
+  URL.canParse(url, 'http://127.0.0.1') ? new URL(url, 'http://127.0.0.1') : null;
+
 const LISTEN_RETRY = new Set(['ENOBUFS']);
 
 const listenOnce = (server, port, host) =>
