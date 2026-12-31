@@ -152,6 +152,12 @@ test('another device reads but does not write, and a foreign page does neither',
     answers.map((one) => one.status),
     writes.map(() => 403),
   );
+  const installs = ['languages', 'languages/install', 'languages/cancel', 'languages/remove', 'languages/answer'];
+  const refused = await Promise.all(installs.map((name) => ask(name, { id: 'python', answer: 'later' }, away)));
+  assert.deepEqual(
+    refused.map((one) => one.status),
+    installs.map(() => 403),
+  );
   assert.equal((await ask('open', { path: 'src/sum.mjs' }, { origin: 'http://evil.example' })).status, 403);
   assert.equal((await ask('open', { path: 'src/sum.mjs' }, { 'content-type': 'text/plain' })).status, 415);
   assert.equal((await ask('save', { path: '../out.txt', text: 'x' })).status, 403);

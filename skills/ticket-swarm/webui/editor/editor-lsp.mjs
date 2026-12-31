@@ -6,6 +6,7 @@ const HEAD_END = '\r\n\r\n';
 const START_MS = 30e3;
 const ASK_MS = 15e3;
 const PUSH_MS = 2500;
+const SAID_MAX = 200;
 
 export function framer(each) {
   let held = Buffer.alloc(0);
@@ -48,6 +49,7 @@ const sameUri = (uri) => {
 export const fileOfUri = (uri) => (String(uri).startsWith('file:') ? fileURLToPath(uri) : null);
 
 const CAPABILITIES = {
+  window: { workDoneProgress: true },
   general: { positionEncodings: ['utf-16'] },
   workspace: {
     configuration: true,
@@ -90,16 +92,31 @@ const CAPABILITIES = {
   },
 };
 
-export function languageServer({ cwd, command, args = [], env = process.env, settings = {}, spawn = nodeSpawn }) {
+const CAPABILITIES_HEARD = {
+  ...CAPABILITIES,
+  workspace: { ...CAPABILITIES.workspace, diagnostics: { refreshSupport: true } },
+};
+
+export function languageServer({
+  cwd,
+  command,
+  args = [],
+  env = process.env,
+  settings = {},
+  heard = null,
+  spawn = nodeSpawn,
+}) {
   const waiting = new Map();
   const open = new Map();
   const found = new Map();
   const pushed = new Map();
   let child = null;
   let last = 0;
-  let able = {};
+  let able = null;
+  let said = '';
   let ready = null;
   let ended = null;
+  const atWork = new Set();
 
   const send = (message) => {
     if (child && !ended) {
@@ -132,13 +149,29 @@ export function languageServer({ cwd, command, args = [], env = process.env, set
 
   const take = (message) => {
     if (message.method && message.id !== undefined) {
+      if (message.method === 'workspace/diagnostic/refresh') {
+        heard?.(null);
+      }
       send({ id: message.id, result: answers[message.method]?.(message.params ?? {}) ?? null });
+      return;
+    }
+    if (message.method === '$/progress') {
+      const { token, value } = message.params;
+      if (value?.kind === 'begin') {
+        atWork.add(token);
+      } else if (value?.kind === 'end' && atWork.delete(token) && atWork.size === 0) {
+        heard?.(null);
+      }
       return;
     }
     if (message.method === 'textDocument/publishDiagnostics') {
       const key = sameUri(message.params.uri);
       found.set(key, message.params);
-      pushed.get(key)?.(message.params);
+      if (pushed.has(key)) {
+        pushed.get(key)(message.params);
+      } else {
+        heard?.(fileOfUri(message.params.uri));
+      }
       return;
     }
     const call = waiting.get(message.id);
@@ -167,9 +200,15 @@ export function languageServer({ cwd, command, args = [], env = process.env, set
 
   const start = () => {
     ready ??= (async () => {
-      child = spawn(command, args, { cwd, env, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+      child = spawn(command, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
       child.on('error', (error) => lose(new Error(`The language server did not start: ${error.message}`)));
-      child.on('exit', () => lose(new Error('The language server ended.')));
+      child.on('exit', () => {
+        const first = said.split('\n').find((line) => line.trim());
+        lose(new Error(first ? `It ended: ${first.trim().slice(0, SAID_MAX)}` : 'It ended at once.'));
+      });
+      child.stderr?.on('data', (chunk) => {
+        said = able ? '' : `${said}${chunk}`.slice(0, 20 * SAID_MAX);
+      });
       child.stdin.on('error', () => {});
       child.stdout.on('data', framer(take));
       const uri = pathToFileURL(cwd).href;
@@ -180,13 +219,17 @@ export function languageServer({ cwd, command, args = [], env = process.env, set
           clientInfo: { name: 'Delamain' },
           rootUri: uri,
           workspaceFolders: [{ uri, name: 'repo' }],
-          capabilities: CAPABILITIES,
+          capabilities: heard ? CAPABILITIES_HEARD : CAPABILITIES,
           initializationOptions: settings.start ?? {},
         },
         START_MS,
       );
       able = answer?.capabilities ?? {};
       send({ method: 'initialized', params: {} });
+      const { start: _, ...now } = settings;
+      if (Object.keys(now).length > 0) {
+        send({ method: 'workspace/didChangeConfiguration', params: { settings: now } });
+      }
       return able;
     })();
     return ready;
@@ -220,10 +263,11 @@ export function languageServer({ cwd, command, args = [], env = process.env, set
 
   const diagnostics = async (full, text, languageId) => {
     const uri = await sync(full, text, languageId);
-    if (able.diagnosticProvider) {
-      return (await ask('textDocument/diagnostic', { textDocument: { uri } }))?.items ?? [];
-    }
     const key = sameUri(uri);
+    if (able.diagnosticProvider) {
+      const pulled = (await ask('textDocument/diagnostic', { textDocument: { uri } }))?.items ?? [];
+      return [...pulled, ...(found.get(key)?.diagnostics ?? [])];
+    }
     if (found.has(key)) {
       return found.get(key).diagnostics;
     }
@@ -247,8 +291,15 @@ export function languageServer({ cwd, command, args = [], env = process.env, set
       await start();
       return ask(method, params, ms);
     },
-    able: () => able,
+    able: () => able ?? {},
+    reading: () => atWork.size > 0,
     isOpen: (full) => open.has(pathToFileURL(full).href),
+    saved: (full, text) => {
+      const uri = pathToFileURL(full).href;
+      if (open.has(uri)) {
+        send({ method: 'textDocument/didSave', params: { textDocument: { uri }, text } });
+      }
+    },
     told: (method, params) => send({ method, params }),
     ended: () => ended !== null,
     close: () => {
