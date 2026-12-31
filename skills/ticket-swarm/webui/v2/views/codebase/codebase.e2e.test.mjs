@@ -183,6 +183,31 @@ function recordCanvas() {
   };
 }
 
+const EDITOR_TEXT = {
+  kind: 'text',
+  text: 'const a = 1;\n'.repeat(20),
+  size: 260,
+  hash: 'one',
+  encoding: 'utf-8',
+  bom: false,
+  eol: 'LF',
+  mixed: false,
+  kept: true,
+  readOnly: null,
+  tools: { linters: [], formatter: null },
+  language: { state: 'none' },
+  trust: 'no',
+  heavy: false,
+};
+
+function editorAnswer(route, body) {
+  if (route === '/editor/open') return { path: body.path, ...EDITOR_TEXT };
+  if (route === '/editor/state') {
+    return { files: body.files.map((file) => ({ path: file, hash: 'one', readOnly: null, editors: [] })) };
+  }
+  return null;
+}
+
 async function open(t, options = {}) {
   const { hash = '#codebase', theme = 'dark', motion = 'reduce', body = snapshotText, history, work = null } = options;
   const { answers = {} } = options;
@@ -211,6 +236,13 @@ async function open(t, options = {}) {
   await page.route(
     (url) => url.pathname === '/codebase',
     (route) => route.fulfill({ status: 200, contentType: 'application/json', body }),
+  );
+  await page.route(
+    (url) => url.pathname.startsWith('/editor/'),
+    (route) => {
+      const answer = editorAnswer(new URL(route.request().url()).pathname, route.request().postDataJSON());
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer) });
+    },
   );
   for await (const [file, answer] of Object.entries(answers)) {
     await page.route(
@@ -570,6 +602,10 @@ void test('Esc goes from an area to its part and then to the repo', OPTIONS, asy
 });
 
 const viewerOf = (page) => page.locator('dialog.fv');
+const filesOf = (page) => page.locator('#files');
+const openTab = (page) => filesOf(page).locator('[role="tab"][aria-selected="true"]');
+const codeIn = (page) => filesOf(page).locator('.view-line').first();
+const hideFiles = (page) => filesOf(page).getByRole('button', { name: 'Hide the files. Nothing is lost' }).click();
 
 void test('a click on a file in focus does not move the camera', OPTIONS, async (t) => {
   const { page } = await codebase(t, { hash: '#codebase/Saves' });
@@ -577,9 +613,10 @@ void test('a click on a file in focus does not move the camera', OPTIONS, async 
   const scale = await scaleOf(page);
   const start = await savesAt(page);
   await clickText(page, 'format.mjs');
-  await viewerOf(page).waitFor();
-  await page.keyboard.press('Escape');
-  await viewerOf(page).waitFor({ state: 'detached' });
+  await codeIn(page).waitFor();
+  await hideFiles(page);
+  await filesOf(page).waitFor({ state: 'hidden' });
+  await settle(page);
   assert.equal(await placeOf(page), '#codebase/Saves');
   assert.equal(await scaleOf(page), scale);
   const end = await savesAt(page);
@@ -737,25 +774,24 @@ void test('?file= opens the panel of that file with its numbers, issues and Plan
 const codeAnswer = { kind: 'text', path: 'x.mjs', text: 'const a = 1;\n'.repeat(20), lines: 20, size: 260 };
 
 void test('a click on a file opens its code, and the panel of the file is one press away', OPTIONS, async (t) => {
-  const answers = { '/pet/file': codeAnswer };
-  const { page } = await codebase(t, { hash: '#codebase/Saves/Save%20store', answers });
+  const { page } = await codebase(t, { hash: '#codebase/Saves/Save%20store' });
   await settle(page);
   const scale = await scaleOf(page);
   await clickText(page, 'format.mjs');
-  await viewerOf(page).getByText('const a = 1;').first().waitFor();
-  assert.equal(await viewerOf(page).getAttribute('aria-label'), PANEL_FILE);
-  await page.keyboard.press('Escape');
-  await viewerOf(page).waitFor({ state: 'detached' });
-  assert.equal(await placeOf(page), '#codebase/Saves/Save store', 'Esc closes the code alone');
-  await clickText(page, 'format.mjs');
-  await viewerOf(page).getByRole('button', { name: 'About the file' }).click();
-  await viewerOf(page).waitFor({ state: 'detached' });
+  await codeIn(page).waitFor();
+  assert.equal(await openTab(page).getAttribute('title'), PANEL_FILE);
+  assert.equal(await placeOf(page), '#codebase/Saves/Save store', 'the map keeps its place');
+  await filesOf(page).getByRole('button', { name: 'Uses and findings of this file' }).click();
+  await filesOf(page).getByRole('button', { name: 'About the file' }).click();
   await page.waitForFunction((file) => decodeURIComponent(location.hash).includes(`file=${file}`), PANEL_FILE);
   await issue(page).waitFor();
-  assert.equal(await scaleOf(page), scale, 'the click does not move the camera');
+  await hideFiles(page);
+  await settle(page);
   const opened = await savesAt(page);
   await page.locator('#view .cb-panel').getByRole('button', { name: 'Open the code' }).click();
-  await viewerOf(page).getByRole('button', { name: 'Close' }).click();
+  await codeIn(page).waitFor();
+  await hideFiles(page);
+  await settle(page);
 
   await page.locator('#view').getByRole('button', { name: /close/iu }).click();
   await page.waitForFunction(() => !location.hash.includes('file='));
@@ -769,11 +805,11 @@ void test('a click on a file opens its code, and the panel of the file is one pr
 
 for (const lens of ['', '?lens=stories', '?lens=quality', '?lens=changes', '?lens=security']) {
   void test(`a click on a file opens its code in the lens ${lens || 'Structure'}`, OPTIONS, async (t) => {
-    const { page } = await codebase(t, { hash: `#codebase/Saves${lens}`, answers: { '/pet/file': codeAnswer } });
+    const { page } = await codebase(t, { hash: `#codebase/Saves${lens}` });
     await zoomToNames(page);
     await clickText(page, 'format.mjs');
-    await viewerOf(page).getByText('const a = 1;').first().waitFor();
-    assert.equal(await viewerOf(page).getAttribute('aria-label'), PANEL_FILE);
+    await codeIn(page).waitFor();
+    assert.equal(await openTab(page).getAttribute('title'), PANEL_FILE);
   });
 }
 
@@ -2369,8 +2405,8 @@ void test('a repo with no threat model says so, and lists the ways in with their
   await box.getByRole('button', { name: 'set.mjs' }).waitFor();
   assert.equal(await page.locator('#view .th-chip').count(), 0);
   await box.getByRole('button', { name: 'play.mjs' }).click();
-  await page.locator('dialog.fv [data-at]').waitFor();
-  assert.equal(await page.locator('dialog.fv').getAttribute('aria-label'), 'webui/play.mjs');
+  await codeIn(page).waitFor();
+  assert.equal(await openTab(page).getAttribute('title'), 'webui/play.mjs');
 });
 
 void test('a draft asks what to protect and from whom, and Confirm sends what is unticked', OPTIONS, async (t) => {
@@ -2414,24 +2450,19 @@ void test('a press on a person, an asset or a threat keeps its lines alone', OPT
 
 void test('a click on a file of a threat opens its code at the line of the threat', OPTIONS, async (t) => {
   const body = threatBody({ ...THREAT_MODEL, state: 'confirmed' });
-  const answers = { '/pet/file': codeAnswer };
-  const { page } = await codebase(t, { hash: `${SECURITY}&threat=steal`, body, answers });
+  const { page } = await codebase(t, { hash: `${SECURITY}&threat=steal`, body });
   await page.locator('#view .th-tag', { hasText: 'format.mjs' }).click();
-  const line = page.locator('dialog.fv .kb-rows > .cl');
-  await line.first().waitFor();
-  assert.deepEqual(
-    await line.evaluateAll((all) => all.flatMap((one, at) => ('at' in one.dataset ? [at + 1] : []))),
-    [7],
-  );
+  await filesOf(page).getByText('Ln 7, Col 1').waitFor();
 });
 
 void test('the build files stand under the map, and a press opens the file', OPTIONS, async (t) => {
   const body = threatBody({ ...THREAT_MODEL, state: 'confirmed' });
-  const { page } = await codebase(t, { hash: SECURITY, body, answers: { '/pet/file': codeAnswer } });
+  const { page } = await codebase(t, { hash: SECURITY, body });
   const dock = page.locator('#view .th-tag[data-kind="dock"]');
   assert.deepEqual(await dock.allInnerTexts(), ['package.json', 'Makefile']);
   await dock.first().click();
-  assert.equal(await page.locator('dialog.fv').getAttribute('aria-label'), 'package.json');
+  await codeIn(page).waitFor();
+  assert.equal(await openTab(page).getAttribute('title'), 'package.json');
 });
 
 void test('a broken threat model is a red warning with its reasons', OPTIONS, async (t) => {
