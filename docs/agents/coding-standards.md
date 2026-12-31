@@ -26,6 +26,7 @@ Enforced gates for `kmhirsi/delamain`.
 ## Exceptions
 
 - `docs/vendor/**` is excluded from Prettier and `oxlint` because it contains vendored third-party code (`thinking-orbs`, which `docs/mock.html` loads).
+- `skills/ticket-swarm/webui/v2/vendor/**` is excluded from Prettier and `oxlint` because it is the built Monaco editor. `node bin/build-editor.mjs` writes it from `bin/editor-build/` (a locked recipe), and `node bin/build-editor.mjs --check` builds it again and compares every byte. Never edit it by hand.
 - `no-await-in-loop` is on. A loop that awaits on purpose (polling, sequential `gh`/git calls) is a `for await` loop; `loopWhile` (`skills/ticket-swarm/runner/loop/loop-while.mjs`) gives the turns of a `while` or counted loop.
 - `skills/ticket-swarm/fixtures/**` is excluded from Prettier so test fixtures retain their exact byte layout.
 
