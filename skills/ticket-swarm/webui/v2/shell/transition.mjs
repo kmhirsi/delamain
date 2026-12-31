@@ -79,13 +79,18 @@ export function leave(view, from, to) {
   return () => enter(view, motion);
 }
 
+function arrive(view) {
+  view.classList.remove('view-entering');
+  view.dispatchEvent(new Event('view-entered', { bubbles: true }));
+}
+
 function enter(view, { dx }) {
   clearTimeout(entering);
   view.style.setProperty('--enter-from', `${dx}px ${dx ? 0 : 6}px`);
   view.style.setProperty('--enter-ms', `${TURN.in}ms`);
   view.style.setProperty('--enter-delay', `${TURN.out}ms`);
   view.classList.add('view-entering');
-  entering = setTimeout(() => view.classList.remove('view-entering'), TURN.total + 20);
+  entering = setTimeout(arrive, TURN.total + 20, view);
   if (dx) {
     view.animate([{ backgroundPosition: `${dx * 2}px 0` }, { backgroundPosition: '0 0' }], {
       duration: TURN.total,

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { importGraph, staticFiles } from './webui-static.mjs';
 import { startServer } from './webui-server.mjs';
 import { parseHash } from '../v2/shell/router.mjs';
+import { rawRequest } from '../../fixtures/raw-request.mjs';
 import { removeLater } from '../../fixtures/remove-later.mjs';
 
 function tempDir() {
@@ -91,8 +92,14 @@ async function served(t) {
   t.after(() => removeLater(root));
   const server = await startServer({ root, port: 0, exec: async () => ({ code: 0, out: '' }), home: root });
   t.after(() => server.close());
-  return (route) => fetch(new URL(route, server.url));
+  return Object.assign((route) => fetch(new URL(route, server.url)), { port: new URL(server.url).port });
 }
+
+test('an address that cannot be read is refused, and the server lives on', async (t) => {
+  const get = await served(t);
+  assert.equal(await rawRequest(get.port, '//'), 400);
+  assert.equal((await get('/v2/shell/app.webmanifest')).status, 200);
+});
 
 const pngSize = (bytes) => {
   assert.equal(bytes.toString('latin1', 1, 4), 'PNG');
