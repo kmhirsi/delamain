@@ -92,6 +92,21 @@ for (const profile of await findProfiles()) {
   });
 }
 
+const ended = (page) =>
+  page
+    .locator('.tm-mark:is([data-tone="good"], [data-tone="unknown"])')
+    .first()
+    .waitFor()
+    .catch(async (cause) => {
+      const shown = await page.evaluate(() => ({
+        marks: [...document.querySelectorAll('.tm-mark')].map((el) => [el.dataset.tone, el.title]),
+        rows: [...document.querySelectorAll('.xterm-rows > div')].map((el) => el.textContent.trim()).filter(Boolean),
+        focus: document.activeElement?.className,
+        asking: Boolean(document.querySelector('.tm-body[data-asking]')),
+      }));
+      throw new Error(`No command has ended. The terminal: ${JSON.stringify(shown)}`, { cause });
+    });
+
 test('the page: pairing by the link, a command, Tab, a split, and the same terminals after a reload', async (t) => {
   const { root, home } = repo(t);
   const server = await startServer({ root, home, port: 0 });
@@ -118,7 +133,8 @@ test('the page: pairing by the link, a command, Tab, a split, and the same termi
   await page.keyboard.press('Control+c');
   await type('git --version');
   await page.keyboard.press('Enter');
-  await page.locator('.tm-mark:is([data-tone="good"], [data-tone="unknown"])').first().waitFor();
+  await ended(page);
+  assert.equal(await page.locator('.tm-mark[data-tone="running"]').count(), 0, 'the stopped line is no command');
   await page.keyboard.press('Control+Shift+KeyD');
   await page.waitForFunction(() => document.querySelectorAll('.tm-pane .xterm-screen').length === 2);
   await page.locator('.tm-tab').dblclick();
@@ -127,7 +143,7 @@ test('the page: pairing by the link, a command, Tab, a split, and the same termi
   await page.locator('.tm-tab-name', { hasText: 'Build' }).waitFor();
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll('.tm-pane .xterm-screen').length === 2);
-  await page.locator('.tm-mark:is([data-tone="good"], [data-tone="unknown"])').first().waitFor();
+  await ended(page);
   assert.equal(await page.locator('.tm-tab-name').textContent(), 'Build');
 });
 

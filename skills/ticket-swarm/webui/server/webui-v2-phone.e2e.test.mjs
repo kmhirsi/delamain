@@ -1092,7 +1092,9 @@ async function openRemote(t, options) {
       } else if (pathname === '/remote') {
         await remote(route);
       } else if (pathname === '/events') {
-        await route.fulfill({ status: 200, contentType: 'text/event-stream', body: await firstEvent(server.url) });
+        const body = await firstEvent(server.url).catch(() => null);
+        const told = { status: 200, contentType: 'text/event-stream', body };
+        await (body === null ? route.abort() : route.fulfill(told)).catch(() => {});
       } else if (/(?:events|stream)$/u.test(pathname)) {
         await route.abort();
       } else {
