@@ -44,6 +44,7 @@
     <link rel="stylesheet" href="/v2/views/projects/projects.css" />
     <link rel="stylesheet" href="/v2/vendor/xterm.css" />
     <link rel="stylesheet" href="/v2/views/terminal/terminal.css" />
+    <link rel="stylesheet" href="/v2/shell/run-app.css" />
     <link rel="stylesheet" href="/v2/shell/talk.css" />
     <link rel="stylesheet" href="/v2/shell/chat.css" />
     <link rel="stylesheet" href="/v2/shell/pet.css" />
@@ -92,6 +93,7 @@
         </span>
         <button type="button" class="mono repo" id="repo-name" popovertarget="repo-menu" title="Switch repo"></button>
         <button type="button" class="mono repo branch" id="branch-name" popovertarget="branch-menu" hidden></button>
+        <span class="run-app" id="run-app" role="group" aria-label="Run app"></span>
         <span class="chip" id="private-chip" data-tone="amber" hidden>Private mode</span>
         <button class="cmd" id="command" aria-label="Go to a ticket or run a command" aria-keyshortcuts="Control+K">
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -246,6 +248,7 @@
       <div id="inbox-tray" class="popover" popover aria-label="Inbox"></div>
       <div id="repo-menu" class="popover" popover aria-label="Repos"></div>
       <div id="branch-menu" class="popover" popover aria-label="Branches"></div>
+      <div id="run-menu" class="popover" popover role="dialog" aria-label="Run app"></div>
     </div>
   </body>
 </html>

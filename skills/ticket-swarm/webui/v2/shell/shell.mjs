@@ -45,6 +45,7 @@ import { loseStreams, pageStream, refuseStreams, tryStreams } from './stream.mjs
 import { takenWords } from './toast.mjs';
 import { applyTheme } from './theme.mjs';
 import { terminalSeat } from './terminal-seat.mjs';
+import { runApp } from './run-app.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 const state = {
@@ -383,6 +384,8 @@ const app = {
     renderPanel();
   },
   terminal: () => void terminal.toggle(),
+  runApp: () => running.go(),
+  chooseApp: () => running.choose(),
   repos: () => byId('repo-menu').showPopover(),
   branches: () => byId('branch-menu').showPopover(),
   post: (path, body) => post(path, body),
@@ -402,6 +405,17 @@ const terminal = terminalSeat({
   button: byId('terminal-open'),
   say: (words, tone = 'green') => notice(words, tone, false),
   draft: petDraft,
+  runs: () => running,
+});
+
+const running = runApp({
+  host: byId('run-app'),
+  menu: byId('run-menu'),
+  wire: terminal.wire,
+  dock: terminal,
+  draft: petDraft,
+  say: (words, tone = 'green') => notice(words, tone, false),
+  away,
 });
 
 function listenCommands() {
