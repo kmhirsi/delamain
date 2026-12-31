@@ -167,6 +167,7 @@ export function terminalSession({
     if (value === '') {
       commands.pop();
       runs -= 1;
+      broadcast({ t: 'cancelled', id, n: current.n });
       current = null;
       return;
     }

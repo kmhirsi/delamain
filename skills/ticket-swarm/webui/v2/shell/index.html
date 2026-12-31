@@ -37,6 +37,8 @@
     <link rel="stylesheet" href="/v2/views/codebase/codebase-threats.css" />
     <link rel="stylesheet" href="/v2/views/contract/contract.css" />
     <link rel="stylesheet" href="/v2/views/contract/contract-screens.css" />
+    <link rel="stylesheet" href="/v2/views/git/git.css" />
+    <link rel="stylesheet" href="/v2/views/git/git-drawn.css" />
     <link rel="stylesheet" href="/v2/views/design/design.css" />
     <link rel="stylesheet" href="/v2/views/ui/ui.css" />
     <link rel="stylesheet" href="/v2/views/guide/guide.css" />
@@ -112,8 +114,8 @@
           </svg>
           <span class="badge inbox-count" hidden></span>
         </button>
-        <a class="primary" href="#plan">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>New feature
+        <a class="primary" href="#plan" aria-label="New feature">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg><span>New feature</span>
         </a>
       </header>
       <nav class="activity" aria-label="Views">
@@ -166,6 +168,15 @@
             />
             <circle cx="8" cy="4.6" r=".9" fill="currentColor" stroke="none" />
           </svg>
+        </a>
+        <a href="#git" title="Git" aria-label="Git">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="4" cy="4" r="1.5" />
+            <circle cx="4" cy="12" r="1.5" />
+            <circle cx="12" cy="5" r="1.5" />
+            <path d="M4 5.5v5M12 6.5c0 2.5-3 2.5-5.5 3L4.6 10.6" />
+          </svg>
+          <span class="badge" id="git-count" data-tone="blue" hidden></span>
         </a>
         <span class="activity-sep" aria-hidden="true"></span>
         <a href="#health" title="Health" aria-label="Health">
@@ -223,6 +234,8 @@
         <span id="status-spend"></span>
         <a id="status-pipeline" href="#agents" hidden>Pipeline changed, not committed</a>
         <a id="status-origin" href="#map" hidden>Fetch from origin failed</a>
+        <button type="button" id="status-git" aria-expanded="false" hidden></button>
+        <a id="status-unused" href="#git/cleanup" hidden></a>
         <button
           type="button"
           class="term-open"

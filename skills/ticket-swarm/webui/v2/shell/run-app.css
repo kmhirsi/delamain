@@ -112,12 +112,6 @@
   max-width: 100%;
 }
 
-.run-row {
-  display: flex;
-  align-items: center;
-  border-radius: var(--radius-control);
-}
-
 .run-row:hover,
 .run-line:hover {
   background: var(--raised);

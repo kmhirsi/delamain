@@ -39,6 +39,7 @@ const HASHES = [
   'inbox',
   'plan',
   'agents',
+  'git',
   'machines',
   'insights',
   'health',
@@ -168,6 +169,16 @@ void test('the status bar shows the last event and Ctrl J opens the raw log', OP
   await panel.getByText(line, { exact: false }).waitFor();
   assert.deepEqual(errors, []);
 });
+
+for (const width of [320, 360, 390, 430]) {
+  void test(`at ${width} px the title bar has room to spare: its search button is not squeezed`, OPTIONS, async (t) => {
+    const { page } = await open(t, { hash: '#map', viewport: { width, height: 740 } });
+    await page.addStyleTag({ content: '.titlebar :is(a, button) { letter-spacing: 0.08em; }' });
+    const search = await page.locator('#command').boundingBox();
+    assert.ok(search.width >= 40, `the search button is ${search.width} px wide`);
+    assert.ok((await overflow(page)).page <= 0);
+  });
+}
 
 for (const hash of HASHES) {
   void test(`at 390 px #${hash} has no horizontal scroll`, OPTIONS, async (t) => {
@@ -1091,7 +1102,10 @@ async function openRemote(t, options) {
       } else if (pathname === '/remote') {
         await remote(route);
       } else if (pathname === '/events') {
-        await route.fulfill({ status: 200, contentType: 'text/event-stream', body: await firstEvent(server.url) });
+        const body = await firstEvent(server.url).catch(() => null);
+        await (
+          body === null ? route.abort() : route.fulfill({ status: 200, contentType: 'text/event-stream', body })
+        ).catch(() => {});
       } else if (/(?:events|stream)$/u.test(pathname)) {
         await route.abort();
       } else {

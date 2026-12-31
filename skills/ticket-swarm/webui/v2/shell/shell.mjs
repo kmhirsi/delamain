@@ -38,6 +38,7 @@ import {
 } from './status.mjs';
 import { asksSheet, hereSheet, withSheet } from './here-sheet.mjs';
 import { remoteMark } from './remote-mark.mjs';
+import { startGitMark } from './git-mark.mjs';
 import { failureOf, refusalWords } from './failure.mjs';
 import { GONE } from './remote-panel.mjs';
 import { isRemotePage, keepAboveKeyboard } from './device.mjs';
@@ -45,6 +46,7 @@ import { lostNote } from './lost-note.mjs';
 import { loseStreams, pageStream, refuseStreams, tryStreams } from './stream.mjs';
 import { takenWords } from './toast.mjs';
 import { applyTheme } from './theme.mjs';
+import { seatEditor } from './editor-seat.mjs';
 import { terminalSeat } from './terminal-seat.mjs';
 import { runApp } from './run-app.mjs';
 
@@ -93,6 +95,7 @@ const navigation = () => ({
   failures,
   draft,
   redraw: () => void renderView(),
+  follow: branchChanged,
 });
 
 const holdsPress = pressHold(() => void renderView());
@@ -499,6 +502,9 @@ function takeModel(text) {
   followed.text = text;
   const prev = state.model;
   state.model = JSON.parse(text);
+  if (!prev) {
+    seatEditor(state.model.webui.root);
+  }
   if (!prev && startsHere(state.model, location.hash)) {
     location.hash = '#start';
   }
@@ -569,6 +575,7 @@ preloadViews();
 if (globalThis.visualViewport) {
   keepAboveKeyboard(document.documentElement, visualViewport);
 }
+startGitMark(navigation);
 changeRoute();
 renderPanel();
 connect();

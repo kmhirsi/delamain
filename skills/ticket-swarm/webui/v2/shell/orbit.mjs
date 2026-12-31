@@ -1,3 +1,4 @@
+import { roomLeft } from './editor-seat.mjs';
 import { h, icon, s } from './dom.mjs';
 import { draggable, place, resized, shift } from './drag.mjs';
 import { PHONE } from './device.mjs';
@@ -474,7 +475,7 @@ function drawFold(on) {
   foldEl.setAttribute('aria-expanded', String(!state.folded));
   foldEl.title = label;
   foldEl.toggleAttribute('data-amber', state.folded && calls);
-  place(foldEl, foldAt(state.pet, viewport()));
+  place(foldEl, foldAt(state.pet, roomLeft(state.pet.x)));
 }
 
 function drawTracks(list) {
@@ -524,7 +525,7 @@ function placeRing() {
 }
 
 function planOf() {
-  const screen = viewport();
+  const screen = roomLeft(state.pet.x);
   const stamp = [state.pet.x, state.pet.y, screen.w, screen.h, ...orbs.keys()].join();
   if (state.plan?.stamp !== stamp) {
     state.plan = { stamp, screen, rings: orbitPlan(state.pet, orbs.size, screen), moved: true };
@@ -582,7 +583,7 @@ function placeLabels() {
     top: LABEL_TOP + part.span.r,
     rows: widthsOf(part),
   }));
-  const rooms = labelRooms(labels, viewport());
+  const rooms = labelRooms(labels, roomLeft(state.pet.x));
   for (const [i, part] of all.entries()) {
     drawRoom(part, rooms[i]);
   }
@@ -601,7 +602,7 @@ function moveRing(dt = 0) {
   if (!state.pet) {
     return;
   }
-  const frame = { c: { x: state.pet.x + PET / 2, y: state.pet.y + PET / 2 }, screen: viewport() };
+  const frame = { c: { x: state.pet.x + PET / 2, y: state.pet.y + PET / 2 }, screen: roomLeft(state.pet.x) };
   const { to, moved } = slotsNow();
   let seen = Boolean(to);
   for (const [i, part] of [...parts.values()].entries()) {
@@ -761,7 +762,7 @@ function tailFor(win) {
 function placeWindow(win) {
   const spot = tailFor(win);
   if (spot) {
-    const beside = windowBeside(spot, { w: win.box.w, h: win.box.h }, viewport(), state.pet);
+    const beside = windowBeside(spot, { w: win.box.w, h: win.box.h }, roomLeft(state.pet?.x ?? spot.x), state.pet);
     win.box = { x: beside.x, y: beside.y, w: beside.w, h: beside.h };
     const tail = tailOf(win.box, spot);
     win.el.dataset.tail = tail.side;
@@ -1078,7 +1079,7 @@ function placePeek() {
   if (!spot || peekEl.hidden) {
     return;
   }
-  const at = peekAt(spot, { w: PEEK_W, h: peekEl.offsetHeight || 160 }, viewport());
+  const at = peekAt(spot, { w: PEEK_W, h: peekEl.offsetHeight || 160 }, roomLeft(state.pet?.x ?? spot.x));
   place(peekEl, at);
 }
 

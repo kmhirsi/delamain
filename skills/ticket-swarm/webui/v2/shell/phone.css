@@ -417,14 +417,9 @@
 }
 
 @media (width < 480px) {
-  .brand-name {
-    font-size: var(--text-label);
-    --track-wordmark: 0.1em;
-  }
-}
-
-@media (width < 380px) {
-  .titlebar .brand-name {
+  .titlebar .brand-name,
+  #refresh-time,
+  .titlebar .primary > span {
     display: none;
   }
 }
