@@ -713,9 +713,9 @@ details.ed-menu > summary {
 }
 
 .ed-rows {
-  font-variant-ligatures: none;
   overflow-x: auto;
   font: var(--text-body) / var(--space-5) var(--mono);
+  font-variant-ligatures: none;
   white-space: pre;
 }
 
@@ -826,7 +826,8 @@ details.ed-menu > summary {
 }
 
 @container (width < 30rem) {
-  .ed-tools {
+  .ed-tools,
+  .ed-proposal > span {
     display: none;
   }
 }
