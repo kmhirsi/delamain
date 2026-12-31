@@ -260,7 +260,7 @@ export function findPanel({ open, close, away }) {
       return;
     }
     state.armed = true;
-    all.textContent = `Replace ${total()} in ${state.files.length} files`;
+    all.textContent = `Replace ${total()} in ${state.files.length} ${state.files.length === 1 ? 'file' : 'files'}`;
     all.classList.add('primary');
   });
   const shut = h('button', { type: 'button', class: 'ghost', title: 'Close', 'aria-label': 'Close' }, icon('close'));
