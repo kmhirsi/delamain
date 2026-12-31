@@ -14,7 +14,7 @@ import { findProfiles } from './terminal-profiles.mjs';
 let browser = null;
 after(() => closeBrowser(browser));
 
-const FAILING = { powershell: 'cmd /c exit 3', cmd: 'cmd /c exit 3' };
+const FAILING = { powershell: "node -e 'process.exit(3)'", cmd: 'cmd /c exit 3' };
 
 function repo(t) {
   const base = mkdtempSync(path.join(tmpdir(), 'terminal-e2e-'));
