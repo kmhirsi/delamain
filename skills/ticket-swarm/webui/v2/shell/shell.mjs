@@ -23,6 +23,7 @@ import { petDraft, petModel, petUpdate } from './pet.mjs';
 import { orbitPlans, orbitRoute, orbitTakes, orbitUpdate } from './orbit.mjs';
 import { onPlans, takePlans } from './plan-feed.mjs';
 import { redrawHead, redrawList } from './plan-orbs.mjs';
+import { pressHold } from './press-hold.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
 import {
@@ -94,10 +95,12 @@ const navigation = () => ({
   redraw: () => void renderView(),
 });
 
+const holdsPress = pressHold(() => void renderView());
+
 async function renderView() {
   const { route } = state;
   const module = await viewModule(route.view);
-  if (route !== state.route) {
+  if (route !== state.route || (drawn === route && holdsPress())) {
     return;
   }
   const view = byId('view');

@@ -178,6 +178,34 @@ test('the screens are drawn by themselves after a turn that waited for the views
   await page.locator(`${go}[data-item="signoff:ui"]`).waitFor();
 });
 
+test('a press counts when the page is drawn again before the button is released', OPTIONS, async (t) => {
+  const { page, id, url } = await onPlan(t);
+  const card = page.locator('.pq-card').filter({ hasText: 'Which theme does a new user get?' });
+  await card.waitFor();
+  await sleep(AT_ONCE);
+  const asked = Promise.withResolvers();
+  const pressed = Promise.withResolvers();
+  await page.route(`**/plan?id=${id}`, async (route) => {
+    asked.resolve();
+    await pressed.promise;
+    await route.continue();
+  });
+  const headers = { origin: url, 'content-type': 'application/json' };
+  const body = JSON.stringify({ id, model: 'sonnet' });
+  assert.equal((await fetch(`${url}/plan/planner`, { method: 'POST', headers, body })).status, 200);
+  await asked.promise;
+  const button = await page.locator('[data-accept]').first().elementHandle();
+  await button.hover();
+  await page.mouse.down();
+  const read = page.waitForResponse((one) => one.url().endsWith(`/plan?id=${id}`));
+  pressed.resolve();
+  await read;
+  await sleep(200);
+  assert.equal(await button.evaluate((el) => el.isConnected), true, 'the button stays until it is released');
+  await page.mouse.up();
+  await card.waitFor({ state: 'detached' });
+});
+
 test('a step that is done opens to be read, and the foot leads back', OPTIONS, async (t) => {
   const { page, errors, at, words, answerAll, press } = await onPlan(t);
   await answerAll();
