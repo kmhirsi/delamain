@@ -7,7 +7,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { scene, walkFiles, writeRepo, writeSceneFiles } from '../journeys/demo.mjs';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
 import { startServer } from '../webui/server/webui-server.mjs';
-import { standInClaude } from './claude-bin.mjs';
+import { acpAgent } from './acp-agent.mjs';
+import { standInAgy, standInClaude } from './claude-bin.mjs';
 import { fakeTracker } from './draft-harness.mjs';
 import { removeLater } from './remove-later.mjs';
 
@@ -280,7 +281,12 @@ export function chatAgent({ paceMs = 0, change = CHANGE } = {}) {
   let calls = 0;
   const start = (argv) => {
     const child = fakeChild();
-    const role = argv[argv.indexOf('--append-system-prompt') + 1];
+    if (argv[0] === 'acp') {
+      acpAgent(child, { paceMs, hear: (given) => heard.push({ provider: 'antigravity', argv, ...given }) });
+      return child;
+    }
+    const told = argv.indexOf('--append-system-prompt');
+    const role = told === -1 ? null : argv[told + 1];
     const chat = { role, stopped: null };
     const say = (event) => child.stdout.write(`${JSON.stringify(event)}\n`);
     const done = (text) => {
@@ -289,7 +295,7 @@ export function chatAgent({ paceMs = 0, change = CHANGE } = {}) {
     };
     const hear = async (text) => {
       const words = text.split('MESSAGE OF THE OWNER:\n').at(-1);
-      heard.push({ role, text, words });
+      heard.push({ provider: 'claude', argv, role, text, words });
       calls += 1;
       say({ type: 'system', subtype: 'init', session_id: CLAUDE, model: 'opus' });
       say({ type: 'system', subtype: 'status', status: 'requesting' });
@@ -301,6 +307,15 @@ export function chatAgent({ paceMs = 0, change = CHANGE } = {}) {
         chat.stopped = Promise.withResolvers();
         await chat.stopped.promise;
         say({ type: 'result', subtype: 'error_during_execution', is_error: true, total_cost_usd: 0.03 });
+        return;
+      }
+      if (/^run/iu.test(words)) {
+        chat.asked = Promise.withResolvers();
+        const input = { command: 'npm test', description: 'Run the tests' };
+        const request = { subtype: 'can_use_tool', tool_name: 'Bash', input, tool_use_id: id };
+        say({ type: 'control_request', request_id: `ask-${id}`, request });
+        const behaviour = await chat.asked.promise;
+        done(behaviour === 'allow' ? 'Every test passes.' : 'Then I leave the tests alone.');
         return;
       }
       if (/redraw/iu.test(words)) {
@@ -321,6 +336,8 @@ export function chatAgent({ paceMs = 0, change = CHANGE } = {}) {
         if (event.type === 'user') {
           const { content } = event.message;
           void hear(typeof content === 'string' ? content : content.map((part) => part.text ?? '').join('\n'));
+        } else if (event.type === 'control_response') {
+          chat.asked?.resolve(event.response.response.behavior);
         } else if (event.request?.subtype === 'interrupt') {
           chat.stopped?.resolve();
         }
@@ -331,8 +348,6 @@ export function chatAgent({ paceMs = 0, change = CHANGE } = {}) {
   };
   return { heard, start };
 }
-
-const isChat = (argv) => Array.isArray(argv) && argv.includes('--input-format') && argv.includes('--mcp-config');
 
 export function planner({ paceOf = () => 0, refactor = null, chat = chatAgent() } = {}) {
   const script = refactor ? refactorTurns(refactor.seen ?? []) : TURNS;
@@ -364,7 +379,7 @@ export function planner({ paceOf = () => 0, refactor = null, chat = chatAgent() 
     end(child);
   };
   const spawn = (_command, argv, options = {}) => {
-    if (isChat(argv) && argv.includes('--append-system-prompt')) {
+    if (Array.isArray(argv) && (argv[0] === 'acp' || argv.includes('--permission-prompt-tool'))) {
       return chat.start(argv);
     }
     const child = fakeChild();
@@ -403,12 +418,14 @@ export async function planWalk({ paceOf, issueMs = 0, refactor = null, chat = ch
     }
     return tracker.exec(argv);
   };
-  const restoreClaude = standInClaude();
+  const restores = [standInClaude(), standInAgy()];
   const server = await startServer({ root, home, port: 0, spawn: agent.spawn, exec });
   await server.loaded?.();
   const close = async () => {
     await server.close();
-    restoreClaude();
+    for (const restore of restores) {
+      restore();
+    }
     removeLater(home);
   };
   return { ...agent, server, tracker, root, home, close, url: server.url.replace(/\/$/u, '') };

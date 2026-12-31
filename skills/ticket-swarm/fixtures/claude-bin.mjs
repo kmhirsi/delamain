@@ -1,11 +1,15 @@
-export function standInClaude() {
-  const saved = process.env.CLAUDE_BIN;
-  process.env.CLAUDE_BIN = process.execPath;
+function standIn(name) {
+  const saved = process.env[name];
+  process.env[name] = process.execPath;
   return () => {
     if (saved === undefined) {
-      Reflect.deleteProperty(process.env, 'CLAUDE_BIN');
+      Reflect.deleteProperty(process.env, name);
     } else {
-      process.env.CLAUDE_BIN = saved;
+      process.env[name] = saved;
     }
   };
 }
+
+export const standInClaude = () => standIn('CLAUDE_BIN');
+
+export const standInAgy = () => standIn('AGY_BIN');

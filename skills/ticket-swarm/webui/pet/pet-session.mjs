@@ -24,6 +24,7 @@ import { petDrafts } from './pet-drafts.mjs';
 import { extraLabels, extraParts, handover, saveUploads, titleOf, userLine } from './pet-input.mjs';
 import {
   attachLabels,
+  checkAttach,
   draftNews,
   otherChats,
   passportLines,
@@ -33,6 +34,7 @@ import {
   readFiles,
   systemFor,
 } from './pet-prompt.mjs';
+import { PLAIN } from './pet-plain.mjs';
 import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
 import { answeredInput, checkAnswers, questionsOf } from './pet-questions.mjs';
 import { callOf } from './pet-steps.mjs';
@@ -74,7 +76,7 @@ export const wiringOf = (root) => ({
 });
 
 export function petArgs({ settings, session, allow = [], root = process.cwd(), wiring = wiringOf(root) }) {
-  const server = { command: process.execPath, args: wiring.args };
+  const server = wiring.args && { [SERVER]: { command: process.execPath, args: wiring.args } };
   return [
     '-p',
     ...(session ? ['--resume', session] : []),
@@ -93,8 +95,7 @@ export function petArgs({ settings, session, allow = [], root = process.cwd(), w
     ...(Number.isInteger(settings.window) ? ['--autocompact', String(settings.window)] : []),
     '--permission-prompt-tool',
     'stdio',
-    '--mcp-config',
-    JSON.stringify({ mcpServers: { [SERVER]: server } }),
+    ...(server ? ['--mcp-config', JSON.stringify({ mcpServers: server })] : []),
     '--settings',
     JSON.stringify(
       withGuards(root, {
@@ -105,8 +106,7 @@ export function petArgs({ settings, session, allow = [], root = process.cwd(), w
       }),
     ),
     ...wiring.dirs.flatMap((dir) => ['--add-dir', dir]),
-    '--append-system-prompt',
-    wiring.system(callOf),
+    ...(wiring.system ? ['--append-system-prompt', wiring.system(callOf)] : []),
   ];
 }
 
@@ -221,14 +221,23 @@ export function petSessions({
 
   const save = (t) => {
     mkdirSync(dir, { recursive: true });
-    const { id, title, settings, state, before, role, seen } = t;
+    const { id, title, settings, state, before, role, seen, plain } = t;
     writeFileSync(
       path.join(dir, `${id}.json`),
-      JSON.stringify({ id, title, settings, state, before, updated: now(), ...(role ? { role, seen } : {}) }),
+      JSON.stringify({
+        id,
+        title,
+        settings,
+        state,
+        before,
+        updated: now(),
+        ...(role ? { role, seen } : {}),
+        ...(plain ? { plain } : {}),
+      }),
     );
   };
 
-  function make(id, settings, title = '', role = null) {
+  function make(id, settings, title = '', { role = null, plain = false } = {}) {
     const t = {
       id,
       title,
@@ -236,6 +245,7 @@ export function petSessions({
       state: emptyThread(),
       before: '',
       role,
+      plain,
       seen: {},
       child: null,
       waiters: new Set(),
@@ -265,7 +275,7 @@ export function petSessions({
     } catch {
       return null;
     }
-    const t = make(id, saved.settings, saved.title, saved.role ?? null);
+    const t = make(id, saved.settings, saved.title, { role: saved.role ?? null, plain: saved.plain === true });
     t.seen = saved.seen ?? {};
     const meta = { ...emptyThread().meta, ...saved.state.meta, busy: false, outside: 0, draft: '', phase: null };
     meta.tool = null;
@@ -333,7 +343,7 @@ export function petSessions({
     }
     recordTurn(root, {
       provider: meta.provider,
-      ...(t.role ? { role: 'contract', key: t.role.plan } : { role: 'delamain', key: 'webui' }),
+      ...(t.role ? { role: 'contract', key: t.role.plan } : { role: t.plain ? 'chat' : 'delamain', key: 'webui' }),
       model: meta.model,
       effort: meta.effort,
       usd,
@@ -470,8 +480,11 @@ export function petSessions({
     },
   };
 
-  const wired = (t) =>
-    t.role
+  const wired = (t) => {
+    if (t.plain) {
+      return PLAIN;
+    }
+    return t.role
       ? {
           args: agents.serverOf(t.role),
           tools: contractCalls(t.role.lens),
@@ -480,6 +493,9 @@ export function petSessions({
           system: (call) => agents.systemOf(t.role, call),
         }
       : wiringOf(root);
+  };
+
+  const allowOf = (t) => (t.plain ? [] : (readBoardConfig(root)?.swarm?.allow ?? []));
 
   const TAKES = {
     [REPORT_TOOL]: (_t, input) => {
@@ -582,7 +598,7 @@ export function petSessions({
     const { session } = t.state.meta;
     t.size = sizeNow(t);
     const settings = { ...t.settings, window: t.size, ...(t.role ? { mode: 'default' } : {}) };
-    const argv = petArgs({ settings, session, allow: cfg?.swarm?.allow ?? [], root, wiring: wired(t) });
+    const argv = petArgs({ settings, session, allow: allowOf(t), root, wiring: wired(t) });
     const child = spawn(bin ?? findClaude(cfg), argv, pipes());
     return watch(t, child, (event) => onEvent(t, event), { resumed: Boolean(session) });
   }
@@ -593,7 +609,7 @@ export function petSessions({
     wired,
     dir,
     emit: onEvent,
-    allow: () => readBoardConfig(root)?.swarm?.allow ?? [],
+    allow: allowOf,
     launch: (t, argv, env, each) => {
       refuseAntigravity(root);
       return watch(t, spawn(agyBin ?? findAgy(readBoardConfig(root)), argv, pipes(env)), each);
@@ -628,7 +644,7 @@ export function petSessions({
 
   function viewChat(role) {
     const id = chatOf(role);
-    return load(id) ?? make(id, agents.settingsOf(role), agents.nameOf(role), role);
+    return load(id) ?? make(id, agents.settingsOf(role), agents.nameOf(role), { role });
   }
 
   function plannerSays(role, event, turn) {
@@ -660,7 +676,7 @@ export function petSessions({
   const deaf = onPlannerTurns(home, plannerSays);
 
   const othersOf = (t) =>
-    [...(t.role ? [] : threads.values())]
+    [...(t.role || t.plain ? [] : threads.values())]
       .filter((other) => other !== t && other.state.items.length > 0)
       .map((other) => ({
         title: other.title,
@@ -668,15 +684,18 @@ export function petSessions({
         said: other.state.items.findLast((item) => item.kind === 'say')?.text ?? '',
       }));
 
-  async function parts(t, { text, attach, uploads = [], pastes = [], mentions = [] }) {
+  async function parts(t, { text, attach: given, uploads = [], pastes = [], mentions = [] }) {
+    const attach = t.plain ? checkAttach(null) : given;
     const files = await readFiles(root, attach.files);
     const first = t.again === true || !t.state.items.some((item) => item.kind === 'you');
     const told = t.role ? agents.contextOf(t.role, first ? {} : t.seen) : null;
-    const pass = first ? await Promise.resolve(passport(root)).then(passportLines, () => []) : [];
+    const pass = first && !t.plain ? await Promise.resolve(passport(root)).then(passportLines, () => []) : [];
     return {
       files,
+      shown: attach,
       seen: told?.seen,
       args: {
+        plain: t.plain === true,
         text,
         attach,
         files,
@@ -716,9 +735,13 @@ export function petSessions({
   }
 
   async function send(input) {
-    const { id, text, attach, settings, skill = null, uploads = [], pastes = [], mentions = [] } = input;
+    const { id, text, settings, skill = null, uploads = [], pastes = [], mentions = [] } = input;
     const role = agents.roleOf(input.role);
-    const t = role ? viewChat(role) : id ? need(id) : make(randomUUID(), settings, titleOf(input));
+    const t = role
+      ? viewChat(role)
+      : id
+        ? need(id)
+        : make(randomUUID(), settings, titleOf(input), { plain: input.plain });
     const wanted = settingOf(skill, text, {
       settings: { ...t.settings, window: sizeNow(t) },
       provider: PROVIDERS[t.settings.provider],
@@ -734,9 +757,9 @@ export function petSessions({
     await pullFiles();
     keepDocs();
     const stored = await saveUploads(dir, t.id, uploads, now());
-    const { files, args, seen = {} } = await parts(t, { text, attach, uploads: stored, pastes, mentions });
+    const { files, args, shown, seen = {} } = await parts(t, { ...input, uploads: stored });
     const more = extraLabels({ thread: t.id, uploads: stored, pastes, mentions, skill });
-    apply(t, { type: 'pet/you', text, attach: attachLabels(attach, files, more), steer });
+    apply(t, { type: 'pet/you', text, attach: attachLabels(shown, files, more), steer });
     save(t);
     t.again = first && (t.stops ?? 0) !== stops;
     if ((t.stops ?? 0) !== stops) {
@@ -764,7 +787,7 @@ export function petSessions({
       ? viewChat(role)
       : input.id
         ? need(input.id)
-        : { settings: normalSettings(input.settings), state: emptyThread(), before: '' };
+        : { settings: normalSettings(input.settings), state: emptyThread(), before: '', plain: input.plain };
     const { args } = await parts(t, input);
     const sizes = petParts(args).map((part) => ({ label: part.label, own: part.own, chars: part.text.length }));
     const text = petMessage({ ...args, ...skillOf(t, input.skill) });
@@ -853,7 +876,7 @@ export function petSessions({
     if (from.state.meta.busy) {
       throw new PetError(409, 'Wait until the agent is done, or stop it, then change the provider.');
     }
-    const t = make(randomUUID(), settings, from.title);
+    const t = make(randomUUID(), settings, from.title, { plain: from.plain });
     const name = PROVIDERS[from.settings.provider].name;
     t.before = handover(from.state.items, name);
     apply(t, {
@@ -896,6 +919,7 @@ export function petSessions({
     const answerNow = () => ({
       id: t.id,
       title: t.title,
+      plain: t.plain,
       settings: { ...t.settings, window: sizeNow(t) },
       ...changedSince(t.state, from),
     });
@@ -922,12 +946,21 @@ export function petSessions({
       const { mtimeMs, size } = statSync(file);
       const stamp = `${mtimeMs}:${size}`;
       if (rows.get(name)?.stamp !== stamp) {
-        const { id, title, updated, settings, state, role = null } = JSON.parse(readFileSync(file, 'utf8'));
+        const {
+          id,
+          title,
+          updated,
+          settings,
+          state,
+          role = null,
+          plain = false,
+        } = JSON.parse(readFileSync(file, 'utf8'));
         const row = {
           id,
           title,
           updated,
           role,
+          plain,
           provider: settings?.provider ?? 'claude',
           model: settings?.model ?? null,
           failed: Boolean(state?.meta?.error),

@@ -10,6 +10,7 @@ import { readBoardConfig } from '../plan/webui-plan-turn.mjs';
 import { COMMANDS } from './pet-commands.mjs';
 import { inRoot, PetError } from './pet-prompt.mjs';
 import { sizeOfAll } from './chat-size.mjs';
+import { rulesOf } from './pet-plain.mjs';
 import { PROVIDERS } from './pet-providers.mjs';
 
 export const VIEW_MAX = 1024 * 1024;
@@ -102,7 +103,7 @@ export async function optionsOf({ root, home, known = [], finders = { claude: fi
     root,
     size: sizeOfAll(root),
     providers: Object.entries(PROVIDERS).map(([id, provider]) =>
-      Object.assign({ id }, provider, ready(finders[id], cfg)),
+      Object.assign({ id, rules: rulesOf(root, id) }, provider, ready(finders[id], cfg)),
     ),
     skills: await skillList({ root, home, known }),
   };
