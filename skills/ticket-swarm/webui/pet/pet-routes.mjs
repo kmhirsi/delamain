@@ -2,6 +2,7 @@ import { guard, ownHost, readBody, reply } from '../server/webui-http.mjs';
 import { BODY_MAX, checkMentions, checkPastes, checkSkill, checkUploads, previewUploads } from './pet-input.mjs';
 import { branchFileView } from './pet-branch-file.mjs';
 import { chatItem } from './pet-inbox.mjs';
+import { typedCommand } from './pet-commands.mjs';
 import { fileFinder, fileView, optionsOf, rawFile, uploadFile } from './pet-look.mjs';
 import { checkAttach, checkText, PetError } from './pet-prompt.mjs';
 import { PROVIDERS } from './pet-providers.mjs';
@@ -31,15 +32,15 @@ const listOf = (value) => (Array.isArray(value) ? value.filter((one) => typeof o
 const defined = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 
 function messageOf(root, body, uploads) {
-  const skill = checkSkill(body?.skill);
   const pastes = checkPastes(body?.pastes);
-  const said = checkText(body?.text);
+  const typed = checkText(body?.text);
+  const { skill, text: said } = typedCommand({ skill: checkSkill(body?.skill), text: typed ?? '' });
   if (!said && !skill && uploads.length === 0 && pastes.length === 0) {
     throw new PetError(400, 'Write a message first.');
   }
   return {
     id: body?.id || null,
-    text: said ?? '',
+    text: said,
     attach: checkAttach(body?.attach),
     settings: defined(settingsOf(body?.settings)),
     skill,

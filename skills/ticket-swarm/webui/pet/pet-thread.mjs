@@ -419,6 +419,13 @@ function onCompact(next, event) {
   return true;
 }
 
+function onReset(next) {
+  next.meta.context = { ...next.meta.context, used: 0 };
+  next.meta.cache = { ...next.meta.cache, at: null };
+  next.meta.todos = [];
+  push(next, { kind: 'note', tone: 'plain', text: 'The agent forgot what is above. It stays here for you to read.' });
+}
+
 const TASK_STATE = { completed: 'ok', failed: 'fail', killed: 'stopped', stopped: 'stopped' };
 const TASK_WORD = { ok: 'finished', fail: 'failed', stopped: 'was stopped' };
 
@@ -561,6 +568,9 @@ const OWN = {
       ...(event.steer ? { steer: true } : {}),
     });
   },
+  'pet/told': (next, event, { now }) => {
+    push(next, { kind: 'you', text: event.text, attach: event.attach, at: now });
+  },
   'pet/answered': (next, event) => {
     const ask = next.items.find((i) => i.kind === 'ask' && i.id === event.id);
     if (ask) {
@@ -676,6 +686,7 @@ function apply(next, event, ctx) {
     result: onResult,
     rate_limit_event: onLimits,
     control_request: onAsk,
+    conversation_reset: onReset,
   };
   if (!Object.hasOwn(handlers, type)) {
     return false;
