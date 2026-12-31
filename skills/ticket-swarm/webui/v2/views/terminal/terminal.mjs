@@ -219,6 +219,7 @@ export function terminalDock({ dock, say, draft, closed }) {
     front = mine.includes(front) ? front : (mine[0] ?? null);
     layOut();
     drawTabs();
+    tabs.querySelector('[data-on]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     markFront();
     for (const pane of mine) {
       pane.refit();
