@@ -392,7 +392,10 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       return { mockups };
     },
     '/plan/impact': async (body, given) => {
-      const impact = await impactTurn({ home, root, spawn, ...given }, { id: body.id, ask: body.ask });
+      const impact = await impactTurn(
+        { home, root, spawn, ...given },
+        { id: body.id, ask: body.ask, lens: body.lens ?? null },
+      );
       offerCascade(cascade, { id: body.id, from: 'lens', what: body.ask });
       return { impact };
     },

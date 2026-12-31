@@ -53,10 +53,10 @@ test('with nothing to change on screen the plan goes from the scope to the archi
   assert.deepEqual(lensesOf(now()), ['code']);
 });
 
-test('a plan that says nothing about the screen goes through UX, as before', () => {
+test('a plan that says nothing about the screen goes through the contract, as before', () => {
   const { home, now } = planned({ draft: { title: 'One store', body: 'Text', tickets: [] } });
   approveScope({ home, id: 's1' });
-  assert.equal(nowOf(now()), 'story');
+  assert.equal(nowOf(now()), 'ui');
   assert.equal(partOf(now()), 'design');
   assert.deepEqual(lensesOf(now()), ['story', 'code']);
 });
@@ -66,7 +66,7 @@ test('the owner overrules the planner both ways, and an approved scope stays app
   approveScope({ home, id: 's1' });
   sayShows({ home, id: 's1', shows: 'changes' });
   assert.equal(now().scopeState, 'approved');
-  assert.equal(nowOf(now()), 'story');
+  assert.equal(nowOf(now()), 'ui');
   assert.equal(turnAfter(now()), 'impact');
   write({
     impact: { ...cleanImpact({}), places: [{ id: 'home', change: 'modify', note: '', ok: true }], waits: ['code'] },

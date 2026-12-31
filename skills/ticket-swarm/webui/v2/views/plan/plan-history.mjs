@@ -2,7 +2,7 @@ import { h, rowOf } from '../../shell/dom.mjs';
 import { latestOf } from './plan-mockups.mjs';
 import { glyph, mark, partName, partsOf } from './plan-rail.mjs';
 import { seg } from './plan-stages.mjs';
-import { sayBlock, workingLine, youBubble } from '../../shell/talk.mjs';
+import { sayBlock, youBubble } from '../../shell/talk.mjs';
 import {
   answerWords,
   defaultShown,
@@ -144,8 +144,8 @@ function questionReceipt(q) {
 
 const yourQuestion = (text) => h('li', { class: 'pf-turn pf-yours', 'data-item': 'question' }, youBubble({ text }));
 
-export function questionTurns(session, { asked = null, n = 2 } = {}) {
-  const done = list(session.questions)
+export const questionTurns = (session, n = 2) =>
+  list(session.questions)
     .slice(-n)
     .flatMap((q) => [
       yourQuestion(q.question),
@@ -157,18 +157,6 @@ export function questionTurns(session, { asked = null, n = 2 } = {}) {
         questionReceipt(q),
       ),
     ]);
-  const now = asked
-    ? [
-        yourQuestion(asked.question),
-        h(
-          'li',
-          { class: 'pf-turn', 'data-item': 'answering', 'data-state': 'reading' },
-          workingLine(`Reading the history${asked.rev ? ` from r${asked.rev}` : ''}…`, session.model),
-        ),
-      ]
-    : [];
-  return [...done, ...now];
-}
 
 export function compareCards(session, cmp) {
   return partsOf(session).map((part) => {

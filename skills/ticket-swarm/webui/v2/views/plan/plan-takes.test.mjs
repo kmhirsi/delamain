@@ -62,8 +62,9 @@ const { approvedNow, defaultShown, hasTakes, nextLetters, screenWord, shippingOf
 const { compareOn, estimateOf, optionsPanel, takesStage, takesToDraw, trackMap } =
   await import('./plan-takes-view.mjs');
 const { uiFocus, uiHead, uiStage } = await import('./plan-ui.mjs');
-const { askScope, planDock } = await import('./plan-frame.mjs');
-const dockOf = (s, fx) => planDock(s, fx).el;
+const { h } = await import('../../shell/dom.mjs');
+const { agentFoot, askScope } = await import('./plan-frame.mjs');
+const dockOf = (s, fx) => h('div', {}, ...agentFoot(s, fx));
 const { subRows } = await import('./plan-rail.mjs');
 const { partHistory } = await import('./plan-history.mjs');
 

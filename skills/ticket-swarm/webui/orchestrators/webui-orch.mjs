@@ -32,6 +32,7 @@ import {
 } from './webui-orch-life.mjs';
 import { STOPPED_TOO, liftStopped, tellPauses } from './webui-orch-pause.mjs';
 import { OrchError, orchPrompt, processes, records } from './webui-procs.mjs';
+import { sizeOfAll } from '../pet/chat-size.mjs';
 import { setDefaultProvider } from './webui-orch-default.mjs';
 import { chatOf, sessionList, terminalOf } from '../model/webui-transcripts.mjs';
 
@@ -279,7 +280,7 @@ export function orchestrators({
     mkdirSync(dir, { recursive: true });
     writeFileSync(settings, JSON.stringify({ ...saved(), ...change }));
   };
-  const turnCfg = () => withMode(readCfg(), saved().permissionMode);
+  const turnCfg = () => withMode({ ...readCfg(), chatSize: sizeOfAll(root) }, saved().permissionMode);
   const argv = {
     live: (request) => liveArgv(request, turnCfg()),
     start: (parent, model, id, run, note) => orchArgv(parent, model, turnCfg(), id, run, note),

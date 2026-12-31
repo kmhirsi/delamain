@@ -9,6 +9,8 @@ import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { nameField } from './plan-name.mjs';
 import { SHOWS } from './plan-stations.mjs';
 import { recordQuietly } from '../../agent-streams/usage/ledger.mjs';
+import { sizeOfAll } from '../pet/chat-size.mjs';
+import { turnCost } from '../../agent-streams/usage/session-cost.mjs';
 
 export const PLAN_MODEL = 'tier3';
 export const TURN_MS = 30 * 60e3;
@@ -119,7 +121,7 @@ function decisionOf(raw, lookup, round) {
   };
 }
 
-function draftOf(raw) {
+export function draftOf(raw) {
   const list = Array.isArray(raw.tickets) ? raw.tickets : [];
   const tickets = list.map((t) => ({
     id: String(t?.id ?? ''),
@@ -277,6 +279,7 @@ export function planArgv(sessionId, cfg, opts) {
     sessionId,
     model: provider.mapModel(opts?.model ?? PLAN_MODEL, cfg),
     effort: opts?.effort ?? null,
+    window: opts?.window,
     cfg,
     root: opts?.root,
     server,
@@ -302,6 +305,23 @@ function planEnv() {
 
 export const plannedBy = ({ model, effort } = {}) => ({ model: model ?? PLAN_MODEL, effort: effort ?? null });
 
+function withOwnCost(root, provider, resumed, turn) {
+  const total = turn.result?.total_cost_usd;
+  if (!provider.capabilities?.runningCost || typeof total !== 'number') {
+    return turn;
+  }
+  const own = turnCost(root, { resumed, session: turn.sessionId, total });
+  return { ...turn, result: { ...turn.result, total_cost_usd: own } };
+}
+
+function eventOf(line) {
+  try {
+    return line.trim() ? JSON.parse(line) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function runTurn(
   {
     root,
@@ -315,6 +335,7 @@ export async function runTurn(
     signal,
     onRounds,
     onReads,
+    onEvent,
     role = 'planner',
   },
   sessionId,
@@ -328,7 +349,13 @@ export async function runTurn(
   } catch (error) {
     return { rounds: [], sessionId: null, result: { is_error: true, result: error.message } };
   }
-  const argv = planArgv(sessionId, resolvedCfg, { provider: provider.id, root, tool, ...planned });
+  const argv = planArgv(sessionId, resolvedCfg, {
+    provider: provider.id,
+    root,
+    tool,
+    ...planned,
+    window: sizeOfAll(root),
+  });
   const read = (text) =>
     provider.readPlanStream?.(text, {
       server: tool.server,
@@ -340,10 +367,15 @@ export async function runTurn(
   return new Promise((settle) => {
     let out = '';
     let recorded = false;
-    const resolve = (turn) => {
-      if (!recorded && out) {
-        recorded = true;
-        recordQuietly(root, { provider, cfg: resolvedCfg, out, role, key: 'webui', model: planned.model });
+    const resolve = (given) => {
+      if (recorded) {
+        return;
+      }
+      recorded = true;
+      const turn = withOwnCost(root, provider, sessionId, given);
+      if (out) {
+        const usd = turn.result?.total_cost_usd;
+        recordQuietly(root, { provider, cfg: resolvedCfg, out, usd, role, key: 'webui', model: planned.model });
       }
       settle(turn);
     };
@@ -383,9 +415,21 @@ export async function runTurn(
         onReads(reads);
       }
     };
+    let told = 0;
+    const tell = () => {
+      const upTo = out.lastIndexOf('\n') + 1;
+      const events = out.slice(told, upTo).split('\n').map(eventOf).filter(Boolean);
+      told = upTo;
+      for (const event of events) {
+        onEvent(event);
+      }
+    };
     child.stdout?.on?.('data', (chunk) => {
       const text = String(chunk);
       out += text;
+      if (onEvent && text.includes('\n')) {
+        tell();
+      }
       if (onReads && text.includes('\n')) {
         look();
       }
@@ -413,6 +457,8 @@ export async function runTurn(
     child.stdin?.end?.(provider.planInput?.(said) ?? said);
   });
 }
+
+export const STOPPED = 'You stopped the planner. What the plan had before is kept.';
 
 export class TurnError extends Error {
   constructor(status, message) {

@@ -1,5 +1,6 @@
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { renameRetry } from '../../runner/interface-files.mjs';
 
 const fileOf = (kind, key) => {
   const [root, mode] = key.split('\n');
@@ -24,7 +25,7 @@ export function keptDrafts(kind) {
       const file = fileOf(kind, key);
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(`${file}.tmp`, JSON.stringify(draft));
-      renameSync(`${file}.tmp`, file);
+      renameRetry(`${file}.tmp`, file);
     },
     delete: (key) => {
       held.delete(key);

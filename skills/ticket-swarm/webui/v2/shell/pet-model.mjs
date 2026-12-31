@@ -110,7 +110,7 @@ export function contextLine(meta) {
   return {
     share: part,
     text: `${pct(part)} context`,
-    title: `${tokens(used)} of ${tokens(window)} tokens of the chat are in use. The agent compacts it by itself near 95%.`,
+    title: `${tokens(used)} of ${tokens(window)} tokens of the chat are in use. The agent makes it shorter by itself when it is full.`,
   };
 }
 

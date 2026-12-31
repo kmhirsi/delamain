@@ -13,6 +13,7 @@ import {
   taskRows,
   tokensOf,
 } from './chat-model.mjs';
+import { saveSize, sizeName, sizesWith, sizeWords } from './chat-size.mjs';
 import { todoList } from './chat-steps.mjs';
 import { btn } from './code-block.mjs';
 import { h, icon, s } from './dom.mjs';
@@ -64,6 +65,8 @@ function keepChoice(view, choice) {
   }
   return true;
 }
+
+const everyWords = (size) => `Use ${sizeName(size)} for every chat`;
 
 export function ringEl(share) {
   const r = 6;
@@ -319,9 +322,14 @@ export function chatBox(host) {
             'span',
             { class: 'ck-att' },
             tile('spark', 'purple'),
-            h('span', { class: 'ck-att-text' }, h('strong', {}, `/${draft.skill}`), h('span', {}, 'skill')),
+            h(
+              'span',
+              { class: 'ck-att-text' },
+              h('strong', {}, `/${draft.skill}`),
+              h('span', {}, picked()?.from === 'built in' ? 'command' : 'skill'),
+            ),
             btn(
-              'Remove the skill',
+              'Remove it',
               icon('close'),
               () => {
                 draft.skill = null;
@@ -392,7 +400,7 @@ export function chatBox(host) {
 
   async function send() {
     const text = input.value.trim();
-    if (hasDraft() && host.sending()) {
+    if (hasDraft() && (host.sending() || host.queues?.())) {
       state.queued = true;
       draw();
       return;
@@ -561,6 +569,10 @@ export function chatBox(host) {
       input.focus();
     });
 
+  const commandRow = (command) => skillRow(command, 'grey', 'slash');
+
+  const picked = () => (host.options()?.skills ?? []).find(({ name }) => name === draft.skill);
+
   function slashPop() {
     const { provider } = look();
     const all = (host.options()?.skills ?? []).filter((skill) => !skill.only || skill.only === provider?.id);
@@ -568,8 +580,9 @@ export function chatBox(host) {
     const skills = found.filter((skill) => skill.from !== 'built in');
     const built = found.filter((skill) => skill.from === 'built in');
     return {
-      label: 'Skills',
+      label: 'Commands and skills',
       rows: [
+        ...(built.length > 0 ? [popTitle(h('span', {}, 'This chat')), ...built.map(commandRow), h('hr')] : []),
         popTitle(
           h('span', {}, 'Skills'),
           h('span', {}, `${skills.length} of ${all.filter((skill) => skill.from !== 'built in').length} in this repo`),
@@ -578,9 +591,6 @@ export function chatBox(host) {
         skills.length === 0
           ? popNote(all.length ? 'No skill has that name.' : 'Reading the skills of this repo')
           : null,
-        built.length ? h('hr') : null,
-        built.length ? popTitle(h('span', {}, 'Chat')) : null,
-        ...built.map((skill) => skillRow(skill, 'grey', 'fold')),
         keysFoot(),
       ],
     };
@@ -659,7 +669,7 @@ export function chatBox(host) {
         without.has('skills')
           ? null
           : optRow(
-              { lead: tile('slash', 'grey'), title: 'Use a skill', tail: h('kbd', {}, '/') },
+              { lead: tile('slash', 'grey'), title: 'Use a command or a skill', tail: h('kbd', {}, '/') },
               typedTool('slash', '/'),
             ),
         optRow({ lead: tile('at', 'grey'), title: 'Point at a file', tail: h('kbd', {}, '@') }, typedTool('at', '@')),
@@ -729,6 +739,29 @@ export function chatBox(host) {
     );
   }
 
+  async function sizeAll(window) {
+    const saved = await saveSize(window);
+    if (saved.error) {
+      fail(saved.error);
+    } else if (state.menu === 'set') {
+      drawPop();
+    }
+  }
+
+  function sizeRows(now) {
+    const all = host.options()?.size;
+    if (all === undefined) {
+      return [];
+    }
+    const own = now.window ?? all;
+    return [
+      popTitle(h('span', {}, 'Make it shorter at'), h('span', {}, 'tokens')),
+      segment('Make it shorter at', sizesWith(own), own, (window) => host.pick({ window })),
+      popNote(sizeWords(own, all)),
+      own === all ? null : btn(everyWords(own), everyWords(own), () => void sizeAll(own), { cls: 'ck-size-all' }),
+    ];
+  }
+
   function setPop() {
     const now = host.settings();
     const { provider } = look();
@@ -773,6 +806,7 @@ export function chatBox(host) {
                   popNote(provider.modes.find((mode) => mode.id === now.mode)?.hint ?? ''),
                 ]
               : []),
+            ...sizeRows(now),
             host.about ? popNote(host.about) : null,
             ...(without.has('usage')
               ? []
@@ -814,7 +848,11 @@ export function chatBox(host) {
           h('span', {}, `${kTokens(used)} of ${kTokens(window)} · ${pct(context.share)}`),
         ),
         h('div', { class: 'ck-usage' }, h('div', { class: 'ck-usage-bar' }, bar)),
-        popNote('The agent makes the chat shorter by itself near 95%.'),
+        popNote(
+          Number.isInteger(host.settings().window)
+            ? `The agent makes this chat shorter by itself at ${kTokens(host.settings().window)} tokens.`
+            : 'The agent makes the chat shorter by itself when your Claude settings say, or near 95%. Set a size in the settings of the chat.',
+        ),
         h('hr'),
         popTitle(h('span', {}, 'This chat'), h('span', {}, cost ? `${cost} at API prices` : 'nothing spent yet')),
         cache
@@ -1177,7 +1215,7 @@ export function chatBox(host) {
     const free = Boolean(mode?.free);
     const words = [provider?.name ?? 'Claude Code', name, effort && `effort ${effort}`, alone].filter(Boolean);
     setBtn.setAttribute('aria-label', `Settings of this chat: ${words.join(', ')}`);
-    setBtn.title = alone ? 'Model, effort and what it may do alone' : 'Model and effort';
+    setBtn.title = alone ? 'Model, effort, size and what it may do alone' : 'Model and effort';
     setBtn.replaceChildren(
       ...[
         h('span', { class: 'ck-pick-text', 'data-keep': '' }, name),
@@ -1217,10 +1255,10 @@ export function chatBox(host) {
     input.placeholder =
       host.words?.() ??
       (draft.skill
-        ? 'Say what the skill should look at'
+        ? (picked()?.hint ?? 'Say what the skill should look at')
         : busy
           ? 'Steer it, or wait'
-          : 'Ask, or type / for skills and @ for files');
+          : 'Ask, or type / for commands and skills, @ for files');
     attachTool.setAttribute('aria-expanded', String(state.menu === 'attach'));
   }
 

@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { askScope, blockCards, diffLines, partOf, planDock, planFrame } = await import('./plan-frame.mjs');
-const dockOf = (s, fx) => planDock(s, fx).el;
+const { askScope, blockCards, diffLines, partOf, planCards, planFrame } = await import('./plan-frame.mjs');
 const { gateOf, subRows } = await import('./plan-rail.mjs');
 const { interviewStage } = await import('./plan-stages.mjs');
 const { answerText } = await import('./plan-session.mjs');
@@ -138,7 +137,7 @@ test('gateOf: ready only once every lens is signed and no question is open', () 
 
 test('partOf: a station that is open, else the one the plan stands at; Build shows the tickets', () => {
   assert.equal(partOf(session(), 'spec'), 'spec');
-  assert.equal(partOf(session({ impact: null }), 'code'), 'story');
+  assert.equal(partOf(session({ impact: null, scopeState: 'open' }), 'code'), 'spec');
   assert.equal(partOf(session({ signoff: { story: true } }), null), 'code');
   const published = { parent: 9, complete: true, created: [] };
   assert.equal(partOf(session({ signoff: { story: true, code: true }, published }), null), 'tickets');
@@ -193,32 +192,6 @@ test('interviewStage: the scope takes one line for each answer, and an open ques
   assert.equal(all(lines[0])[1].attrs.get('title'), 'Where do the pins live? Click to change the answer.');
 });
 
-test('planDock: the Planner chat shows the last turns of the part over its box; Read the thread opens the History', () => {
-  const opened = [];
-  const s = session({
-    revisions: [
-      { n: 1, by: 'planner', what: 'Wrote the draft', costUsd: 0.4, parts: ['story'] },
-      { n: 2, by: 'planner', what: 'Estimated the impact', costUsd: 0.3, parts: ['code'] },
-    ],
-  });
-  const dock = dockOf(s, { part: 'code', historyOpen: () => opened.push('history') });
-  assert.equal(dock.tag, 'aside');
-  assert.equal(dock.attrs.get('aria-label'), 'Planner');
-  assert.equal(dock.attrs.get('data-part'), 'code');
-  assert.equal(dock.children[0].attrs.get('data-pet-slot'), '', 'the pet lands on the Planner head');
-  assert.match(dock.textContent, /Architecture with the planner · 1 turn · \$0\.30/);
-  const turns = dock.children.findIndex((el) => el.tag === 'ol');
-  const box = dock.children.findIndex((el) => el.attrs.has('data-seat'));
-  assert.ok(turns >= 0 && box > turns, 'the box sits under the last turns');
-  assert.match(dock.children[turns].textContent, /Estimated the impact/);
-  assert.doesNotMatch(dock.children[turns].textContent, /Wrote the draft/);
-  click(item(dock, 'read-thread'));
-  assert.deepEqual(opened, ['history']);
-  const quiet = dockOf(s, { part: 'interview' });
-  assert.equal(item(quiet, 'read-thread'), undefined);
-  assert.match(quiet.textContent, /That was the last question\. The scope is written from your 2 answers/);
-});
-
 test('answerText: the screens a question settles read as their titles; other answers as they are', () => {
   const screens = JSON.stringify([
     { id: 'home', title: 'Home shelf' },
@@ -250,7 +223,9 @@ test('planFrame: Questions shows the scope that grows, and one press on the card
   assert.match(station.textContent, /Questions1 open/);
   const sent = [];
   const ui = { state: { deck: freshDeck() }, send: (one) => sent.push(one), redraw() {} };
-  const { card } = planDock(s, { part: 'idea', ui });
+  const { asks, after } = planCards(s, { ui });
+  const [card] = after;
+  assert.equal(asks, '1 question for you');
   assert.match(card.textContent, /Q3Show the last run\?1RecommendedYesBut…/);
   click(all(card).find((el) => el.tag === 'button' && el.textContent.startsWith('Accept')));
   assert.deepEqual(sent, [{ last: 'Yes' }]);

@@ -98,6 +98,26 @@ async function open(t, hash, { theme = 'dark', self = true, files = {}, ready = 
   return { page, errors, root };
 }
 
+void test('a section found while the page still slides in is at its place once it has', OPTIONS, async (t) => {
+  const { page } = await open(t, '#ui/words');
+  await page.addStyleTag({
+    content:
+      'main.view-entering > * { animation-delay: 0s !important; animation-timing-function: step-end !important; }',
+  });
+  await page.locator('.ui-rail a[href="#ui/assets"]').click();
+  await page.waitForFunction(() => document.querySelector('#view .ui')?.dataset.section === 'assets');
+  await page.waitForFunction(() => !document.querySelector('.view-entering, .view-leaving'));
+  await page.waitForFunction(
+    () => {
+      const [view, section] = [document.querySelector('#view'), document.querySelector('#ui-assets')];
+      const from = view.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(section).scrollMarginTop);
+      return Math.abs(section.getBoundingClientRect().top - from) < 2;
+    },
+    null,
+    { timeout: 10_000 },
+  );
+});
+
 void test('the view has its eleven sections, each named in the rail, and every colour passes', OPTIONS, async (t) => {
   const { page, errors } = await open(t, '#ui');
   const ids = await page.locator('.ui-section').evaluateAll((all) => all.map((el) => el.id));

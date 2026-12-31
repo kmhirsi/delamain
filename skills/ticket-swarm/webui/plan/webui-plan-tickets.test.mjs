@@ -104,7 +104,7 @@ async function scoped(t, more = []) {
 const read = (root) => init + reads(path.join(root, 'src', 'a.mjs')) + fenced(CODE);
 const cutting = init + asks({ questions: [], draft: { title: 'Else', body: 'Else.', tickets: TICKETS } }) + ends();
 
-void test('the plan goes one step at a time: scope, UX, architecture, tickets', async (t) => {
+void test('the scope opens the contract, and the contract the tickets', async (t) => {
   const { ctx, home, id, said } = await scoped(t, [init + fenced(DESIGN), read, cutting]);
   const plan = () => loadSession({ home, id });
   assert.deepEqual([plan().draft.title, plan().draft.tickets.length, plan().state], ['Pin a ticket', 0, 'done']);
@@ -115,11 +115,11 @@ void test('the plan goes one step at a time: scope, UX, architecture, tickets', 
   await assert.rejects(ticketsTurn({ ...ctx, id }), /Approve the contract first/u);
 
   await impactTurn(ctx, { id });
-  assert.deepEqual([plan().impact.waits, plan().impact.files], [['code'], []], 'no file before UX is approved');
+  assert.deepEqual([plan().impact.waits, plan().impact.files], [['code'], []], 'no file in the turn of the screens');
   assert.match(said.at(-1), /THE SCOPE THE OWNER APPROVED:\n## Goal/u);
   assert.doesNotMatch(said.at(-1), /- files: \[/u);
   assert.throws(() => signOff({ home, id, lens: 'code' }), /not written yet/u);
-  await assert.rejects(impactTurn(ctx, { id }), /Approve UX first/u);
+  await assert.rejects(impactTurn(ctx, { id, lens: 'x' }), /Name a lens/u);
 
   signOff({ home, id, lens: 'story' });
   await impactTurn(ctx, { id });
@@ -151,6 +151,24 @@ void test('the plan goes one step at a time: scope, UX, architecture, tickets', 
   assert.match(said.at(-1), /TICKETS:[\s\S]*CONTRACT:[\s\S]*src\/pin\.mjs/u);
   assert.equal(publishable({ home, id }).draft.tickets.length, 1);
   await assert.rejects(ticketsTurn({ ...ctx, id }), /cut already/u);
+});
+
+void test('the architecture can come first, and each view is written without touching the other', async (t) => {
+  const { ctx, home, id, said } = await scoped(t, [read, init + fenced(DESIGN), init + fenced(DESIGN)]);
+  const plan = () => loadSession({ home, id });
+  approveScope({ home, id });
+  await impactTurn(ctx, { id, lens: 'code' });
+  assert.deepEqual(plan().impact.waits, ['story', 'ui']);
+  assert.equal(plan().impact.files.length, 2);
+  assert.doesNotMatch(said.at(-1), /THE UX AND UI/u);
+  signOff({ home, id, lens: 'code' });
+  await impactTurn(ctx, { id, lens: 'story' });
+  assert.equal(plan().impact.waits, undefined);
+  assert.equal(plan().impact.files.length, 2);
+  assert.equal(signedMap(plan()).code, true, 'the architecture keeps its approval');
+  await impactTurn(ctx, { id, lens: 'story', ask: 'Shorter' });
+  assert.equal(plan().impact.files.length, 2);
+  assert.equal(signedMap(plan()).code, true);
 });
 
 void test('a turn that cuts no ticket says so, and the scope stays', async (t) => {

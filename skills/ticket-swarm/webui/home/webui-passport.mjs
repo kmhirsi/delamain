@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { renameRetry } from '../../runner/interface-files.mjs';
 import { guard, reply } from '../server/webui-http.mjs';
 import { onTree } from '../server/webui-tree.mjs';
 import { supportOf } from '../../health/stacks.mjs';
@@ -369,7 +370,7 @@ export function writeCache(root, name, key, value) {
     const file = cacheFile(root, name);
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(`${file}.tmp`, `${JSON.stringify({ version: CACHE_VERSION, key, value })}\n`);
-    renameSync(`${file}.tmp`, file);
+    renameRetry(`${file}.tmp`, file);
   } catch {
     return false;
   }

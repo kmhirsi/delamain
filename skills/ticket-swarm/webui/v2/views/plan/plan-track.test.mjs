@@ -55,3 +55,10 @@ test('the line fills up to the current station, and runs while an agent works', 
   assert.equal(works.attrs.get('data-works'), 'true');
   assert.match(works.attrs.get('style'), new RegExp(`--fill:${2.5 / 7}`, 'u'));
 });
+
+const words = (session) => item(trackOf(session, {}, { shown: 'spec' }), 'tile:tickets').textContent;
+
+test('Tickets says that it waits for the contract, while the three views are open', () => {
+  assert.match(words({ ...scoped, scopeState: 'approved' }), /after the contract/u);
+  assert.doesNotMatch(words(scoped), /after the contract/u);
+});
