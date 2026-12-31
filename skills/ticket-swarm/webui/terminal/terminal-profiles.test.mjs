@@ -57,6 +57,7 @@ test('elsewhere: the shell of the owner first, each kind once', async () => {
     env: { SHELL: '/bin/zsh', PATH: '/usr/bin' },
     exists: (file) => files.has(file),
     read: () => '# shells\n/bin/sh\n/bin/bash\n/usr/bin/bash\n',
+    exec: async () => ({ stdout: 'GNU bash, version 5.2.21(1)-release\n' }),
   });
   assert.deepEqual(
     list.map(({ id, file }) => [id, file]),
@@ -74,7 +75,12 @@ const bashOf = (versions) =>
     env: { SHELL: '/bin/bash', PATH: '/opt/homebrew/bin' },
     exists: (file) => Object.hasOwn(versions, file),
     read: () => '',
-    exec: async (file) => ({ stdout: `GNU bash, version ${versions[file]}(1)-release\n` }),
+    exec: async (file) => {
+      if (versions[file] === null) {
+        throw new Error('It did not start.');
+      }
+      return { stdout: `GNU bash, version ${versions[file]}(1)-release\n` };
+    },
   });
 
 test('the Bash of macOS is too old for the marks, and opens as a basic shell', async () => {
@@ -86,6 +92,13 @@ test('the Bash of macOS is too old for the marks, and opens as a basic shell', a
 test('a newer Bash is used in place of one that is too old', async () => {
   const [bash] = await bashOf({ '/bin/bash': '3.2.57', '/opt/homebrew/bin/bash': '5.3.9' });
   assert.deepEqual([bash.file, bash.kind, bash.detail], ['/opt/homebrew/bin/bash', 'bash', '/opt/homebrew/bin/bash']);
+});
+
+test('a Bash that does not tell its version never takes the place of the first one', async () => {
+  const [old] = await bashOf({ '/bin/bash': '3.2.57', '/opt/homebrew/bin/bash': null });
+  assert.deepEqual([old.file, old.kind], ['/bin/bash', 'plain']);
+  const [silent] = await bashOf({ '/bin/bash': null });
+  assert.deepEqual([silent.file, silent.kind], ['/bin/bash', 'bash']);
 });
 
 test('a shell gets the environment of the owner without that of the program that started Delamain', () => {
