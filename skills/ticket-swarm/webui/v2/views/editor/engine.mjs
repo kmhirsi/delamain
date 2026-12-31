@@ -1,6 +1,6 @@
 import { h } from '../../shell/dom.mjs';
 
-const VENDOR = new URL('../../vendor/monaco/', import.meta.url);
+const VENDOR = new URL('../../../vendor/monaco/', import.meta.url);
 const WORKERS = { json: 'json', css: 'css', scss: 'css', less: 'css', html: 'html' };
 const TOKENS = [
   ['', 'text'],

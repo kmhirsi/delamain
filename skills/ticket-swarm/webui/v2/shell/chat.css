@@ -1760,7 +1760,7 @@ details[open] > summary > .ck-chev {
   margin-right: var(--space-half);
 }
 
-.ck-pop hr {
+:is(.ck-pop, .ed-menu) hr {
   width: 100%;
   margin: var(--space-1) 0;
   border: 0;
@@ -2394,7 +2394,7 @@ pre.ck-preview {
   }
 }
 
-.pet-panel > .side-grip {
+:is(.pet-panel, .ed-dock) > .side-grip {
   position: absolute;
   top: 0;
   bottom: 0;

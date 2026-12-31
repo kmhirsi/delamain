@@ -1,5 +1,6 @@
 import { wordsOf } from './api.mjs';
 import { isRemotePage } from '../../shell/device.mjs';
+import { banner } from '../../shell/banner.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { editorLink } from '../../shell/file-viewer.mjs';
 import { orb } from '../../shell/marks.mjs';
@@ -76,12 +77,10 @@ const orbsOf = (doc) =>
   );
 
 const note = (tone, title, text, ...buttons) =>
-  h(
-    'div',
-    { class: 'banner ed-note', 'data-tone': tone, role: tone === 'red' ? 'alert' : 'status' },
-    h('div', {}, h('b', {}, title), text ? h('p', {}, text) : null),
-    ...buttons,
-  );
+  banner(tone, title, text ?? [], h('span', { class: 'ed-note-acts' }, ...buttons), {
+    class: 'banner ed-note',
+    role: tone === 'red' ? 'alert' : 'status',
+  });
 
 export function makeGroup(id, host) {
   const tabs = h('div', { class: 'ed-tabs', role: 'tablist', 'aria-label': 'Open files' });
@@ -375,6 +374,7 @@ export function makeGroup(id, host) {
     const steps = at
       .split('/')
       .flatMap((step, i, all) => [i > 0 ? h('i', {}, '›') : null, h(i === all.length - 1 ? 'b' : 'span', {}, step)]);
+    const compare = state.mode === 'commit' ? 'Back to the file' : 'Compare with the last commit';
     path.replaceChildren(
       h('span', { class: 'ed-steps', title: at }, ...steps.filter(Boolean)),
       changed || state.mode === 'commit'
@@ -384,9 +384,13 @@ export function makeGroup(id, host) {
               h('span', { class: 'ck-add' }, `+${counts.added}`),
               h('span', { class: 'ck-del' }, `−${counts.removed}`),
             ],
-            state.mode === 'commit' ? 'Back to the file' : 'Compare with the last commit',
+            compare,
             () => void setMode('commit'),
-            { class: 'ghost toggle ed-mini', 'aria-pressed': String(state.mode === 'commit') },
+            {
+              class: 'ghost toggle ed-mini',
+              'aria-label': `+${counts.added} −${counts.removed}. ${compare}`,
+              'aria-pressed': String(state.mode === 'commit'),
+            },
           )
         : '',
       knownFile(at)

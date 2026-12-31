@@ -128,7 +128,7 @@ export function gutter(monaco, editor, { docNow, drawn }) {
       'div',
       { class: 'ed-hunk', role: 'group', 'aria-label': 'A change since the last commit' },
       h(
-        'div',
+        'header',
         { class: 'ed-hunk-head' },
         h('b', {}, WORDS[kindOfHunk(hunk)]),
         h('span', {}, `${spot + 1} of ${doc.hunks.length} since the last commit`),

@@ -6,11 +6,10 @@ import { APPROVAL, BASELINE, KEPT } from './ui-exceptions.mjs';
 import { COUNTS, countsOf, handWritten, rulesOf } from './ui-ratchet.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
-const ours = (name) => !name.replaceAll('\\', '/').startsWith('vendor/');
 
 function rules() {
   return readdirSync(ROOT, { recursive: true })
-    .filter((name) => name.endsWith('.css') && ours(name))
+    .filter((name) => name.endsWith('.css'))
     .flatMap((name) => rulesOf(readFileSync(join(ROOT, name), 'utf8'), name.replaceAll('\\', '/')));
 }
 
@@ -116,7 +115,7 @@ test('each approved exception is still a rule of its stylesheet, and says why', 
 
 test('no page shows a raw exception, a status code or an HTTP line: shell/failure.mjs says it in words', () => {
   const sources = readdirSync(ROOT, { recursive: true }).filter(
-    (file) => ours(file) && file.endsWith('.mjs') && !file.endsWith('.test.mjs') && !file.endsWith('failure.mjs'),
+    (file) => file.endsWith('.mjs') && !file.endsWith('.test.mjs') && !file.endsWith('failure.mjs'),
   );
   const raw = /\berror\.message\b|answered \$\{|`HTTP \$\{/u;
   const found = sources.filter((file) => raw.test(readFileSync(join(ROOT, file), 'utf8')));

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../skills/update-gh-board/path-only.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 
 const REPO = path.resolve(import.meta.dirname, '..');
 const RECIPE = path.join(import.meta.dirname, 'editor-build');
-export const OUT = path.join(REPO, 'skills', 'ticket-swarm', 'webui', 'v2', 'vendor', 'monaco');
+export const OUT = path.join(REPO, 'docs', 'vendor', 'monaco');
 export const MANIFEST = 'manifest.json';
 
 const WORKERS = {

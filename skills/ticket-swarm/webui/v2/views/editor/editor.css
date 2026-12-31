@@ -25,13 +25,6 @@
   width: 100%;
 }
 
-.ed-dock > .side-grip {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-}
-
 :root[data-files-full] .ed-dock > .side-grip {
   display: none;
 }
@@ -80,13 +73,6 @@ details.ed-menu > summary {
   padding: var(--space-2);
 }
 
-.ed-menu hr {
-  width: 100%;
-  margin: var(--space-1) 0;
-  border: 0;
-  border-top: 1px solid var(--line-soft);
-}
-
 .ed-menu .switch {
   padding: var(--space-1);
   white-space: nowrap;
@@ -113,7 +99,8 @@ details.ed-menu > summary {
   min-height: 0;
 }
 
-.ed-field {
+.ed-field,
+.ed-body {
   display: flex;
   flex: 1;
   min-width: 0;
@@ -335,17 +322,16 @@ details.ed-menu > summary {
   flex: 1 1 12rem;
 }
 
-.ed-body {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
+.ed-note-acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .ed-stage {
   position: relative;
   flex: 1;
-  min-width: 0;
+  width: 0;
 }
 
 .ed-code {
@@ -390,12 +376,6 @@ details.ed-menu > summary {
 
 .ed-gap {
   flex: 1;
-}
-
-.ed-count {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
 }
 
 .ed-count::before,
@@ -467,6 +447,8 @@ details.ed-menu > summary {
 }
 
 :is(.ed-around, .ed-find) > header {
+  gap: var(--space-2);
+  min-height: var(--space-8);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -542,6 +524,7 @@ details.ed-menu > summary {
 }
 
 .ed-around .ed-flags {
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -574,6 +557,7 @@ details.ed-menu > summary {
 }
 
 .ed-find-list {
+  overscroll-behavior: contain;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -654,7 +638,6 @@ details.ed-menu > summary {
   flex: 1;
   min-width: 0;
   border: 0;
-  outline: 0;
   background: none;
   color: inherit;
   font: var(--text-title) var(--ui);
@@ -732,7 +715,7 @@ details.ed-menu > summary {
 .ed-rows {
   font-variant-ligatures: none;
   overflow-x: auto;
-  font: var(--text-body) / 1.25rem var(--mono);
+  font: var(--text-body) / var(--space-5) var(--mono);
   white-space: pre;
 }
 
@@ -767,6 +750,7 @@ details.ed-menu > summary {
 
 .ed-hunk-head > span,
 .ed-proposal > span {
+  min-width: 0;
   flex: 1;
   overflow: hidden;
   color: var(--muted);
@@ -799,7 +783,6 @@ details.ed-menu > summary {
   max-height: 8rem;
   padding: var(--space-1);
   border: 0;
-  outline: 0;
   background: none;
   color: inherit;
   font: inherit;
@@ -888,5 +871,11 @@ details.ed-menu > summary {
   .ed-dock .monaco-editor * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+@media (hover: none) {
+  .ed-tab > .ed-shut {
+    opacity: 1;
   }
 }
