@@ -401,14 +401,13 @@
 }
 
 @media (width < 480px) {
-  .brand-name {
-    font-size: var(--text-label);
-    --track-wordmark: 0.1em;
+  .titlebar .brand-name {
+    display: none;
   }
 }
 
 @media (width < 380px) {
-  .titlebar .brand-name {
+  #refresh-time {
     display: none;
   }
 }
