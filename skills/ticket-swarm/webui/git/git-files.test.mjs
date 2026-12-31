@@ -159,6 +159,21 @@ test('a conflict is settled block by block, and a deleted side is a choice of th
   assert.equal(repo.git('rev-list', '--parents', '-n', '1', 'HEAD').split(' ').length, 3);
 });
 
+test('a whole side chosen over a conflict keeps what was typed in the file, and another conflict does not stop it', async (t) => {
+  const repo = gitRepo(t);
+  repo.git('checkout', '-q', '-b', 'side');
+  repo.commit('Theirs', { 'src/one.mjs': numbered(40, { 5: 'theirs' }), 'src/two.mjs': 'theirs\n' });
+  repo.git('checkout', '-q', 'main');
+  repo.commit('Mine', { 'src/one.mjs': numbered(40, { 5: 'mine' }), 'src/two.mjs': 'mine\n' });
+  good(await actOf(repo.where, { act: 'merge', from: { kind: 'head', name: 'side' } }));
+  repo.put('src/two.mjs', 'typed by hand\n');
+  good(await actOf(repo.where, { act: 'settle', path: 'src/two.mjs', whole: 'mine' }));
+  assert.equal(repo.text('src/two.mjs'), 'mine\n');
+  const [ref] = repo.git('for-each-ref', '--format=%(refname)', 'refs/delamain/kept/').split('\n');
+  assert.equal(repo.git('show', `${ref}:src/two.mjs`), 'typed by hand');
+  assert.equal(fileOf(await workOf(repo), 'src/one.mjs').s, 'C');
+});
+
 test('a stopped merge keeps the choices, and opens again with them', async (t) => {
   const repo = gitRepo(t);
   repo.git('checkout', '-q', '-b', 'side');

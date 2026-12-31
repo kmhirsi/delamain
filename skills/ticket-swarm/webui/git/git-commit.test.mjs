@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gitRepo } from '../../fixtures/git-repo.mjs';
 import { actOf, viewOf } from './git-engine.mjs';
-import { KEPT_DAYS, keep, keptOf, sweepKept } from './git-keep.mjs';
+import { keep, keptOf, sweepKept } from './git-keep.mjs';
 
 const good = (done) => {
   assert.equal(done.ok, true, done.error);
@@ -91,8 +91,8 @@ test('a copy stays 30 days and goes after that', async (t) => {
   const repo = gitRepo(t);
   const now = Date.now();
   const head = repo.git('rev-parse', 'HEAD');
-  await keep(repo.root, { type: 'commits', what: 'Old' }, { parents: [head], now: now - (KEPT_DAYS + 1) * DAY });
-  await keep(repo.root, { type: 'commits', what: 'Young' }, { parents: [head], now: now - (KEPT_DAYS - 1) * DAY });
+  await keep(repo.root, { type: 'commits', what: 'Old' }, { parents: [head], now: now - 31 * DAY });
+  await keep(repo.root, { type: 'commits', what: 'Young' }, { parents: [head], now: now - 29 * DAY });
   assert.equal(await sweepKept(repo.root, now), 1);
   assert.deepEqual(
     (await keptOf(repo.root, now)).map((one) => [one.what, one.days]),

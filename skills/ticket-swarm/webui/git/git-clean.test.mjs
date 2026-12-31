@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import path from 'node:path';
 import { gitIn, gitRepo, linkFolder, put } from '../../fixtures/git-repo.mjs';
@@ -11,6 +11,7 @@ const good = (done) => {
   assert.equal(done.ok, true, done.error);
   return done;
 };
+const slash = (file) => file.replaceAll('\\', '/');
 const itemFor = async (repo, name) => good(await treesView(repo.where)).list.find((one) => one.name === name);
 const landed = (repo, dir, name) => {
   put(dir, `${name}.txt`, `${name}\n`);
@@ -180,4 +181,35 @@ test('a note of a folder that is gone goes, and its branch with commits is kept'
   assert.doesNotMatch(repo.git('worktree', 'list'), /wt/u);
   const { fam } = good(await viewOf(repo.where));
   assert.equal(fam.heads['feat/a']?.tip ?? fam.kept[0]?.parents[0], tip);
+});
+
+test('a session that arrives while the copy is made stops the removal', async (t) => {
+  const repo = gitRepo(t);
+  const dir = repo.tree('wt', 'feat/a');
+  landed(repo, dir, 'one');
+  put(dir, 'new.txt', 'new\n');
+  const item = await itemFor(repo, 'wt');
+  assert.equal(item.sort, 'look', item.why);
+  const waiting = path.join(repo.base, 'session.json');
+  put(repo.base, 'session.json', JSON.stringify({ pid: process.pid, cwd: dir, name: 'Late' }));
+  mkdirSync(path.join(repo.home, '.claude', 'sessions'), { recursive: true });
+  const seat = path.join(repo.home, '.claude', 'sessions', `${process.pid}.json`);
+  put(repo.root, '.git/info/attributes', 'new.txt filter=arrive\n');
+  repo.git('config', 'filter.arrive.clean', `cp '${slash(waiting)}' '${slash(seat)}' && cat`);
+  const done = await actOf(repo.where, { act: 'clean', id: item.id, looked: true });
+  assert.equal(existsSync(seat), true, 'the session arrived');
+  assert.match(done.error, /came into use in between/u);
+  assert.equal(readFileSync(path.join(dir, 'new.txt'), 'utf8'), 'new\n');
+  assert.notEqual(repo.git('branch', '--list', 'feat/a'), '');
+});
+
+test('no code of the Git view asks git to force, but for a push that names the commit it replaces', () => {
+  const forced = readdirSync(import.meta.dirname)
+    .filter((name) => name.endsWith('.mjs') && !name.includes('.test.'))
+    .flatMap((name) =>
+      [...readFileSync(path.join(import.meta.dirname, name), 'utf8').matchAll(/--force[\w-]*=?/gu)].map(
+        ([word]) => `${name} ${word}`,
+      ),
+    );
+  assert.deepEqual(new Set(forced), new Set(['git-remote.mjs --force-with-lease=']));
 });
