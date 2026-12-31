@@ -168,11 +168,15 @@ export function theme(canvas) {
 
 function ink({ ctx, colour, scale }, style) {
   if (style.fill) {
-    const held = ctx.globalAlpha;
     ctx.fillStyle = colour(style.fill);
-    ctx.globalAlpha = held * (style.alpha ?? 1);
-    ctx.fill();
-    ctx.globalAlpha = held;
+    if (style.alpha) {
+      const held = ctx.globalAlpha;
+      ctx.globalAlpha = held * style.alpha;
+      ctx.fill();
+      ctx.globalAlpha = held;
+    } else {
+      ctx.fill();
+    }
   }
   if (style.stroke) {
     ctx.strokeStyle = colour(style.stroke);

@@ -20,6 +20,11 @@ test('no stylesheet writes an italic', () => {
   assert.deepEqual(italic.map(where), []);
 });
 
+test('no rule reads the style of an element inside :has, which slows every move on every page', () => {
+  const slow = rules().filter((rule) => /:has\([^{]*\[style/u.test(rule.selector));
+  assert.deepEqual(slow.map(where), []);
+});
+
 test('capitals are only the section label (11 px, 600, 0.06 em) and the wordmark', () => {
   const label = { 'font-size': 'var(--text-label)', 'font-weight': '600', 'letter-spacing': 'var(--track-label)' };
   const wrong = rules()

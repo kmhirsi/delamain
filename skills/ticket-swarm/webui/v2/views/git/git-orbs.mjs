@@ -5,6 +5,7 @@ import { agentAct } from '../../shell/orb-act.mjs';
 import { D, agentState, who } from './git-state.mjs';
 
 const FLOATS = 24;
+const SMALL = 20;
 const kept = new Map();
 const RESTING = { paused: 'paused', done: 'done', stopped: 'resting' };
 
@@ -28,7 +29,12 @@ export function orbOf(p, size, slot) {
   }
   return h(
     'span',
-    { class: 'g-orbit', 'data-tone': tone, title: `${who(p.agent)}, ${word}` },
+    {
+      class: 'g-orbit',
+      'data-tone': tone,
+      'data-small': size === SMALL ? '' : null,
+      title: `${who(p.agent)}, ${word}`,
+    },
     el,
     h('i', { class: `g-orb-st c-${tone}` }, icon(mark)),
   );
