@@ -302,8 +302,13 @@ test('a row of the list has the type that the server gives late', async () => {
   assert.equal(typeOf('charAt', { detail: '(method) charAt(pos: number): string' }), '(pos: number): string');
   assert.equal(typeOf('cents', { documentation: { value: '```python\ncents: int\n```' } }), 'int');
   assert.equal(typeOf('sale?', { detail: '(property) sale?: boolean' }), 'boolean');
+  assert.equal(typeOf('group', { documentation: { value: '```python\nundefined\n```' } }), '');
+  assert.equal(typeOf('x', { detail: '(property) x: undefined' }), 'undefined');
   const rows = await withTypes([{ label: 'a' }, { label: 'b' }], async (one) =>
     one.label === 'a' ? { detail: 'a: number' } : new Promise(() => {}),
   );
   assert.deepEqual(rows, [{ label: 'a', type: 'number' }, { label: 'b' }]);
+  const many = Array.from({ length: 300 }, (_, i) => ({ label: `n${i}`, sortText: String(999 - i) }));
+  const typed = await withTypes(many, async () => ({ detail: 'int' }));
+  assert.deepEqual([typed.filter((one) => one.type).length, typed[0].type, typed[299].type], [200, undefined, 'int']);
 });
