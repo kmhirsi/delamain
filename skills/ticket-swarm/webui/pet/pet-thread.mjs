@@ -60,6 +60,7 @@ export function emptyThread() {
       cache: { at: null, ttl: TTL_5M },
       cost: 0,
       costBase: 0,
+      costTotal: 0,
       limits: {},
       error: null,
     },
@@ -307,6 +308,10 @@ function onResult(next, event) {
   }
   const cost = Number(event.total_cost_usd);
   if (Number.isFinite(cost)) {
+    if (cost < (next.meta.costTotal ?? 0)) {
+      next.meta.costBase = next.meta.cost;
+    }
+    next.meta.costTotal = cost;
     next.meta.cost = next.meta.costBase + cost;
   }
   const usage = Object.values(event.modelUsage ?? {}).find((m) => m?.contextWindow > 0);
@@ -604,7 +609,10 @@ const OWN = {
     next.meta.context = { ...next.meta.context, window: event.window ?? next.meta.context.window };
   },
   'pet/start': (next, event) => {
-    next.meta.costBase = next.meta.cost;
+    if (!event.resumed) {
+      next.meta.costBase = next.meta.cost;
+      next.meta.costTotal = 0;
+    }
     next.meta.effort = event.effort ?? next.meta.effort;
   },
   'pet/patch': (next, event) => {

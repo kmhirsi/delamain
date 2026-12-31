@@ -26,9 +26,9 @@ const DRAFT = [init, asks({ questions: [], draft: draftOf([ticket('one'), ticket
 const ANSWER = [
   init,
   asks({ questions: [], draft: draftOf([ticket('other', { title: 'Not kept' })]) }),
-  result({ result: 'answer-marker: r1 had no draft yet; r2 added tickets one and two.', total_cost_usd: 0.03 }),
+  result({ result: 'answer-marker: r1 had no draft yet; r2 added tickets one and two.', total_cost_usd: 0.04 }),
 ].join('');
-const FAILED = [init, result({ is_error: true, result: 'boom-marker', total_cost_usd: 0.02 })].join('');
+const FAILED = [init, result({ is_error: true, result: 'boom-marker', total_cost_usd: 0.03 })].join('');
 
 async function withDraft(t, rest) {
   const got = await startedPlan(t, 'question', [FIRST, DRAFT, ...rest], DRAFT);
@@ -75,7 +75,7 @@ void test('POST /plan/question answers in the planner session and changes nothin
   assert.equal(entry.question, 'question-marker: what changed?');
   assert.match(entry.answer, /answer-marker/u);
   assert.equal(entry.rev, 1);
-  assert.equal(entry.costUsd, 0.03);
+  assert.ok(Math.abs(entry.costUsd - 0.03) < 1e-9);
   assert.ok(Math.abs(after.costUsd - (before.costUsd + 0.03)) < 1e-9, 'the cost of the session grows by the turn');
   assert.deepEqual(got.body.questions, after.questions, 'the reply is the session with the answer');
 });

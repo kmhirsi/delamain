@@ -53,7 +53,7 @@ const draftOf = (tickets) => ({ title: 'Layout', body: '## Storage rules\n\nSave
 const drafted = (tickets, extra = {}, cost = 0.01) =>
   [init, asks({ questions: [], draft: draftOf(tickets), ...extra }), result({ total_cost_usd: cost })].join('');
 
-const DRAFT = drafted([draftTicket('one'), draftTicket('two', { blockedBy: ['one'] })]);
+const DRAFT = drafted([draftTicket('one'), draftTicket('two', { blockedBy: ['one'] })], {}, 0.02);
 const REWRITE = drafted([
   draftTicket('one', { title: 'Session rewrite of one' }),
   draftTicket('two', { title: 'Session rewrite of two', blockedBy: ['one'] }),
@@ -265,7 +265,7 @@ void test('change() throws a PlanError for an unknown session', async (t) => {
 });
 
 void test('each turn and edit is a revision with its cost; restore and undo copy one forward with no turn', async (t) => {
-  const merged = drafted([draftTicket('both', { title: 'One and two merged' })], {}, 0.26);
+  const merged = drafted([draftTicket('both', { title: 'One and two merged' })], {}, 0.28);
   const { server, session } = await withDraft(t, [merged]);
   const { id } = session;
   const changed = await server.post('/plan/change', { id, comment: 'merge 1 and 2' });

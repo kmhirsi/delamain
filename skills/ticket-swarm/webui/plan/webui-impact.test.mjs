@@ -515,7 +515,7 @@ test('an impact turn with a failed item is told why and written again, then save
     '```json\n{"files":[{"path":"nope/x.mjs","change":"edit"},{"path":"a.mjs","change":"edit","read":true}]}\n```';
   const good = '```json\n{"story":{"text":"As an owner..."},"files":[{"path":"a.mjs","change":"edit"}]}\n```';
   const seen = [];
-  const spawn = fakeClaude([answer(bad, 0.1), answer(good, 0.2, [path.join(root, 'a.mjs')])], seen);
+  const spawn = fakeClaude([answer(bad, 0.1), answer(good, 0.3, [path.join(root, 'a.mjs')])], seen);
   const impact = await impactTurn({ home, root, spawn, cfg: {}, provider: 'claude' }, { id: 's1', ask: 'fewer files' });
   assert.equal(impact.story.text, 'As an owner...');
   assert.equal(impact.ask, 'fewer files');

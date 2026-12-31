@@ -397,11 +397,11 @@ export function petSessions({
     sheet: ({ id, file }) => drafts.sheet(id, file),
   };
 
-  function watch(t, child, each) {
+  function watch(t, child, each, { resumed = false } = {}) {
     let err = '';
     t.child = child;
     t.counted = null;
-    apply(t, { type: 'pet/start', effort: t.settings.effort });
+    apply(t, { type: 'pet/start', effort: t.settings.effort, resumed });
     onLines(child.stdout, each);
     child.stderr?.on?.('data', (chunk) => {
       err = `${err}${chunk}`.slice(-2000);
@@ -431,8 +431,10 @@ export function petSessions({
 
   function startClaude(t) {
     const cfg = readBoardConfig(root);
-    const argv = petArgs({ settings: t.settings, session: t.state.meta.session, allow: cfg?.swarm?.allow ?? [], root });
-    return watch(t, spawn(bin ?? findClaude(cfg), argv, pipes()), (event) => onEvent(t, event));
+    const { session } = t.state.meta;
+    const argv = petArgs({ settings: t.settings, session, allow: cfg?.swarm?.allow ?? [], root });
+    const child = spawn(bin ?? findClaude(cfg), argv, pipes());
+    return watch(t, child, (event) => onEvent(t, event), { resumed: Boolean(session) });
   }
 
   const agy = agyChats({

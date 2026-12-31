@@ -231,6 +231,7 @@ export const claudeProvider = {
     interactivePermissions: true,
     nativeJsonSchema: true,
     liveInput: true,
+    runningCost: true,
   },
   findBin: findClaude,
   env: {},
