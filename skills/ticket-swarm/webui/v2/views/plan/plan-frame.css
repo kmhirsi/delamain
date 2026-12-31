@@ -398,7 +398,8 @@
 .pf-ask-stage,
 .pc-body,
 .pf-seated,
-.pf-dock {
+.pf-dock,
+.pf-agent-log {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -2774,13 +2775,6 @@ button.pu-pick[aria-expanded='true'] {
 
 .pf-agent .pet-chat {
   min-width: 0;
-}
-
-.pf-agent-log {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
 }
 
 .pf-agent-log > .talk-log {

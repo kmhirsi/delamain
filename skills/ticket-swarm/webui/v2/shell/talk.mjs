@@ -8,7 +8,7 @@ import { renderMarkdown } from './markdown.mjs';
 import { orb } from './marks.mjs';
 import { viewName } from './pet-model.mjs';
 import { parseHash } from './router.mjs';
-import { changeCard, drawingCard } from './talk-change.mjs';
+import { cardHead, changeCard, drawingCard } from './talk-change.mjs';
 import { questionCard } from './talk-question.mjs';
 
 const ANSWERED = { yes: 'Allowed', always: 'Allowed for this chat', no: 'Refused', gone: 'Not answered' };
@@ -317,15 +317,7 @@ export function commitRow(item, onDraft, acting) {
 
 const LOOK_FIRST = '#codebase?lens=security';
 
-function draftHead(item, strong, tone = 'blue') {
-  return h(
-    'header',
-    {},
-    h('span', { class: 'ck-ico', 'data-tone': tone }, icon(DRAFT_ICONS[item.view] ?? 'pencil')),
-    h('strong', {}, strong),
-    h('span', {}, item.title),
-  );
-}
+const draftHead = (item, strong, tone) => cardHead(strong, item.title, { tone, mark: DRAFT_ICONS[item.view] });
 
 const namesOf = (item) => (item.files ?? []).map((file) => file.path).join(' and ');
 

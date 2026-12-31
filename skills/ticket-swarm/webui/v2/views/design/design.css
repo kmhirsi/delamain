@@ -1045,7 +1045,8 @@
   background: var(--raised);
 }
 
-.dz-run-frames img {
+.dz-run-frames img,
+.dz-drawn img {
   display: block;
   width: 100%;
   height: 100%;
@@ -1367,6 +1368,15 @@ ul.dz-draft-steps {
 }
 
 @container ux (max-width: 37.5rem) {
+  .design[data-seated]:has(> .dz-contract > .ct-box) > :is(.dz-empty, .dz-run, .dz-walk) {
+    max-width: none;
+  }
+
+  .design[data-seated] > .dz-empty {
+    flex: none;
+    padding: var(--space-4);
+  }
+
   .design > .dz-contract > .ct-box,
   .dz-side[hidden] ~ .dz-contract > .ct-box {
     top: auto;
@@ -1407,14 +1417,6 @@ ul.dz-draft-steps {
 .dz-drawn > button:focus-visible {
   outline: calc(var(--bar) * var(--dz-thin, 1)) solid var(--blue);
   outline-offset: calc(var(--bar) * var(--dz-thin, 1) * -1);
-}
-
-.dz-drawn img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
 }
 
 .dz-drawn > .chip {

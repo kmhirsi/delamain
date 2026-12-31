@@ -1157,32 +1157,32 @@ function drawnPicture({ src, title }) {
   return img;
 }
 
+function drawnButton(id, one, onDrawing) {
+  const stands = one.approved ? 'approved' : 'to approve';
+  const face = h(
+    'button',
+    { type: 'button', 'data-drawing': id, title: `${one.title}, ${stands}. Open the drawing.` },
+    drawnPicture(one),
+  );
+  face.addEventListener('click', (event) => {
+    event.stopPropagation();
+    onDrawing?.(id);
+  });
+  return face;
+}
+
 function drawnOn(card, at, { impact, drawings = {}, onDrawing } = {}) {
   card.querySelector('.dz-drawn')?.remove();
   const placed = (view.contract ? (impact?.screens ?? []) : []).filter((one) => one.place === at);
   const own = placed.map((one) => one.id).filter((id) => Object.hasOwn(drawings, id));
   card.toggleAttribute('data-drawn', own.length > 0);
-  if (own.length === 0) {
-    return;
+  if (own.length > 0) {
+    const more = own.length - DRAWN_MAX;
+    const faces = own.slice(0, DRAWN_MAX).map((id) => drawnButton(id, drawings[id], onDrawing));
+    card
+      .querySelector('.dz-screen')
+      .append(h('div', { class: 'dz-drawn' }, ...faces, more > 0 ? h('span', { class: 'chip' }, `+${more}`) : null));
   }
-  const open = own.slice(0, DRAWN_MAX).map((id) => {
-    const one = drawings[id];
-    const stands = one.approved ? 'approved' : 'to approve';
-    const face = h(
-      'button',
-      { type: 'button', 'data-drawing': id, title: `${one.title}, ${stands}. Open the drawing.` },
-      drawnPicture(one),
-    );
-    face.addEventListener('click', (event) => {
-      event.stopPropagation();
-      onDrawing?.(id);
-    });
-    return face;
-  });
-  const more = own.length - open.length;
-  card
-    .querySelector('.dz-screen')
-    .append(h('div', { class: 'dz-drawn' }, ...open, more > 0 ? h('span', { class: 'chip' }, `+${more}`) : null));
 }
 
 function markCards({ places, screens: drawn }) {
