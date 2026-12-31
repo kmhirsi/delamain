@@ -1,10 +1,10 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { processAlive } from '../../runner/files.mjs';
-import { listFiles, readJson, knownUnits } from '../../runner/interface-files.mjs';
+import { listFiles, readJson, knownUnits, renameRetry } from '../../runner/interface-files.mjs';
 import { warnings } from './webui-draft-hints.mjs';
 import { listLessons } from '../insights/webui-lessons.mjs';
 import { changeDraft, mergedDraft } from './webui-plan-edit.mjs';
@@ -19,12 +19,14 @@ import {
   plannedBy,
   readBoardConfig,
   runTurn,
+  STOPPED,
   TURN_MS,
   unitPrompt,
   withStatus,
 } from './webui-plan-turn.mjs';
 import { repoFlag, run, textRule } from '../../../update-gh-board/board.mjs';
 import { screensFor } from './webui-mockups.mjs';
+import { plannerTurn } from './webui-plan-live.mjs';
 import { plannerFields } from './webui-plan-planner.mjs';
 import { inLine } from './webui-plan-queue.mjs';
 import { targetsPrompt } from './webui-forms.mjs';
@@ -62,8 +64,8 @@ the section that its answer writes, word for word as in the outline. In your fir
 of the plan, 2 to 4 words, which the owner reads in the lists of the page.
 After the call, end your turn: the answers come in the next message.
 
-The plan goes through steps, in this order, and each one opens when the owner approves the one before it: the
-questions, the scope, UX, UI, the architecture, the tickets. You are in the questions. Ask about the scope: who the
+The plan goes through steps: the questions, the scope, the contract, the tickets. The contract has three views the
+owner works on in any order: UI, UX and the architecture. The tickets open when all three are approved. You are in the questions. Ask about the scope: who the
 feature is for, what it does, its limits, and what stays out. Do not ask which files change, how a screen looks or
 how the work is cut: those steps come later.
 When the feature changes what the app shows, settle the list of its screens as one question with the id "screens".
@@ -72,7 +74,7 @@ of the page, or ""), "width" (px), "theme" ("dark" or "light"), "fixture" (a fol
 "exists" (true when the app has the screen today) }. A screen at two widths is two screens. With no screen, do not ask it.
 When no question is left, call the tool once more with no question and with "draft": the title and the body of the
 parent issue, which is the scope the owner approves, and "shows". Give "shows" the value "same" when a person who uses
-the app sees no change at all (a refactor, a faster query, a tool of the repo): UX and UI are skipped then, and every
+the app sees no change at all (a refactor, a faster query, a tool of the repo): UI and UX are skipped then, and every
 screen must stay as it is. In doubt, or when one word on a screen changes, give "changes". Leave "tickets" out; then end
 your turn.
 A message headed TICKETS comes once the owner signed the contract: cut the tickets then (the "to-tickets" skill), each
@@ -136,7 +138,7 @@ function save(home, session) {
   const { turnPid = process.pid, ...rest } = session;
   const next = { ...rest, updatedAt: new Date().toISOString(), ...(rest.state === 'thinking' && { turnPid }) };
   writeFileSync(`${file}.tmp`, `${JSON.stringify(next, null, 2)}\n`);
-  renameSync(`${file}.tmp`, file);
+  renameRetry(`${file}.tmp`, file);
   return next;
 }
 
@@ -227,9 +229,10 @@ async function turnNow(
 ) {
   const pinned = session.provider ?? getProvider(readBoardConfig(session.root)).id;
   const { onReads, stop } = noteReads(session.root, session.id);
+  const live = plannerTurn({ home, id: session.id, what });
   try {
     const own = (rounds) => (cutting ? rounds.map((round) => ticketsOnly(session, round)) : rounds);
-    const live = (found) => {
+    const showRounds = (found) => {
       const base = keep ? session : { ...session, draft: null, edits: undefined };
       const edited = keep ? { edited: editedIds(session) } : undefined;
       save(home, withMeanwhile(home, merge({ ...base, provider: pinned }, own(found), edited)));
@@ -238,6 +241,7 @@ async function turnNow(
       rounds: said,
       sessionId,
       result,
+      stopped,
     } = await runTurn(
       {
         root: session.root,
@@ -246,7 +250,9 @@ async function turnNow(
         planned: plannedBy(session),
         extra,
         onReads,
-        ...(fixing ? {} : { onRounds: live }),
+        onEvent: live.onEvent,
+        signal: live.signal,
+        ...(fixing ? {} : { onRounds: showRounds }),
       },
       session.claudeSession,
       message,
@@ -261,7 +267,9 @@ async function turnNow(
       merged = merge({ ...session, provider: pinned, draft: null, edits: undefined }, rounds);
     }
     const failed =
-      !result || Boolean(result.is_error || result.status === 'error' || result.status === 'failed' || result.error);
+      Boolean(stopped) ||
+      !result ||
+      Boolean(result.is_error || result.status === 'error' || result.status === 'failed' || result.error);
     const open = merged.decisions.some((d) => d.status !== 'settled');
     const detail =
       (typeof result?.result === 'string' && result.result) ||
@@ -269,7 +277,8 @@ async function turnNow(
       '';
     const provider = getProvider(readBoardConfig(session.root), pinned);
     const who = provider.id === 'claude' ? 'Claude' : provider.displayName;
-    const error = failed ? `${who} gave no result${detail ? `: ${String(detail).slice(0, 300)}` : ''}.` : null;
+    const why = `${who} gave no result${detail ? `: ${String(detail).slice(0, 300)}` : ''}.`;
+    const error = stopped ? STOPPED : failed ? why : null;
     const cost = Number(result?.total_cost_usd) || 0;
     const kept = withMeanwhile(home, merged);
     const next = {
@@ -296,6 +305,7 @@ async function turnNow(
     }
     return save(home, revised);
   } finally {
+    live.end();
     stop();
   }
 }
@@ -456,7 +466,7 @@ function moveSession(from, to, missing) {
     throw new PlanError(409, 'A session with this name is already there.');
   }
   mkdirSync(path.dirname(to), { recursive: true });
-  renameSync(from, to);
+  renameRetry(from, to);
 }
 
 export function setPlanner({ home = homedir(), id, model, effort }) {

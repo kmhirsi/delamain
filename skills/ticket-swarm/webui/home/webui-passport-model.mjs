@@ -1,5 +1,6 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { renameRetry } from '../../runner/interface-files.mjs';
 import { cheapRun } from '../../health/index.mjs';
 import { startRun } from '../codebase/webui-codebase-runs.mjs';
 
@@ -119,7 +120,7 @@ async function readOnce({ root, sha, run, record }) {
     const file = readingPath(root);
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(`${file}.tmp`, `${JSON.stringify(reading, null, 2)}\n`);
-    renameSync(`${file}.tmp`, file);
+    renameRetry(`${file}.tmp`, file);
     return reading;
   } catch (error) {
     const stop = record.signal.aborted;

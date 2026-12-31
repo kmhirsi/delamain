@@ -398,7 +398,8 @@
 .pf-ask-stage,
 .pc-body,
 .pf-seated,
-.pf-dock {
+.pf-dock,
+.pf-agent-log {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -2338,14 +2339,11 @@ button.pu-pick[aria-expanded='true'] {
   content: '';
 }
 
-.pf-dock > .pq-thread {
+.pf-cards > .pf-turns {
+  padding: 0;
   gap: var(--space-2);
   margin: 0;
   list-style: none;
-}
-
-.pq-thread > li:first-child {
-  margin-top: auto;
 }
 
 .pq-row {
@@ -2455,7 +2453,7 @@ button.pu-pick[aria-expanded='true'] {
   color: var(--amber);
 }
 
-.plan .pf-dock:has(> [data-planner]:focus-within) .pq-card {
+.plan .pf-dock:has([data-planner]:focus-within) .pq-card {
   border-color: var(--line);
 }
 
@@ -2475,7 +2473,7 @@ button.pu-pick[aria-expanded='true'] {
   cursor: text;
 }
 
-.pf-dock:has(> [data-planner]:focus-within) .choice[aria-selected='true'] {
+.pf-dock:has([data-planner]:focus-within) .choice[aria-selected='true'] {
   border-color: var(--line);
   background: var(--canvas);
 }
@@ -2563,8 +2561,8 @@ button.pu-pick[aria-expanded='true'] {
   font-size: var(--text-label);
 }
 
-.pf-dock:not(:has(> [data-planner]:focus-within)) .pq-keys > [data-when='box'],
-.pf-dock:has(> [data-planner]:focus-within) .pq-keys > [data-when='card'] {
+.pf-dock:not(:has([data-planner]:focus-within)) .pq-keys > [data-when='box'],
+.pf-dock:has([data-planner]:focus-within) .pq-keys > [data-when='card'] {
   display: none;
 }
 
@@ -2766,4 +2764,39 @@ button.pu-pick[aria-expanded='true'] {
     border-radius: 0;
     box-shadow: none;
   }
+}
+
+.pf-agent > .pet-chats {
+  flex-wrap: nowrap;
+}
+
+.pf-agent .pet-chat {
+  min-width: 0;
+}
+
+.pf-agent-log > .talk-log {
+  flex: 1;
+  min-height: 0;
+}
+
+.pf-agent-foot,
+.pf-agent-box {
+  flex: none;
+  min-width: 0;
+}
+
+.pf-agent-away {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.pf-agent-away[data-tone='amber'] {
+  color: var(--amber);
 }

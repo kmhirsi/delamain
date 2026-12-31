@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { offThread } from './off-thread.mjs';
+import { offThread, offThreadWithin } from './off-thread.mjs';
 
 const CALLS = pathToFileURL(path.join(import.meta.dirname, '../..', 'fixtures', 'off-thread', 'calls.mjs'));
 
@@ -36,4 +36,18 @@ test('a module that imports offThread runs in a worker', { timeout: 30_000 }, as
   const file = path.join(tempDir(t), 'nested.txt');
   await offThread(CALLS, 'writeNested', file, 'nested');
   assert.equal(readFileSync(file, 'utf8'), 'nested');
+});
+
+test('a call that never ends is stopped after its time', { timeout: 30_000 }, async () => {
+  await assert.rejects(offThreadWithin(500, CALLS, 'neverEnds'), /neverEnds did not end within 0\.5 s/u);
+});
+
+test('a call that is done ends although it left something open', { timeout: 30_000 }, async (t) => {
+  const file = path.join(tempDir(t), 'out.txt');
+  await offThreadWithin(20_000, CALLS, 'leavesOpen', file, 'written');
+  assert.equal(readFileSync(file, 'utf8'), 'written');
+});
+
+test('a call with a time that fails says why', { timeout: 30_000 }, async () => {
+  await assert.rejects(offThreadWithin(20_000, CALLS, 'fail', 'no chrome'), /no chrome/u);
 });

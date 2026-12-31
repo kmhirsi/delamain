@@ -43,6 +43,7 @@ const filesIn = (dir) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((e) => !e.isDirectory())
     .map((e) => path.join(e.parentPath, e.name))
+    .filter((file) => !file.endsWith('session-cost.json'))
     .toSorted();
 
 function stream(inputs, { reply = 'Done.', cost = 0.12, session = SESSION, error = false } = {}) {

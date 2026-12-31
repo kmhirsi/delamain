@@ -8,9 +8,9 @@ import { approvedNow, shippingOf, vLabel } from './plan-takes.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
 export const LENSES = [
+  ['ui', VIEW_NAMES.ui],
   ['story', VIEW_NAMES.story],
   ['code', VIEW_NAMES.code],
-  ['ui', VIEW_NAMES.ui],
 ];
 
 const list = (value) => (Array.isArray(value) ? value : []);

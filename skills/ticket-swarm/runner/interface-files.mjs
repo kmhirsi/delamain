@@ -1,5 +1,6 @@
 export {
   readJson,
+  renameRetry,
   writeAtomic,
   readLines,
   processAlive,

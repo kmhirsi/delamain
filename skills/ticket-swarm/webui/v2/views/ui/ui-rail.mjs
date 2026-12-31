@@ -91,12 +91,20 @@ function followNow() {
   }
 }
 
-function onResize([{ target }]) {
-  const pin = held.get(target)?.pin;
+function settle(root) {
+  const pin = held.get(root)?.pin;
   if (settling(pin, byHand)) {
-    toPart(target, pin.part, pin.since);
+    toPart(root, pin.part, pin.since);
   }
   followSoon();
+}
+
+const onResize = ([{ target }]) => settle(target);
+
+function onEntered({ target }) {
+  if (held.has(target)) {
+    settle(target);
+  }
 }
 
 function followSoon({ target } = {}) {
@@ -122,6 +130,8 @@ function wire() {
   document.addEventListener('scroll', followSoon, { capture: true, passive: true });
   document.addEventListener('load', followSoon, true);
   document.addEventListener('click', onClick);
+  document.addEventListener('animationend', onEntered);
+  document.addEventListener('animationcancel', onEntered);
 }
 
 function toPart(root, part, since = performance.now()) {

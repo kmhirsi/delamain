@@ -1,4 +1,5 @@
 import { h } from '../../shell/dom.mjs';
+import { AGENTS } from './plan-agents.mjs';
 import { stationsOf } from '../../../plan/plan-stations.mjs';
 import { costOf, partName } from './plan-rail.mjs';
 import { planHead } from '../../shell/plan-orbs.mjs';
@@ -60,7 +61,12 @@ export function frameHead(session, fx, part) {
         { class: 'ghost', 'aria-pressed': String(Boolean(fx.history)) },
         'History',
       ),
-      button('ask-open', () => fx.ui?.other?.(), { class: 'ghost' }, `Ask the ${designer ? 'designer' : 'planner'}`),
+      button(
+        'ask-open',
+        () => fx.ui?.other?.(),
+        { class: 'ghost' },
+        `Ask the ${AGENTS[part]?.asked ?? (designer ? 'designer' : 'planner')}`,
+      ),
     ),
   );
 }

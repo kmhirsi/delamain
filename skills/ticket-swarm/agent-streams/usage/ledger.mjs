@@ -18,9 +18,10 @@ export function runRecord({ provider, cfg, stream, role, key = role, ticket = nu
   };
 }
 
-export function recordRun(root, { out, stream, dir = swarmDirOf(root), ...run }) {
+export function recordRun(root, { out, stream, usd, dir = swarmDirOf(root), ...run }) {
   const read = stream ?? run.provider.readStream(out ?? '');
-  return appendUsage(dir, runRecord({ ...run, stream: read }));
+  const record = runRecord({ ...run, stream: read });
+  return appendUsage(dir, typeof usd === 'number' ? { ...record, costUsd: usd } : record);
 }
 
 export function recordQuietly(root, run) {
