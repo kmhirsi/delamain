@@ -616,11 +616,11 @@ export async function startServer({ root, port, remote, remoteTrust = () => null
     clearInterval(follow);
     clearInterval(pulse);
     hub.close();
-    terminal.close();
+    const ended = terminal.close();
     stopWatch();
     server.close();
     server.closeAllConnections();
-    await Promise.all([cache.close(), chat.close(), swept, remote?.close()]);
+    await Promise.all([cache.close(), chat.close(), swept, remote?.close(), ended]);
     await dropTrees(root);
   };
   void loaded.then(() => setImmediate(hub.warm));
