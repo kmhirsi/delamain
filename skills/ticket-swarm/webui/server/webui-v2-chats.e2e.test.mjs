@@ -134,6 +134,10 @@ void test('chats run side by side: each is a bubble by the orb and a tab in the 
   const box = page.locator('.pet-panel textarea');
   await box.fill('half a thought');
   await page.locator('.pet-head').getByRole('button', { name: 'New chat' }).click();
+  await page
+    .locator('#chat-menu')
+    .getByRole('option', { name: /^Delamain/u })
+    .click();
   assert.equal(await box.inputValue(), '', 'a new chat starts empty');
   assert.deepEqual(posts, [], 'a new chat stops no other');
 
