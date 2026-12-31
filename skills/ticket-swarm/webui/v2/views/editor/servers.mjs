@@ -117,7 +117,30 @@ function progressOf({ phase, done, total }) {
   return h('div', { class: 'ed-going' }, h('span', {}, `${PHASES[phase]} ${words}`), bar);
 }
 
+const goingOf = (id, job) => [progressOf(job), button('Cancel', 'Stop. Nothing stays behind', act('cancel', id))];
+
 const needsFirst = ({ needs }) => (needs && !needs.met ? needs : null);
+
+function offerActs({ id, name, offer, wrong, need }) {
+  const later = button(
+    'Not now',
+    'You find it later in the settings of the editor',
+    act('answer', id, { answer: 'later' }),
+  );
+  const never = button(
+    `Never for ${name}`,
+    `Do not offer help for ${name} again`,
+    act('answer', id, { answer: 'never' }),
+  );
+  const acts = h('span', { class: 'ed-note-acts' });
+  if (!need) {
+    acts.append(
+      button(wrong ? 'Try again' : 'Install', `Install ${offer.server}`, act('install', id), { class: 'primary' }),
+    );
+  }
+  acts.append(later, never);
+  return acts;
+}
 
 export function serverNote(doc) {
   const { language, offer: first } = doc;
@@ -130,12 +153,11 @@ export function serverNote(doc) {
   const job = jobOf(id, offer);
   const props = { class: 'banner ed-note', role: 'status' };
   if (job && !job.error) {
-    const stop = button('Cancel', 'Stop. Nothing stays behind', act('cancel', id));
     return banner(
       'blue',
       `Installing ${offer.server}`,
       [],
-      h('span', { class: 'ed-note-acts' }, progressOf(job), stop),
+      h('span', { class: 'ed-note-acts' }, ...goingOf(id, job)),
       props,
     );
   }
@@ -151,21 +173,7 @@ export function serverNote(doc) {
       : `${offer.server} ${factsOf(offer)}. It goes into ${offer.into}, not into this repo.`,
   ];
   const title = wrong ? `${offer.server} was not installed` : `Install help for ${name}?`;
-  return banner(
-    wrong ? 'red' : 'blue',
-    title,
-    lines,
-    h(
-      'span',
-      { class: 'ed-note-acts' },
-      need
-        ? null
-        : button(wrong ? 'Try again' : 'Install', `Install ${offer.server}`, act('install', id), { class: 'primary' }),
-      button('Not now', 'You find it later in the settings of the editor', act('answer', id, { answer: 'later' })),
-      button(`Never for ${name}`, `Do not offer help for ${name} again`, act('answer', id, { answer: 'never' })),
-    ),
-    props,
-  );
+  return banner(wrong ? 'red' : 'blue', title, lines, offerActs({ id, name, offer, wrong, need }), props);
 }
 
 function actsOf(row) {
@@ -175,7 +183,7 @@ function actsOf(row) {
   }
   const job = jobOf(id, offer);
   if (job && !job.error) {
-    return [progressOf(job), button('Cancel', 'Stop. Nothing stays behind', act('cancel', id))];
+    return goingOf(id, job);
   }
   const install = (words) =>
     needsFirst(offer) || !offer.fits
@@ -251,12 +259,16 @@ export async function openServers(focus = null) {
     h(
       'header',
       { class: 'fv-head' },
-      icon('plug'),
+      h('span', { class: 'ed-server-mark' }, icon('plug')),
       h(
         'div',
         { class: 'fv-name' },
         h('strong', {}, 'Help for languages'),
-        h('span', {}, 'A server on your PATH is used first. Nothing downloads before you press Install.'),
+        h(
+          'p',
+          { class: 'talk-note' },
+          'A server on your PATH is used first. Nothing downloads before you press Install.',
+        ),
       ),
       button('Look again', 'Look for servers on this computer again', () => void read(true)),
       button(icon('close'), 'Close (Esc)', () => dialog.close(), { class: 'ghost', 'aria-label': 'Close' }),

@@ -834,16 +834,12 @@ details.ed-menu > summary {
   font-size: var(--text-small);
 }
 
-.ed-server-box > .fv-head svg {
+.ed-server-mark svg {
   flex: none;
   width: 1rem;
   height: 1rem;
   fill: none;
   stroke: currentcolor;
-}
-
-.ed-server-box .fv-name span {
-  white-space: normal;
 }
 
 .ed-servers {
