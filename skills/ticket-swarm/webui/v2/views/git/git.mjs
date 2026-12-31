@@ -1,7 +1,7 @@
 import { h, icon } from '../../shell/dom.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { branchActs } from './git-acts-branches.mjs';
-import { commitBox, fileGroups } from './git-files.mjs';
+import { commitBox, commitState, fileGroups } from './git-files.mjs';
 import { fileActs } from './git-acts-files.mjs';
 import { moreActs } from './git-acts-more.mjs';
 import { boardClick, boardDown, boardMove, boardUp, boardWheel, panBoard, seatBoard } from './git-board.mjs';
@@ -12,7 +12,7 @@ import { menuActs } from './git-menus.mjs';
 import { dialogBox, menuBox, openMenu } from './git-overlay.mjs';
 import { btn, many, small } from './git-parts.mjs';
 import { branchWords, reposWires } from './git-repos.mjs';
-import { onSend } from './git-send.mjs';
+import { onSend, whenFree } from './git-send.mjs';
 import { agentWalk, mapDown, mapMove, mapUp, mapWheel, panMap, seatMap, worldFor } from './git-stage.mjs';
 import { D, S, fam, files, locked, place, work } from './git-state.mjs';
 
@@ -374,6 +374,13 @@ function viewKey(event) {
   }
 }
 
+async function commitByKey() {
+  await whenFree();
+  if (!commitState().off) {
+    await press('commit', '');
+  }
+}
+
 function onKey(event) {
   if (!shown()) {
     return;
@@ -385,7 +392,7 @@ function onKey(event) {
     return;
   }
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && event.target.id === 'git-message') {
-    page.root.querySelector('.g-commit [data-act="commit"]')?.click();
+    void commitByKey();
     return;
   }
   const typing = event.target.matches?.('input, textarea, select, [contenteditable]');
