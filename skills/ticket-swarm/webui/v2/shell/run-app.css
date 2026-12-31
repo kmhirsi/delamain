@@ -23,13 +23,6 @@
   border-left: 1px solid var(--line);
 }
 
-.run-name {
-  overflow: hidden;
-  max-width: 11rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .run-mark {
   display: inline-flex;
   color: var(--tone);
@@ -58,6 +51,12 @@
 
 .run-dot[data-beats] {
   animation: run-beat 1s infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-dot[data-beats] {
+    animation: none;
+  }
 }
 
 @keyframes run-beat {
@@ -108,13 +107,6 @@
   background: color-mix(in srgb, var(--blue) 15%, transparent);
 }
 
-.run-branch {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-}
-
 .run-branches {
   min-width: 0;
   max-width: 100%;
@@ -156,22 +148,8 @@
   min-width: 0;
 }
 
-.run-words > b {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-}
-
 .run-pick[aria-current] b {
   color: var(--blue);
-}
-
-.run-words > small {
-  overflow: hidden;
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .run-row > .run-act {
@@ -214,12 +192,6 @@
   background: var(--canvas);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.run-foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
 }
 
 .run-remove {

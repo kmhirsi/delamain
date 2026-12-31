@@ -1232,7 +1232,7 @@ async function settleOffer(choice, offer) {
     }
     told(await petPost('/pet/offer', { id, item: offer.id, state: choice }));
   } catch (error) {
-    told({ error: error.message });
+    told({ error: failureOf(error) });
   } finally {
     offering.delete(offer.id);
   }

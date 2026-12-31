@@ -1,5 +1,6 @@
 import { h, icon, labelled } from './dom.mjs';
 import { place } from './drag.mjs';
+import { failureOf } from './failure.mjs';
 import { SETUP_PROMPT, faceOf, fromWords, isLive, keyOf, runWords, toneOf } from './run-app-model.mjs';
 import { onOffer } from './run-app-offer.mjs';
 
@@ -53,7 +54,7 @@ export function runApp({ host, menu, wire, dock, draft, say, away }) {
       }
     });
   };
-  const tell = (message) => void send(message).catch((error) => say(error.message, 'red'));
+  const tell = (message) => void send(message).catch((error) => say(failureOf(error), 'red'));
   const allowed = (act) => {
     if (open()) {
       act();
@@ -318,7 +319,7 @@ export function runApp({ host, menu, wire, dock, draft, say, away }) {
             { class: 'ghost run-remove' },
             () => {
               showMenu('list');
-              send({ t: 'run-remove', id: old.id }).then(askApps, (error) => say(error.message, 'red'));
+              send({ t: 'run-remove', id: old.id }).then(askApps, (error) => say(failureOf(error), 'red'));
             },
             'Remove',
           ),
@@ -344,7 +345,7 @@ export function runApp({ host, menu, wire, dock, draft, say, away }) {
           askApps();
         },
         (error) => {
-          wrong.textContent = error.message;
+          wrong.textContent = failureOf(error);
         },
       );
     });
