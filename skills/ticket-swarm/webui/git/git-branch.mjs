@@ -4,7 +4,7 @@ import { branchOf, headOf, mainOf, nameOf, remoteOf, shaOf, targetOf, tipOf } fr
 import { clashesOf, orphansOf, refExists } from './git-read.mjs';
 import { isBusy } from './git-live.mjs';
 import { statusOf } from './git-status.mjs';
-import { leaveHere, mustBeAt, notMerging, saveWork, stashPop } from './git-commit.mjs';
+import { broughtBack, leaveHere, mustBeAt, notMerging, saveWork, stashPop } from './git-commit.mjs';
 
 const HOOK_MS = 30 * 60e3;
 const many = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -96,10 +96,7 @@ export async function checkout({ cwd, place, all, body }) {
       : null;
   const done = await run(cwd, args, { timeoutMs: HOOK_MS });
   if (done.code !== 0) {
-    if (left) {
-      await run(cwd, ['stash', 'pop', '--index']);
-    }
-    refuse(`git did not check it out, and your files are as they were:\n${saidOf(done)}`);
+    refuse(`git did not check it out, and ${await broughtBack(cwd, left)}:\n${saidOf(done)}`);
   }
   const branch = await branchOf(cwd);
   const files = left
@@ -268,10 +265,11 @@ export async function merge(context) {
   const clash = now.files.filter((one) => one.s === 'C').length;
   if (done.code !== 0 && clash === 0) {
     await run(cwd, ['merge', '--abort']);
-    refuse(`git did not merge:\n${saidOf(done)}`);
+    refuse(`git did not merge, and ${await broughtBack(cwd, left)}:\n${saidOf(done)}`);
   }
   if (clash > 0) {
-    return { say: `Both branches changed the same lines in ${many(clash, 'file')}.`, tone: 'red', clash };
+    const stashed = left ? ' Your own files are in a stash.' : '';
+    return { say: `Both branches changed the same lines in ${many(clash, 'file')}.${stashed}`, tone: 'red', clash };
   }
   return {
     say: `Merged ${from.name} into ${into}.${left ? ' Your files are in a stash.' : ''}`,
