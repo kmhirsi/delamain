@@ -31,6 +31,9 @@ function settingsOf(body) {
 const listOf = (value) => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : []);
 const defined = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 
+const roleIn = (role) =>
+  role && typeof role === 'object' ? { plan: String(role.plan ?? ''), lens: String(role.lens ?? '') } : null;
+
 function messageOf(root, body, uploads) {
   const pastes = checkPastes(body?.pastes);
   const typed = checkText(body?.text);
@@ -40,6 +43,7 @@ function messageOf(root, body, uploads) {
   }
   return {
     id: body?.id || null,
+    role: roleIn(body?.role),
     text: said,
     attach: checkAttach(body?.attach),
     settings: defined(settingsOf(body?.settings)),
@@ -50,6 +54,8 @@ function messageOf(root, body, uploads) {
   };
 }
 
+const changeIn = (body) => ({ chat: String(body?.chat ?? ''), id: String(body?.id ?? '') });
+
 const param = (url, name) => url.searchParams.get(name) ?? '';
 
 const failed = (res) => (error) => reply(res, error.status ?? 500, { error: error.message });
@@ -58,7 +64,7 @@ const open = new Map();
 
 export const chatsWaiting = (root) => (open.get(root)?.waiting?.() ?? []).map(chatItem);
 
-export function petRoutes({ root, spawn, sessions: given, onEdit, onAsks, home }) {
+export function petRoutes({ root, spawn, sessions: given, onEdit, onPlan, onAsks, home }) {
   const sessions =
     given ??
     petSessions({
@@ -66,6 +72,8 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, onAsks, home }
       ...(spawn ? { spawn } : {}),
       ...(onEdit ? { onEdit } : {}),
       ...(onAsks ? { onAsks } : {}),
+      ...(onPlan ? { onPlan } : {}),
+      ...(home ? { home } : {}),
     });
   open.set(root, sessions);
   const find = fileFinder({ root });
@@ -84,6 +92,9 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, onAsks, home }
     '/pet/set': (body) => sessions.set({ id: body?.id, ...defined(settingsOf(body)) }),
     '/pet/move': (body) => sessions.moveTo({ id: body?.id, settings: defined(settingsOf(body?.settings)) }),
     '/pet/task': (body) => sessions.stopTask({ id: body?.id, task: String(body?.task ?? '') }),
+    '/pet/change/accept': (body) => sessions.changes.accept(changeIn(body)),
+    '/pet/change/discard': (body) => sessions.changes.discard(changeIn(body)),
+    '/pet/change/undo': (body) => sessions.changes.undo(changeIn(body)),
     '/pet/draft/accept': (body) => sessions.drafts.accept({ id: String(body?.id ?? ''), drop: listOf(body?.drop) }),
     '/pet/draft/discard': (body) => sessions.drafts.discard({ id: String(body?.id ?? '') }),
     '/pet/draft/commit': (body) => sessions.drafts.commit({ id: String(body?.id ?? ''), message: body?.message }),
@@ -93,7 +104,8 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, onAsks, home }
     '/pet/threads': () => ({ threads: sessions.list() }),
     '/pet/thread': (url) => {
       const since = Number(url.searchParams.get('since') ?? -1);
-      return sessions.view({ id: param(url, 'id'), since: Number.isFinite(since) ? since : -1 });
+      const role = param(url, 'plan') ? { plan: param(url, 'plan'), lens: param(url, 'lens') } : null;
+      return sessions.view({ id: param(url, 'id'), role, since: Number.isFinite(since) ? since : -1 });
     },
     '/pet/options': () => optionsOf({ root, known: sessions.skills?.() ?? [], ...(home ? { home } : {}) }),
     '/pet/file': (url) =>
