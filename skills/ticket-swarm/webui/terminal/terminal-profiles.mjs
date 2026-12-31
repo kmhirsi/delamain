@@ -253,6 +253,57 @@ const DROPPED = /^(?:CLAUDECODE|CLAUDE_CODE_.*|npm_.*|NODE_TEST_CONTEXT|INIT_CWD
 
 export const shellEnv = (env) => Object.fromEntries(Object.entries(env).filter(([name]) => !DROPPED.test(name)));
 
+const POWERSHELL_TAIL = '$ok = $?; if ($LASTEXITCODE) { exit $LASTEXITCODE }; if (-not $ok) { exit 1 }';
+const posixTask = ({ file, command }) => ({ file, args: ['-l', '-i', '-c', command] });
+
+const TASKS = {
+  powershell: ({ file, command }) => ({
+    file,
+    args: ['-NoLogo', '-EncodedCommand', Buffer.from(`${command}\n${POWERSHELL_TAIL}`, 'utf16le').toString('base64')],
+  }),
+  cmd: ({ file, command }) => ({ file, args: `/d /s /c "${command}"` }),
+  bash: (task) => ({ ...posixTask(task), env: { TERM: 'xterm-256color', CHERE_INVOKING: '1' } }),
+  zsh: posixTask,
+  fish: posixTask,
+  wsl: ({ file, distro, cwd, command, env, variables }) => ({
+    file,
+    args: ['-d', distro, '--cd', cwd, '-e', '/bin/sh', '-c', 'exec "${SHELL:-/bin/sh}" -lic "$DELAMAIN_TASK"'],
+    env: {
+      WSL_UTF8: '1',
+      DELAMAIN_TASK: command,
+      WSLENV: [env.WSLENV, 'DELAMAIN_TASK', 'COLORTERM', ...Object.keys(variables)].filter(Boolean).join(':'),
+    },
+  }),
+  plain: ({ file, command }) => ({ file, args: ['-c', command] }),
+};
+
+export function taskLaunchOf(profile, { command, variables, cwd, env = process.env, version = '' }) {
+  const base = shellEnv(env);
+  const shape = TASKS[profile.kind]({ ...profile, command, variables, cwd, env: base });
+  return {
+    file: shape.file,
+    args: shape.args,
+    cwd,
+    env: {
+      ...base,
+      ...(profile.paths === 'posix' ? { TERM: 'xterm-256color' } : {}),
+      COLORTERM: 'truecolor',
+      TERM_PROGRAM: 'Delamain',
+      TERM_PROGRAM_VERSION: version,
+      ...profile.env,
+      ...shape.env,
+      ...variables,
+    },
+  };
+}
+
+export const taskProfile = (shells, { asked, chosen, platform = process.platform }) =>
+  shells.find(({ id }) => id === asked) ??
+  shells.find(({ id }) => id === chosen) ??
+  (platform === 'win32' ? shells.find(({ id }) => id === 'cmd') : null) ??
+  shells[0] ??
+  null;
+
 export function launchOf(profile, { secret, cwd, history, prompt, env = process.env, version = '' }) {
   const base = shellEnv(env);
   const shape = SHAPES[profile.kind]({ ...profile, secret, cwd, prompt, env: base });
