@@ -7,6 +7,7 @@ import { agentNewRoute } from '../agents/webui-agent-new.mjs';
 import { assistRoute } from '../agents/webui-assist.mjs';
 import { chatRoutes } from '../orchestrators/webui-chat.mjs';
 import { branchesRoute, codebaseRoute, coverageRoute } from '../codebase/webui-codebase.mjs';
+import { gitRoutes } from '../git/git-routes.mjs';
 import { codebaseChangesRoute } from '../codebase/webui-codebase-changes.mjs';
 import { contractFileRoute, contractRoute, contractShots } from '../model/webui-contract.mjs';
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
@@ -418,6 +419,14 @@ export function pageRoutes(options) {
   const mine = privateRoutes({ root, run: privateRun, changed });
   const publish = publishRoutes({ root, publishing, changed });
   const setup = setupRoutes({ root, changed, saved, run: privateRun, health: healthNow });
+  const git = gitRoutes({
+    root,
+    home: home ?? homedir(),
+    changed: () => {
+      edited?.();
+      changed();
+    },
+  });
   const machines = machinesRoutes({ root, home: home ?? homedir(), spawn });
   const journeys = journeyRoutes({
     root,
@@ -455,6 +464,7 @@ export function pageRoutes(options) {
     ...mine.posts,
     ...publish.posts,
     ...machines.posts,
+    ...git.posts,
     '/setup': setup.post,
     '/clean': setup.cleanPost,
     ...projectRoutes({ home: home ?? homedir() }),
@@ -494,7 +504,10 @@ export function pageRoutes(options) {
     '/repos/here': own(hereRoute({ root })),
     '/repos/folders': own(foldersRoute({ root, home: home ?? homedir() })),
     ...Object.fromEntries(
-      Object.entries({ ...mine.reads, ...publish.reads, ...machines.reads }).map(([name, read]) => [name, own(read)]),
+      Object.entries({ ...mine.reads, ...publish.reads, ...machines.reads, ...git.reads }).map(([name, read]) => [
+        name,
+        own(read),
+      ]),
     ),
   };
   const shots = contractShots({ root });
@@ -541,7 +554,7 @@ export function pageRoutes(options) {
       pet.close();
       mine.close();
       publish.close();
-      await Promise.all(reading);
+      await Promise.all([git.close(), ...reading]);
     },
   });
 }
