@@ -1274,6 +1274,9 @@ The page lists the repos you opened, newest first, and has three ways in. **Open
 - **Save.** Ctrl+S, or **Save all**. A file that changed on disk is never written over: **Merge both**, **Compare**, **Take the disk version** or **Keep mine**. Line ends, encoding and the byte order mark stay as they are.
 - **Read-only.** A file in a worktree where an agent works, a file of an installed package and every file on a remote page say why they cannot be edited.
 - **Tools of the repo.** Lint, quick fixes and format run after **Do you trust this repo?**, asked once (ADR 0019). **Format on save** is on and **Fix lint on save** is off at first.
+- **Suggestions.** A list with the type of each row, and the docs beside it. The docs open by default; closing them is remembered.
+- **Hover.** The signature and the docs, above the line. A component of JSX, Vue or Svelte shows its props. **Go to** opens the definition, **Show on the map** its place.
+- **Help for more languages.** A file whose language has no server offers one once, after the question of trust: what it gives, its size, licence, source and folder, with **Install**, **Not now** and **Never for** the language. **Help for languages**, in the settings of the editor and on the language in the foot, lists every language: installed by the owner, installed by Delamain, not installed or does not start, with **Install**, **Update**, **Repair** and **Remove**. Nothing downloads before a press, a toolchain that is missing is named and never installed, and a remote page cannot install (ADR 0019).
 - **Git.** Changed lines are marked at the line numbers; a press shows what was there, with **Put back**. **Who wrote this line** is a switch.
 - **Agent.** Ctrl+I on the selected lines asks for a change, which waits as a diff for **Accept** or **Refuse**.
 - **Keys.** As in VS Code: Ctrl+P (then `:12` or `@name`), Ctrl+Shift+F, F2, F12, Shift+F12, Ctrl+., `Ctrl+\`.
