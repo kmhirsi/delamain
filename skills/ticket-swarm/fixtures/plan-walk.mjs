@@ -341,7 +341,7 @@ export function planner({ paceOf = () => 0, refactor = null, chat = chatAgent() 
   const failing = new Map();
   const play = async (child, message, root) => {
     const [name, , answer] = script.find(([, when]) => when.test(message));
-    turns.push({ name, message });
+    turns.push({ name, message, at: Date.now() });
     const say = (event) => child.stdout.write(`${JSON.stringify(event)}\n`);
     say({ type: 'system', subtype: 'init', session_id: CLAUDE });
     const ms = paceOf(name);
@@ -389,24 +389,6 @@ export function planner({ paceOf = () => 0, refactor = null, chat = chatAgent() 
     },
     failNext: (name, times = 1) => failing.set(name, times),
   };
-}
-
-async function toldPlan(url) {
-  const { sessions } = await (await fetch(`${url}/plan`)).json();
-  const plan = await (await fetch(`${url}/plan?id=${sessions[0]?.id}`)).json();
-  const mockups = (plan.mockups ?? []).map(({ screen, running, versions }) => {
-    const drawn = (versions ?? []).length;
-    return `${screen}: ${running ? 'drawing' : `${drawn} drawn`}`;
-  });
-  const { state, error, impactRunning, impact, views } = plan;
-  return JSON.stringify({ state, error, impactRunning, waits: impact?.waits ?? 'no impact', mockups, views });
-}
-
-export async function tellPlan(t, { url, turns }) {
-  if (!t.passed) {
-    const plan = await toldPlan(url).catch((error) => `not read: ${error.message}`);
-    t.diagnostic(`The plan when the test failed: ${plan} after the turns ${turns.map(({ name }) => name).join(', ')}`);
-  }
 }
 
 export async function planWalk({ paceOf, issueMs = 0, refactor = null, chat = chatAgent() } = {}) {

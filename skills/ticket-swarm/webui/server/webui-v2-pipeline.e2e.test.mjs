@@ -4,7 +4,8 @@ import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { skipReason } from '../../fixtures/phone-walk.mjs';
-import { IDEA, REFACTOR, TICKETS, planWalk, tellPlan } from '../../fixtures/plan-walk.mjs';
+import { IDEA, REFACTOR, TICKETS, planWalk } from '../../fixtures/plan-walk.mjs';
+import { watchPlan } from '../../fixtures/tell-plan.mjs';
 
 const skip = await skipReason();
 const OPTIONS = { timeout: 240e3, skip };
@@ -33,12 +34,13 @@ async function onPlan(t, { viewport = { width: 1440, height: 900 }, held = [], r
   const walk = await planWalk({ refactor });
   held.forEach(walk.hold);
   const context = await browser.newContext({ viewport, colorScheme: 'dark' });
+  const page = await context.newPage();
+  const tell = watchPlan(t, walk, page);
   t.after(async () => {
-    await tellPlan(t, walk);
+    await tell();
     await context.close();
     await walk.close();
   });
-  const page = await context.newPage();
   page.setDefaultTimeout(40e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

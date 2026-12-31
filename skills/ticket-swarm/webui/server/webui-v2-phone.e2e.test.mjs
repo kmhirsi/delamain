@@ -24,6 +24,7 @@ import { asks, fakeClaude, IDEA, init, result } from '../../fixtures/plan-sessio
 import { MAP } from '../v2/views/design/design-map.fixture.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { eventWords } from '../v2/shell/status.mjs';
+import { loadPage } from '../../fixtures/page-load.mjs';
 import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const HERE = import.meta.dirname;
@@ -96,7 +97,7 @@ async function open(t, { hash = '', viewport = PHONE } = {}) {
   page.setDefaultTimeout(8e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`${server.url}${hash}`);
+  await loadPage(t, page, `${server.url}${hash}`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
   return { page, errors };
 }
