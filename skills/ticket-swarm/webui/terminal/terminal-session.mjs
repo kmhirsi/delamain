@@ -1,0 +1,349 @@
+import { randomBytes } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { MARK_OSC, fromBase64, readMark, readTyped } from './terminal-marks.mjs';
+import { branchOf, hostFolder } from './terminal-paths.mjs';
+import { familyOf } from './terminal-history.mjs';
+import { launchOf } from './terminal-profiles.mjs';
+
+const load = createRequire(import.meta.url);
+const { Terminal } = load('@xterm/headless');
+const { SerializeAddon } = load('@xterm/addon-serialize');
+
+const SCROLLBACK = 5000;
+const COMMANDS_MAX = 400;
+const BEHIND_MAX = 1024 * 1024;
+const PAUSE_AT = 1024 * 1024;
+const RESUME_AT = 128 * 1024;
+const SHELL_ASK = '\u001B[24~e';
+const SHELL_ASK_MS = 2500;
+const SIZE = { cols: [2, 500], rows: [1, 300] };
+
+const within = (value, [least, most], usual) =>
+  Number.isInteger(value) ? Math.min(most, Math.max(least, value)) : usual;
+
+export const sizeOf = ({ cols, rows } = {}) => ({
+  cols: within(cols, SIZE.cols, 80),
+  rows: within(rows, SIZE.rows, 24),
+});
+
+export function loadPty() {
+  try {
+    return load('@lydell/node-pty');
+  } catch {
+    return null;
+  }
+}
+
+const told = ({ n, text, code, ms, cwd, began }) => ({ n, text, code, ms, cwd, began });
+
+function lineText(buffer, from, x) {
+  const cursor = buffer.baseY + buffer.cursorY;
+  let text = '';
+  for (let y = from; y <= cursor; y += 1) {
+    const line = buffer.getLine(y);
+    if (!line) {
+      break;
+    }
+    const start = y === from ? x : 0;
+    text += line.translateToString(!buffer.getLine(y + 1)?.isWrapped, start);
+  }
+  return text.trimEnd();
+}
+
+export function terminalSession({
+  id,
+  group,
+  profile,
+  cwd,
+  size,
+  prompt,
+  history,
+  pty,
+  tell,
+  version,
+  now = Date.now,
+}) {
+  const secret = randomBytes(12).toString('hex');
+  const launch = launchOf(profile, { secret, cwd, history: history.folder(), prompt, version });
+  const term = new Terminal({ ...size, scrollback: SCROLLBACK, allowProposedApi: true });
+  const pack = new SerializeAddon();
+  term.loadAddon(pack);
+  const child = pty.spawn(launch.file, launch.args, {
+    name: 'xterm-256color',
+    ...size,
+    cwd: launch.cwd,
+    env: launch.env,
+    ...(process.platform === 'win32' ? { useConpty: true, useConptyDll: true } : {}),
+  });
+  const viewers = new Map();
+  const state = {
+    name: null,
+    title: '',
+    phase: 'starting',
+    cwd: { shell: cwd, host: cwd },
+    branch: branchOf(cwd),
+    home: null,
+    ended: null,
+  };
+  const commands = [];
+  let runs = 0;
+  let prompted = null;
+  let historyLine = null;
+  let input = null;
+  let current = null;
+  let lastTyped = null;
+  let backlog = 0;
+  let paused = false;
+  let asking = null;
+
+  const brief = () => ({
+    id,
+    group,
+    profile: profile.id,
+    icon: profile.icon,
+    kind: profile.kind,
+    shell: profile.name,
+    name: state.name,
+    title: state.title,
+    phase: state.phase,
+    cwd: state.cwd.shell,
+    branch: state.branch,
+    ended: state.ended,
+    pid: child.pid,
+    running: current?.text ?? null,
+    last: commands.at(-1)?.ms === undefined ? null : told(commands.at(-1)),
+  });
+  const changed = () => tell({ t: 'state', terminal: brief() });
+  const broadcast = (message) => {
+    for (const viewer of viewers.keys()) {
+      viewer(message);
+    }
+  };
+
+  const lineNow = () => term.buffer.active.baseY + term.buffer.active.cursorY;
+  const readInput = () =>
+    input && input.marker.line >= 0 && term.buffer.active.type === 'normal'
+      ? lineText(term.buffer.active, input.marker.line, input.x)
+      : '';
+
+  const startRun = (text) => {
+    runs += 1;
+    current = {
+      n: runs,
+      text,
+      cwd: state.cwd.shell,
+      began: now(),
+      marker: term.registerMarker(profile.kind === 'cmd' ? 1 : 0),
+      top: prompted,
+    };
+    commands.push(current);
+    if (commands.length > COMMANDS_MAX) {
+      commands.shift().marker?.dispose();
+    }
+    state.phase = 'running';
+    broadcast({ t: 'run', id, command: told(current) });
+    changed();
+  };
+  const endRun = (value) => {
+    if (current === null) {
+      return;
+    }
+    if (value === '') {
+      commands.pop();
+      runs -= 1;
+      current = null;
+      return;
+    }
+    const code = /^-?\d+$/u.test(value) ? Number(value) : null;
+    const exact = lastTyped?.text;
+    Object.assign(current, { code, ms: now() - current.began, text: exact || current.text });
+    if (current.text) {
+      const { text, cwd: at, ms, began } = current;
+      history.add({ text, cwd: at, code, ms, at: began, shell: profile.name, family: familyOf(profile) });
+    }
+    broadcast({ t: 'ran', id, command: told(current) });
+    current = null;
+    lastTyped = null;
+  };
+  const ON = {
+    prompt: () => {
+      prompted = term.registerMarker(0);
+    },
+    input: () => {
+      input = { marker: term.registerMarker(0), x: term.buffer.active.cursorX };
+      state.phase = 'prompt';
+      changed();
+    },
+    run: (value) => {
+      const text = value ? fromBase64(value) : readInput();
+      if (text.trim() !== '') {
+        startRun(text);
+      }
+    },
+    done: endRun,
+    typed: (value) => {
+      const found = readTyped(value);
+      if (found && found.n !== historyLine) {
+        historyLine = found.n;
+        lastTyped = found;
+      }
+    },
+    folder: (value) => {
+      const host = hostFolder(value, profile);
+      state.cwd = { shell: value.replaceAll(/\p{Cc}/gu, '').slice(0, 1000), host };
+      state.branch = host ? branchOf(host) : null;
+    },
+    home: (value) => {
+      state.home = hostFolder(value, profile);
+      tell({ t: 'recall', id });
+    },
+    completions: (value) => asking?.(value),
+  };
+  term.parser.registerOscHandler(MARK_OSC, (data) => {
+    const mark = readMark(data, secret);
+    if (mark) {
+      ON[mark.kind](mark.value);
+    }
+    return true;
+  });
+  term.onTitleChange((title) => {
+    state.title = title.slice(0, 200);
+    changed();
+  });
+  term.onData((data) => child.write(data));
+
+  child.onData((data) => {
+    backlog += data.length;
+    if (!paused && backlog > PAUSE_AT) {
+      paused = true;
+      child.pause();
+    }
+    term.write(data, () => {
+      backlog -= data.length;
+      if (paused && backlog < RESUME_AT) {
+        paused = false;
+        child.resume();
+      }
+      for (const [viewer, view] of viewers) {
+        if (!view.stale) {
+          view.behind += data.length;
+          view.stale = view.behind > BEHIND_MAX;
+          viewer({ t: 'out', id, d: data });
+        }
+      }
+    });
+  });
+  child.onExit(({ exitCode }) => {
+    state.ended = exitCode;
+    state.phase = 'ended';
+    term.write('', () => {
+      endRun('?');
+      changed();
+    });
+  });
+
+  const snapshot = () => {
+    const at = lineNow();
+    const up = (marker) => (marker && marker.line >= 0 ? at - marker.line : null);
+    return {
+      t: 'snapshot',
+      id,
+      secret,
+      cols: term.cols,
+      rows: term.rows,
+      d: pack.serialize({ scrollback: SCROLLBACK }),
+      runs,
+      commands: commands.map((one) => Object.assign(told(one), { up: up(one.marker), top: up(one.top) })),
+      prompt: up(prompted),
+      input: input && up(input.marker) !== null ? { up: up(input.marker), x: input.x } : null,
+      phase: state.phase,
+    };
+  };
+  const show = (viewer) => {
+    viewers.set(viewer, { behind: 0, stale: false });
+    viewer(snapshot());
+  };
+  const ack = (viewer, count) => {
+    const view = viewers.get(viewer);
+    if (!view || !Number.isInteger(count) || count < 0) {
+      return;
+    }
+    view.behind = Math.max(0, view.behind - count);
+    if (view.stale && view.behind === 0) {
+      show(viewer);
+    }
+  };
+  const write = (data) => {
+    if (state.ended !== null) {
+      return;
+    }
+    if (profile.kind === 'cmd' && state.phase === 'prompt' && /[\r\n]/u.test(data)) {
+      const text = `${readInput()}${data.split(/[\r\n]/u)[0]}`.trim();
+      if (text !== '') {
+        startRun(text);
+      }
+    }
+    child.write(data);
+  };
+  const resize = (wanted, from) => {
+    const next = sizeOf(wanted);
+    if (state.ended !== null || (next.cols === term.cols && next.rows === term.rows)) {
+      return;
+    }
+    child.resize(next.cols, next.rows);
+    term.resize(next.cols, next.rows);
+    for (const viewer of viewers.keys()) {
+      if (viewer !== from) {
+        viewer({ t: 'size', id, ...next });
+      }
+    }
+  };
+  const askShell = async () => {
+    if (state.phase !== 'prompt' || asking || !['powershell', 'bash', 'wsl'].includes(profile.kind)) {
+      return null;
+    }
+    return new Promise((resolve) => {
+      const finish = (value) => {
+        clearTimeout(timer);
+        asking = null;
+        resolve(value);
+      };
+      const timer = setTimeout(finish, SHELL_ASK_MS, null);
+      asking = finish;
+      child.write(SHELL_ASK);
+    });
+  };
+  const end = () => {
+    if (state.ended === null) {
+      try {
+        child.kill();
+      } catch {
+        state.ended = 1;
+      }
+    }
+    viewers.clear();
+    term.dispose();
+  };
+  return {
+    id,
+    profile,
+    brief,
+    show,
+    ack,
+    write,
+    resize,
+    askShell,
+    end,
+    leave: (viewer) => viewers.delete(viewer),
+    rename: (name) => {
+      state.name = typeof name === 'string' && name.trim() ? name.trim().slice(0, 60) : null;
+      changed();
+    },
+    move: (to) => {
+      group = to;
+    },
+    folder: () => state.cwd,
+    recall: () => history.recall(profile, state.home),
+    snapshot,
+  };
+}
