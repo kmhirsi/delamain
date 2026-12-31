@@ -1355,6 +1355,12 @@ export function petNew() {
   newChat();
 }
 
+export function petFold() {
+  if (state.open && !isInline()) {
+    toggle(false, { focus: false });
+  }
+}
+
 export function petAsk(text) {
   showChat();
   box.input.value = text;

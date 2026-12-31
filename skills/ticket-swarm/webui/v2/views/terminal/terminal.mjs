@@ -64,6 +64,8 @@ export function terminalDock({ dock, say, draft, closed }) {
   let group = kept().group ?? null;
   let front = null;
   let started = false;
+  let restored = false;
+  let wanted = null;
   let held = false;
   let asked = 0;
 
@@ -92,6 +94,15 @@ export function terminalDock({ dock, say, draft, closed }) {
     asked += 1;
     send({ t: 'open', profile: profile ?? usual()?.id, beside: from?.id, ask: asked });
   };
+  function openWanted() {
+    if (wanted === null || !restored) {
+      return false;
+    }
+    asked += 1;
+    send({ t: 'open', agent: wanted, profile: usual()?.id, ask: asked });
+    wanted = null;
+    return true;
+  }
   const split = (pane = front, profile = null) => {
     asked += 1;
     send({
@@ -560,6 +571,7 @@ export function terminalDock({ dock, say, draft, closed }) {
   }
   function onState(state, status = {}) {
     dock.dataset.state = state;
+    restored = false;
     if (state === 'open') {
       tell();
     } else if (state === 'lost') {
@@ -701,6 +713,10 @@ export function terminalDock({ dock, say, draft, closed }) {
     for (const terminal of terminals) {
       (panes.get(terminal.id) ?? addPane(terminal)).show();
     }
+    restored = true;
+    if (openWanted()) {
+      return;
+    }
     if (panes.size === 0) {
       open();
       return;
@@ -792,16 +808,24 @@ export function terminalDock({ dock, say, draft, closed }) {
       void wire.connect();
       return;
     }
-    if (panes.size === 0 && dock.dataset.state === 'open') {
+    if (openWanted()) {
+      return;
+    }
+    if (panes.size === 0 && restored) {
       open();
     } else if (group) {
       show(group);
     }
   }
+  function start(agent) {
+    wanted = agent;
+    reveal();
+  }
   function hide() {
     dock.hidden = true;
+    wanted = null;
     keep({ open: false });
     closed();
   }
-  return { reveal, hide };
+  return { reveal, hide, start };
 }
