@@ -29,11 +29,11 @@ const textIn = (value) => {
   return value;
 };
 
-const answerTo = async (req, res, run) => {
+const answerTo = async ({ req, res, pathname }, run) => {
   try {
     guard(req);
     const away = isRemote(req);
-    if (away && !FROM_AWAY.has(new URL(req.url, 'http://local').pathname)) {
+    if (away && !FROM_AWAY.has(pathname)) {
       throw new RefusalError(403, AWAY);
     }
     const body = await readBody(req, BODY_MAX);
@@ -88,7 +88,7 @@ export function editorRoutes({ root, home, spawn, installing = {} }) {
   const open = async ({ path: file }, away) => {
     const view = readForEdit(root, file);
     const { full, real } = place(file);
-    const { status, offer } = await language.describe(file);
+    const { status, offer } = await language.describe(file, { probing: !away });
     return {
       ...view,
       ...(view.kind === 'text' ? { text: plainOf(view.text) } : {}),
@@ -252,7 +252,7 @@ export function editorRoutes({ root, home, spawn, installing = {} }) {
     if (req.method !== 'POST' || !Object.hasOwn(posts, url.pathname)) {
       return false;
     }
-    void answerTo(req, res, posts[url.pathname]);
+    void answerTo({ req, res, pathname: url.pathname }, posts[url.pathname]);
     return true;
   };
 
