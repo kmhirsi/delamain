@@ -6,6 +6,7 @@ import { DRAFT_VIEWS, EDITS_MAX, FILES_MAX, readDraft, TITLE_MAX } from './draft
 import { ATTACK_SPEC, ATTACK_TOOL, runReported } from './attack-tool.mjs';
 import { REPORT, REPORT_SPEC, runReport } from './audit-tool.mjs';
 import { NOTES, NOTES_SPEC, runNotes } from './notes-tool.mjs';
+import { OFFER_APP, OFFER_APP_SPEC, runOffer } from './run-app-tool.mjs';
 import { FINDING_SPECS, FINDING_TOOLS, runFindings } from './finding-tools.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
 
@@ -20,6 +21,7 @@ export const SHOWN = [
   'plan',
   'map',
   'agents',
+  'git',
   'health',
   'machines',
   'insights',
@@ -104,6 +106,9 @@ function check(args, tool) {
   if (tool === NOTES) {
     return runNotes(args, ROOT);
   }
+  if (tool === OFFER_APP) {
+    return runOffer(args);
+  }
   if (tool === ATTACK_TOOL) {
     return runReported(args, ROOT);
   }
@@ -130,6 +135,7 @@ const TOOLS = [
   REPORT_SPEC,
   ATTACK_SPEC,
   NOTES_SPEC,
+  OFFER_APP_SPEC,
   ...FINDING_SPECS,
 ];
 

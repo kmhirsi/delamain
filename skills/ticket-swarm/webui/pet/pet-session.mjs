@@ -43,6 +43,7 @@ import {
   CHANGE_CALL,
   contractCalls,
   NOTES_CALL,
+  OFFER_CALL,
   DRAW_CALL,
   draftId,
   emptyThread,
@@ -64,7 +65,16 @@ const LIST_MAX = 30;
 const TAIL_MAX = 64 * 1024;
 const HOME_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs');
 
-const OWN_TOOLS = [SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, NOTES_CALL, ...FINDING_CALLS];
+const OWN_TOOLS = [SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, NOTES_CALL, OFFER_CALL, ...FINDING_CALLS];
+const noteEdits = (t, used, at) => {
+  t.touched ??= new Map();
+  for (const { name, input } of used) {
+    const file = EDIT_TOOLS.has(name) ? (input?.file_path ?? input?.path) : null;
+    if (typeof file === 'string') {
+      t.touched.set(file, at);
+    }
+  }
+};
 const WRITES = ['Edit', 'MultiEdit', 'Write', 'NotebookEdit'];
 
 export const wiringOf = (root) => ({
@@ -395,6 +405,7 @@ export function petSessions({
     }
     if (used.some((c) => c?.type === 'tool_use' && EDIT_TOOLS.has(c.name))) {
       t.edited = true;
+      noteEdits(t, used, now());
     }
     if (t.edited && (event.type === 'user' || event.type === 'result')) {
       t.edited = false;
@@ -811,6 +822,16 @@ export function petSessions({
     return { ok: true };
   }
 
+  function offer({ id, item, state }) {
+    const t = need(id);
+    if (!t.state.items.some((one) => one.kind === 'offered' && one.id === item)) {
+      throw new PetError(404, 'This offer is gone.');
+    }
+    apply(t, { type: 'pet/offer', id: item, state });
+    save(t);
+    return { ok: true };
+  }
+
   function stop({ id }) {
     const t = need(id);
     if (t.state.meta.busy) {
@@ -1012,6 +1033,19 @@ export function petSessions({
         })),
     );
 
+  const editing = () =>
+    [...threads.values()]
+      .filter((t) => t.state.meta.busy)
+      .flatMap((t) =>
+        [...(t.touched ?? [])].map(([file, at]) => ({
+          file,
+          at,
+          chat: t.id,
+          name: t.title,
+          model: t.settings.model ?? null,
+        })),
+      );
+
   function close() {
     deaf();
     for (const t of threads.values()) {
@@ -1028,6 +1062,7 @@ export function petSessions({
     send,
     preview,
     answer,
+    offer,
     stop,
     set,
     setSize,
@@ -1037,6 +1072,7 @@ export function petSessions({
     view,
     list,
     waiting,
+    editing,
     close,
     drafts: draftActs,
     changes: changeActs,

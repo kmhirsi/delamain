@@ -149,6 +149,15 @@ test('a route answers as at the scene: the same address, else the same path, els
   assert.throws(() => player.seek('three'), /No scene "three".*one, two/u);
 });
 
+test('a tape made before the Git view has no changes to commit', async (t) => {
+  const { player, get } = await played(t);
+  assert.deepEqual(await get('/git/mark?all=1'), { status: 200, how: null, value: { ok: true, n: 0, mb: 0 } });
+  assert.deepEqual(
+    player.asked().map(({ how }) => how),
+    ['empty'],
+  );
+});
+
 test('the map of the code comes with its places, which the tape does not hold', async (t) => {
   const tape = tapeOf();
   const parts = [{ name: 'Game', areas: [{ name: 'All', files: ['a.mjs'] }] }];

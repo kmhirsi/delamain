@@ -46,6 +46,7 @@ test('a repo with nothing in it reads calm: every tile is grey', () => {
       ['Planning', 'No draft', 'grey'],
       ['Execution', 'Nothing runs', 'grey'],
       ['Agents', 'Idle', 'grey'],
+      ['Git', 'Changes, branches, worktrees', 'grey'],
       ['Health', 'Not checked', 'grey'],
       ['Machines', 'Tests run on this PC', 'grey'],
       ['Insights', '$0.00 today', 'grey'],

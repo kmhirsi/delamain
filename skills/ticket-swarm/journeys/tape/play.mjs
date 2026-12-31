@@ -29,6 +29,7 @@ import { VERSION, keyOf, pathOf, readStore } from './store.mjs';
 
 const HOST = '127.0.0.1';
 const MAP = '/codebase';
+const GIT_MARK = '/git/mark';
 const HOLD_MS = 25_000;
 const DEMO = path.join(import.meta.dirname, 'demo');
 const DEMO_FILES = {
@@ -249,6 +250,11 @@ export async function startTape(file, { port = 0, scene, demo = false } = {}) {
     if (!answer && pathOf(url) === THREADS) {
       asked.push({ method: 'GET', url, how: 'empty', scene: now.name });
       reply(res, 200, { threads: [] });
+      return;
+    }
+    if (!answer && pathOf(url) === GIT_MARK) {
+      asked.push({ method: 'GET', url, how: 'empty', scene: now.name });
+      reply(res, 200, { ok: true, n: 0, mb: 0 });
       return;
     }
     asked.push({ method: 'GET', url, how, scene: now.name });

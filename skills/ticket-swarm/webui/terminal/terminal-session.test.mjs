@@ -78,6 +78,25 @@ test('a shell with no marks gets its first line when it first speaks', async (t)
   assert.deepEqual(child.written, ['agy\r']);
 });
 
+test('a line stopped with Ctrl+C is no command, and the page is told to forget it', async (t) => {
+  const { session, child, kept, heard } = start();
+  t.after(session.end);
+  prompt(child);
+  child.say('npm run^C');
+  child.mark('C');
+  child.mark('D;');
+  prompt(child);
+  await settle();
+  assert.deepEqual(
+    heard.filter((one) => ['run', 'ran', 'cancelled'].includes(one.t)).map((one) => [one.t, one.command?.n ?? one.n]),
+    [
+      ['run', 1],
+      ['cancelled', 1],
+    ],
+  );
+  assert.deepEqual([kept.length, session.snapshot().commands.length, session.brief().running], [0, 0, null]);
+});
+
 test('a mark with a wrong secret changes nothing', async (t) => {
   const { session, child, kept } = start();
   t.after(session.end);

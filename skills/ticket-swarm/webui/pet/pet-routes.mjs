@@ -65,6 +65,7 @@ const failed = (res) => (error) => reply(res, error.status ?? 500, { error: erro
 
 const open = new Map();
 
+export const chatsEditing = (root) => open.get(root)?.editing?.() ?? [];
 export const chatsWaiting = (root) => (open.get(root)?.waiting?.() ?? []).map(chatItem);
 
 export function petRoutes({ root, spawn, sessions: given, onEdit, onPlan, onAsks, home }) {
@@ -90,6 +91,13 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, onPlan, onAsks
         throw new PetError(400, 'Answer yes, always or no, or answer the questions.');
       }
       return sessions.answer({ id: body.id, ask: body.ask, choice, answers: body.answers });
+    },
+    '/pet/offer': (body) => {
+      const state = pick(body?.state, ['added', 'refused']);
+      if (!state) {
+        throw new PetError(400, 'An offer is added or refused.');
+      }
+      return sessions.offer({ id: body.id, item: String(body.item ?? ''), state });
     },
     '/pet/stop': (body) => sessions.stop({ id: body?.id }),
     '/pet/set': (body) => sessions.set({ id: body?.id, ...defined(settingsOf(body)) }),

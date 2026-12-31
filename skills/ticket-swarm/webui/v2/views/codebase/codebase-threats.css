@@ -1,4 +1,6 @@
-.th-map {
+.th-map,
+.g-mp-parts,
+.g-mp-marks {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -10,7 +12,9 @@
 }
 
 .th-lines,
-.su-canvas {
+.su-canvas,
+.g-mp-slot,
+.g-map {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -335,8 +339,11 @@
   padding: var(--space-half) var(--space-2) var(--space-half) var(--space-4);
 }
 
+.run-words > small,
 .th-ways small,
-.su-tail.cut {
+.su-tail.cut,
+.g-cl-group small,
+.g-cp span {
   overflow: hidden;
   color: var(--muted);
   text-overflow: ellipsis;

@@ -17,6 +17,7 @@ import { touchScroll } from './terminal-touch.mjs';
 const FONT =
   "'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace, 'Delamain Symbols'";
 const CLIP_MAX = 200_000;
+const TEXT_LINES = 200;
 const swallow = () => true;
 const button = (name, title, act) => {
   const el = h('button', { type: 'button', class: 'ghost tm-tool', title, 'aria-label': title }, icon(name));
@@ -203,7 +204,10 @@ export function terminalPane({ terminal, send, settings, history, acts, say, sea
         h('span', { class: 'tm-where', title: brief.cwd }, icon('folder'), h('span', {}, h('bdi', {}, brief.cwd))),
         brief.branch && h('span', { class: 'tm-branch' }, icon('branch'), brief.branch),
         brief.phase === 'running' && h('span', { class: 'tm-running' }, h('i', { class: 'spinner' }), brief.running),
-        brief.ended !== null && h('span', { class: 'tm-last', 'data-tone': 'grey' }, 'The shell has ended'),
+        brief.run &&
+          h('span', { class: 'tm-running' }, icon('play'), h('code', { title: brief.run.command }, brief.run.command)),
+        brief.ended !== null &&
+          h('span', { class: 'tm-last', 'data-tone': 'grey' }, brief.run ? 'Ended' : 'The shell has ended'),
         chip,
         h('span', { class: 'tm-gap' }),
         button('search', 'Find (Ctrl F)', () => openFind()),
@@ -430,6 +434,13 @@ export function terminalPane({ terminal, send, settings, history, acts, say, sea
     focus: () => term.focus(),
     show: () => send({ t: 'show', id, size: refit() ?? { cols: term.cols, rows: term.rows } }),
     refit,
+    text: () => {
+      const { active } = term.buffer;
+      const from = Math.max(0, active.length - TEXT_LINES);
+      return Array.from({ length: active.length - from }, (_, at) => active.getLine(from + at)?.translateToString(true))
+        .join('\n')
+        .trim();
+    },
     clear: () => {
       term.clear();
       type('\u000C');
@@ -452,6 +463,8 @@ export function terminalPane({ terminal, send, settings, history, acts, say, sea
         after(() => marks.run(message.command, brief.kind === 'cmd'));
       } else if (message.t === 'ran') {
         after(() => marks.ran(message.command));
+      } else if (message.t === 'cancelled') {
+        after(() => marks.cancelled(message.n));
       } else if (message.t === 'size') {
         term.resize(message.cols, message.rows);
       } else if (message.t === 'completions') {

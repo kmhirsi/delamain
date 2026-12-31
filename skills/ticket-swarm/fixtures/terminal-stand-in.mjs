@@ -11,7 +11,8 @@ export function standInPty() {
       sizes: [],
       write: (data) => child.written.push(data),
       resize: (cols, rows) => child.sizes.push([cols, rows]),
-      kill: () => heard.exit?.({ exitCode: 0 }),
+      kill: () => child.exit(0),
+      exit: (exitCode) => heard.exit?.({ exitCode }),
       pause: () => child.written.push('<pause>'),
       resume: () => child.written.push('<resume>'),
       onData: (act) => {

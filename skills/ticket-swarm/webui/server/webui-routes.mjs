@@ -7,6 +7,7 @@ import { agentNewRoute } from '../agents/webui-agent-new.mjs';
 import { assistRoute } from '../agents/webui-assist.mjs';
 import { chatRoutes } from '../orchestrators/webui-chat.mjs';
 import { branchesRoute, codebaseRoute, coverageRoute } from '../codebase/webui-codebase.mjs';
+import { gitRoutes } from '../git/git-routes.mjs';
 import { codebaseChangesRoute } from '../codebase/webui-codebase-changes.mjs';
 import { contractFileRoute, contractRoute, contractShots } from '../model/webui-contract.mjs';
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
@@ -20,6 +21,7 @@ import { actOnThreatRoute, confirmThreatsRoute } from '../codebase/webui-codebas
 import { codebaseRunsRead, codebaseRunsRoute, jobsRead, jobsStopRoute } from '../codebase/webui-codebase-runs.mjs';
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
 import { designSpecRoutes } from './webui-design-spec.mjs';
+import { editorRoutes } from '../editor/editor-routes.mjs';
 import { passportModelRoute, passportRoute } from '../home/webui-passport.mjs';
 import { passportMoreRoute } from '../home/webui-passport-size.mjs';
 import {
@@ -414,10 +416,19 @@ export function pageRoutes(options) {
   const proofs = proofRoutes({ root, spawn, changed });
   const design = designSpecRoutes({ root });
   const pet = petRoutes({ root, home, spawn, onEdit: edited, onPlan: planned, onAsks: changed });
+  const editor = editorRoutes({ root, home: home ?? homedir(), spawn });
   const repoActs = repoActRoutes({ root, onChange: edited });
   const mine = privateRoutes({ root, run: privateRun, changed });
   const publish = publishRoutes({ root, publishing, changed });
   const setup = setupRoutes({ root, changed, saved, run: privateRun, health: healthNow });
+  const git = gitRoutes({
+    root,
+    home: home ?? homedir(),
+    changed: () => {
+      edited?.();
+      changed();
+    },
+  });
   const machines = machinesRoutes({ root, home: home ?? homedir(), spawn });
   const journeys = journeyRoutes({
     root,
@@ -455,6 +466,7 @@ export function pageRoutes(options) {
     ...mine.posts,
     ...publish.posts,
     ...machines.posts,
+    ...git.posts,
     '/setup': setup.post,
     '/clean': setup.cleanPost,
     ...projectRoutes({ home: home ?? homedir() }),
@@ -494,7 +506,10 @@ export function pageRoutes(options) {
     '/repos/here': own(hereRoute({ root })),
     '/repos/folders': own(foldersRoute({ root, home: home ?? homedir() })),
     ...Object.fromEntries(
-      Object.entries({ ...mine.reads, ...publish.reads, ...machines.reads }).map(([name, read]) => [name, own(read)]),
+      Object.entries({ ...mine.reads, ...publish.reads, ...machines.reads, ...git.reads }).map(([name, read]) => [
+        name,
+        own(read),
+      ]),
     ),
   };
   const shots = contractShots({ root });
@@ -533,7 +548,7 @@ export function pageRoutes(options) {
       void healthRun(options, { req, res });
       return true;
     }
-    const rest = [pet, journeys, shots, proofs, pipelines, plans, lessons, chat];
+    const rest = [pet, editor, journeys, shots, proofs, pipelines, plans, lessons, chat];
     return rest.some((next) => next(req, res, url));
   };
   return Object.assign(handle, {
@@ -541,7 +556,7 @@ export function pageRoutes(options) {
       pet.close();
       mine.close();
       publish.close();
-      await Promise.all(reading);
+      await Promise.all([git.close(), ...reading, editor.close()]);
     },
   });
 }

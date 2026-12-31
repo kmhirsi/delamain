@@ -255,6 +255,25 @@ The owner clicks a place and reads what it is for and which ways lead out of it.
 1. The owner clicks a place. `skills/ticket-swarm/webui/v2/views/design/design.mjs` Frame: the place with its ways in and out, and what it is for.
 2. The view lays out the places and the ways, and groups each view with its panels. `skills/ticket-swarm/webui/v2/views/design/design-layout.mjs`
 
+### Commit what changed, block by block
+
+The owner sees what changed on the map of the code and commits a part of it.
+
+1. The owner opens Git. `skills/ticket-swarm/webui/v2/views/git/git.mjs` Frame: a mark on the block of each changed file.
+2. The server reads the uncommitted files, the branches and the places. `skills/ticket-swarm/webui/git/git-engine.mjs`
+3. The owner opens a mark and stages one block. `skills/ticket-swarm/webui/v2/views/git/git-file-box.mjs` Frame: the diff in a box beside its block.
+4. The owner writes the message and presses Commit. `skills/ticket-swarm/webui/v2/views/git/git-files.mjs` Frame: a note with Undo.
+5. git makes the commit with what is staged. `skills/ticket-swarm/webui/git/git-commit.mjs`
+
+### Free the disk of worktrees that nobody uses
+
+The owner removes what is merged and unused, and loses no work.
+
+1. The owner opens Clean-up. `skills/ticket-swarm/webui/v2/views/git/git-cleanup.mjs` Frame: each worktree as an area by its size, in three groups.
+2. The server says of each worktree and branch if it is safe, needs a look or is in use. `skills/ticket-swarm/webui/git/git-clean.mjs`
+3. The owner ticks the safe ones and reads what goes. `skills/ticket-swarm/webui/v2/views/git/git-acts-more.mjs` Frame: the links, the kept files and the folders that go.
+4. A copy is kept, the links are taken off, and git removes the folder without force. `skills/ticket-swarm/webui/git/git-keep.mjs`
+
 ### Read the rules of the interface
 
 The owner reads the brand and the rules of the UI, and takes the mark, a lockup or the colours as a file.
@@ -290,6 +309,16 @@ The owner does on the phone what they do at the PC, and turns Remote control off
 3. The owner opens a file of the PC inside Delamain. `skills/ticket-swarm/webui/v2/shell/file-viewer.mjs` Frame: the file over the whole screen, with what changed in it.
 4. The owner turns Remote control off, and the page asks first. `skills/ticket-swarm/webui/v2/shell/remote-panel.mjs` Frame: the question Turn off Remote control?
 5. The server closes every address and removes the ports it added. `skills/ticket-swarm/webui/server/webui-remote.mjs`
+
+### Run the app of the repo
+
+The owner starts what an agent built and looks at it, beside their own version.
+
+1. The owner presses Run app in the title bar. `skills/ticket-swarm/webui/v2/shell/run-app.mjs`
+2. The server finds what can run in the repo. `skills/ticket-swarm/webui/run-app/run-found.mjs`
+3. The owner sees the command and presses Run it. `skills/ticket-swarm/webui/v2/shell/run-app.mjs`
+4. The server starts it in a terminal and waits until its address answers. `skills/ticket-swarm/webui/run-app/run-host.mjs`
+5. The owner opens the address, and stops the app with its whole process tree. `skills/ticket-swarm/webui/run-app/run-tree.mjs`
 
 ## The command line (Command line)
 
