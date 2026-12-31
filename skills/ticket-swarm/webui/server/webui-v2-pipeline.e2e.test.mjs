@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { skipReason } from '../../fixtures/phone-walk.mjs';
-import { IDEA, REFACTOR, TICKETS, planWalk } from '../../fixtures/plan-walk.mjs';
+import { IDEA, REFACTOR, TICKETS, planWalk, tellPlan } from '../../fixtures/plan-walk.mjs';
 
 const skip = await skipReason();
 const OPTIONS = { timeout: 240e3, skip };
@@ -34,6 +34,7 @@ async function onPlan(t, { viewport = { width: 1440, height: 900 }, held = [], r
   held.forEach(walk.hold);
   const context = await browser.newContext({ viewport, colorScheme: 'dark' });
   t.after(async () => {
+    await tellPlan(t, walk);
     await context.close();
     await walk.close();
   });
@@ -156,6 +157,23 @@ test('a plan goes from its first question to the build, one step at a time', OPT
   assert.match(await words(), /Nothing runs until you start it\. Start the build$/u);
   assert.equal(await page.locator('.pf-track [data-state="done"]').count(), 7);
   assert.deepEqual(errors, []);
+});
+
+test('the screens are drawn by themselves after a turn that waited for the views', OPTIONS, async (t) => {
+  const { page, answerAll, press, id, url } = await onPlan(t);
+  await answerAll();
+  let held = 0;
+  await page.route('**/plan/impact', async (route) => {
+    held += 1;
+    await route.fulfill({ json: { held: true } });
+  });
+  await press('approve-scope');
+  await page.locator(`${go}[data-item="estimate-impact"]`).waitFor();
+  assert.equal(held, 1);
+  const headers = { origin: url, 'content-type': 'application/json' };
+  const made = await fetch(`${url}/plan/impact`, { method: 'POST', headers, body: JSON.stringify({ id }) });
+  assert.equal(made.status, 200);
+  await page.locator(`${go}[data-item="signoff:ui"]`).waitFor();
 });
 
 test('a step that is done opens to be read, and the foot leads back', OPTIONS, async (t) => {

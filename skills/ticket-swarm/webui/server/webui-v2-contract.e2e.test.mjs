@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { skipReason } from '../../fixtures/phone-walk.mjs';
-import { chatAgent, IDEA, planWalk } from '../../fixtures/plan-walk.mjs';
+import { chatAgent, IDEA, planWalk, tellPlan } from '../../fixtures/plan-walk.mjs';
 
 const skip = await skipReason();
 const OPTIONS = { timeout: 120e3, skip };
@@ -31,6 +31,7 @@ async function onContract(t) {
   const walk = await planWalk({ chat });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
   t.after(async () => {
+    await tellPlan(t, walk);
     await context.close();
     await walk.close();
   });
