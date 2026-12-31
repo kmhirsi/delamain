@@ -79,6 +79,11 @@
   ],
   "excused": [
     {
+      "match": "skills/ticket-swarm/webui/v2/views/terminal/fonts/*",
+      "kinds": ["asset"],
+      "reason": "The icon font that programs in the terminal draw with (Nerd Fonts), not icons of the app: the app draws its own from the shell"
+    },
+    {
       "match": "docs/reels/*",
       "kinds": ["asset"],
       "reason": "The README reels: recordings written by journeys/tape/film.mjs and journeys/readme-reels.mjs, not parts of the app"
@@ -103,6 +108,10 @@
       "reason": "Not UI: the tiers of the architecture map's data"
     },
     {
+      "match": "skills/ticket-swarm/webui/terminal/terminal-screen.mjs#MODES",
+      "reason": "Not UI: the escape codes that set a terminal's modes again"
+    },
+    {
       "match": "skills/ticket-swarm/health/runtime/tracker.mjs#INIT",
       "reason": "Not UI: the tracker's first state"
     },
@@ -118,6 +127,26 @@
       "match": "skills/ticket-swarm/webui/v2/**#.style.setProperty(",
       "kinds": ["inline"],
       "reason": "Passes a number known only at run time (a percent, a zoom, a count) into a custom property that the stylesheet reads; the rule itself stays in the stylesheet"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/terminal/terminal-assist.mjs#.style.*",
+      "kinds": ["inline"],
+      "reason": "Places the suggestion and the completion list at the terminal's cursor, in the size of its cells, measured at run time"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/terminal/terminal-menu.mjs#.style.*",
+      "kinds": ["inline"],
+      "reason": "Places a menu of the terminal under its button or the pointer, measured at run time"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/terminal/terminal.mjs#.style.flexGrow =",
+      "kinds": ["inline"],
+      "reason": "The share of each side of a split, from the pointer"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/terminal/terminal-theme.mjs#.style.color =",
+      "kinds": ["inline"],
+      "reason": "A hidden probe that reads a token's computed colour for the terminal's canvas; it styles nothing shown"
     },
     {
       "match": "skills/ticket-swarm/webui/v2/shell/repo-menu.mjs#.style.inset =",
