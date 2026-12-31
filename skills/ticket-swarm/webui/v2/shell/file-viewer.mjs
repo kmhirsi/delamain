@@ -12,7 +12,7 @@ const SIZES = [
   [1024, 'KB'],
 ];
 
-function sizeText(bytes) {
+export function sizeText(bytes) {
   const [unit, name] = SIZES.find(([size]) => bytes >= size) ?? [1, 'bytes'];
   return `${unit === 1 ? bytes : (bytes / unit).toFixed(1)} ${name}`;
 }

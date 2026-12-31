@@ -8,6 +8,7 @@ import { btn } from './code-block.mjs';
 import { PHONE } from './device.mjs';
 import { h, icon } from './dom.mjs';
 import { draggable, place, resized } from './drag.mjs';
+import { onFilesEdge, roomLeft } from './editor-seat.mjs';
 import { fitSide, keptSide, sideGrip } from './side-grip.mjs';
 import { draftAct, onDrafts, refreshDrafts } from './drafts.mjs';
 import { answerOf, failureOf } from './failure.mjs';
@@ -46,6 +47,7 @@ const DEFAULTS = { provider: 'claude', model: 'sonnet', effort: 'medium', mode: 
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 const DOCK_ZONE = 24;
 const RAIL = 48;
+const ORB = 64;
 const TEXT_FIELDS = 'input, textarea, select, [contenteditable]';
 
 function read(name, fallback) {
@@ -324,12 +326,26 @@ function moveOrb(to) {
   }
 }
 
+function besideFiles(edge) {
+  const { x, y } = motion.target ?? state.orbAt;
+  if (edge === null) {
+    if (motion.before) {
+      moveOrb(motion.before);
+    }
+    motion.before = null;
+  } else if (motion.before || (x + ORB > edge && edge > RAIL + 2 * ORB)) {
+    motion.before ??= { x, y };
+    moveOrb({ x: Math.min(motion.before.x, edge - ORB - DOCK_ZONE), y });
+  }
+}
+
 function settle() {
   motion.held = false;
+  motion.before = null;
   const to = motion.target ?? state.orbAt;
   const before = panelBox();
   const sides = state.sides;
-  state.lock = sidesFor(to, state.size, viewport());
+  state.lock = sidesFor(to, state.size, roomLeft(to.x));
   keep('orb', to);
   layout();
   if (!motion.frame) {
@@ -450,7 +466,7 @@ function adopt(home) {
 }
 
 function placePanel() {
-  const spot = boxBeside(state.orbAt, state.size, viewport(), state.lock ?? undefined);
+  const spot = boxBeside(state.orbAt, state.size, roomLeft(state.orbAt.x), state.lock ?? undefined);
   state.sides = spot.sides;
   panel.dataset.x = spot.sides.x;
   panel.dataset.y = spot.sides.y;
@@ -1448,6 +1464,7 @@ for (const type of ['pointerdown', 'keydown', 'wheel']) {
 document.body.append(root);
 watchSlots();
 addEventListener('hashchange', onRoute);
+onFilesEdge(besideFiles);
 addEventListener('resize', () => {
   state.orbAt = clampOrb(state.orbAt, viewport());
   motion.target = state.orbAt;

@@ -21,6 +21,7 @@ import { actOnThreatRoute, confirmThreatsRoute } from '../codebase/webui-codebas
 import { codebaseRunsRead, codebaseRunsRoute, jobsRead, jobsStopRoute } from '../codebase/webui-codebase-runs.mjs';
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
 import { designSpecRoutes } from './webui-design-spec.mjs';
+import { editorRoutes } from '../editor/editor-routes.mjs';
 import { passportModelRoute, passportRoute } from '../home/webui-passport.mjs';
 import { passportMoreRoute } from '../home/webui-passport-size.mjs';
 import {
@@ -415,6 +416,7 @@ export function pageRoutes(options) {
   const proofs = proofRoutes({ root, spawn, changed });
   const design = designSpecRoutes({ root });
   const pet = petRoutes({ root, home, spawn, onEdit: edited, onPlan: planned, onAsks: changed });
+  const editor = editorRoutes({ root, home: home ?? homedir(), spawn });
   const repoActs = repoActRoutes({ root, onChange: edited });
   const mine = privateRoutes({ root, run: privateRun, changed });
   const publish = publishRoutes({ root, publishing, changed });
@@ -546,7 +548,7 @@ export function pageRoutes(options) {
       void healthRun(options, { req, res });
       return true;
     }
-    const rest = [pet, journeys, shots, proofs, pipelines, plans, lessons, chat];
+    const rest = [pet, editor, journeys, shots, proofs, pipelines, plans, lessons, chat];
     return rest.some((next) => next(req, res, url));
   };
   return Object.assign(handle, {
@@ -554,7 +556,7 @@ export function pageRoutes(options) {
       pet.close();
       mine.close();
       publish.close();
-      await Promise.all([git.close(), ...reading]);
+      await Promise.all([git.close(), ...reading, editor.close()]);
     },
   });
 }
