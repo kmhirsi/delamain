@@ -154,6 +154,14 @@ The owner talks to an agent about the repo, with nothing of Delamain in the way.
 4. The owner starts a second chat, which stands beside the first. `skills/ticket-swarm/webui/v2/shell/plain-chats.mjs` Frame: two chats side by side.
 5. The owner closes a window; its chat goes on as a bubble with its state. `skills/ticket-swarm/webui/v2/shell/pet-chats.mjs` Frame: the bubble by the orb.
 
+### Start Claude Code or Antigravity in a terminal
+
+The owner wants the program itself, not a chat.
+
+1. The owner presses Chat in the title bar, then In a terminal, or the word `agy` in that row. A row that is off says why. `skills/ticket-swarm/webui/v2/shell/chat-chooser.mjs` Frame: the menu with the row.
+2. The terminal opens at the foot; a new browser is asked for its code once. `skills/ticket-swarm/webui/v2/views/terminal/terminal.mjs` Frame: the panel.
+3. The server opens the usual shell in the repo folder and types the name of the program. `skills/ticket-swarm/webui/terminal/terminal-host.mjs` Frame: the program in a tab with its name.
+
 ### Check whether the repo is ready for agents
 
 The owner reads what is left to set up and sets one thing up.
