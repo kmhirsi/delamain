@@ -64,6 +64,15 @@ const TAIL_MAX = 64 * 1024;
 const HOME_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs');
 
 const OWN_TOOLS = [SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, NOTES_CALL, OFFER_CALL, ...FINDING_CALLS];
+const noteEdits = (t, used, at) => {
+  t.touched ??= new Map();
+  for (const { name, input } of used) {
+    const file = EDIT_TOOLS.has(name) ? (input?.file_path ?? input?.path) : null;
+    if (typeof file === 'string') {
+      t.touched.set(file, at);
+    }
+  }
+};
 const WRITES = ['Edit', 'MultiEdit', 'Write', 'NotebookEdit'];
 
 export const wiringOf = (root) => ({
@@ -386,6 +395,7 @@ export function petSessions({
     }
     if (used.some((c) => c?.type === 'tool_use' && EDIT_TOOLS.has(c.name))) {
       t.edited = true;
+      noteEdits(t, used, now());
     }
     if (t.edited && (event.type === 'user' || event.type === 'result')) {
       t.edited = false;
@@ -990,6 +1000,19 @@ export function petSessions({
         })),
     );
 
+  const editing = () =>
+    [...threads.values()]
+      .filter((t) => t.state.meta.busy)
+      .flatMap((t) =>
+        [...(t.touched ?? [])].map(([file, at]) => ({
+          file,
+          at,
+          chat: t.id,
+          name: t.title,
+          model: t.settings.model ?? null,
+        })),
+      );
+
   function close() {
     deaf();
     for (const t of threads.values()) {
@@ -1016,6 +1039,7 @@ export function petSessions({
     view,
     list,
     waiting,
+    editing,
     close,
     drafts: draftActs,
     changes: changeActs,

@@ -1,12 +1,11 @@
-import { h, icon } from '../../shell/dom.mjs';
+import { emptyBox, h, icon } from '../../shell/dom.mjs';
 
 export const dark = () => {
   const { theme } = document.documentElement.dataset;
   return theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 };
 
-export const emptyLens = (mark, title, text) =>
-  h('div', { class: 'ex-none' }, icon(mark), h('h2', {}, title), h('p', {}, text));
+export const emptyLens = (...said) => emptyBox('ex-none', ...said);
 
 export const loadingLens = (words = 'Loading') => h('p', { class: 'ex-loads' }, words);
 

@@ -46,6 +46,13 @@ export function undoToast(text, undo, ms = UNDO_MS) {
   return el;
 }
 
+export function sayToast(text, tone = 'green', ms = FAILED_MS / 2) {
+  const el = h('div', { class: 'toast', 'data-tone': tone }, text);
+  toastBox().append(el);
+  setTimeout(() => el.remove(), ms);
+  return el;
+}
+
 export function notRun(what, error) {
   const el = h('div', { class: 'toast', 'data-tone': 'red' }, `${what} did not run. ${failureOf(error)}`);
   toastBox().append(el);

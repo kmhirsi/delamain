@@ -313,6 +313,14 @@ _Avoid_: solo mode, stealth mode
 In private mode, sending a finished feature to their repo: you review what they will see, and only your approval pushes it and opens the pull request.
 _Avoid_: ship, release
 
+**Kept copy**:
+What Delamain saves in the repo before an act in the Git view that can lose work: files, what was staged, and commits. It can be brought back for 30 days.
+_Avoid_: backup, snapshot
+
+**Clean-up**:
+Removing worktrees and branches that nobody uses any more, after a look at what goes.
+_Avoid_: prune, garbage collection
+
 **Machine**:
 A container on other hardware that runs tests for this PC, and nothing else.
 _Avoid_: Test node, build box
