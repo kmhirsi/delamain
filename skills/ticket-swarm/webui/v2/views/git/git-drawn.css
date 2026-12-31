@@ -25,7 +25,7 @@
 
 .g-place-branch .icon,
 .g-pt .icon,
-.g-orbit:has(.orb[style*='1.25rem']) .g-orb-st,
+.g-orbit[data-small] .g-orb-st,
 .g-ln-origin .icon,
 .g-ln-flag .icon,
 .g-ln-cap .icon,
