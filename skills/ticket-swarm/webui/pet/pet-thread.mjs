@@ -587,6 +587,7 @@ const SYSTEM = {
 
 const OWN = {
   'pet/you': (next, event, { now }) => {
+    next.meta.began = next.meta.busy ? next.meta.began : now;
     next.meta.busy = true;
     next.meta.phase = 'wait';
     next.meta.error = null;

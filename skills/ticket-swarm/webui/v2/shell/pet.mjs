@@ -1,24 +1,15 @@
 import { chatBox, emptyState } from './chat-box.mjs';
-import {
-  ACTS,
-  activityOf,
-  changesOf,
-  filesOf,
-  mergeThread,
-  onlyNews,
-  openAsk,
-  providerOf,
-  seesRows,
-} from './chat-model.mjs';
-import { stepCtx } from './chat-steps.mjs';
+import { ACTS, activityOf, mergeThread, providerOf, seesRows } from './chat-model.mjs';
+import { setChatOptions, setChatRows } from './chat-feed.mjs';
+import { chatLog, keyAnswers } from './chat-log.mjs';
+import { followChat, petPost } from './chat-poll.mjs';
 import { btn } from './code-block.mjs';
 import { PHONE } from './device.mjs';
 import { h, icon } from './dom.mjs';
 import { draggable, place, resized } from './drag.mjs';
 import { fitSide, keptSide, sideGrip } from './side-grip.mjs';
-import { actingOn, draftAct, onDrafts, refreshDrafts } from './drafts.mjs';
+import { draftAct, onDrafts, refreshDrafts } from './drafts.mjs';
 import { answerOf, failureOf } from './failure.mjs';
-import { openFileViewer, openOutputViewer } from './file-viewer.mjs';
 import { orb } from './marks.mjs';
 import { EASE, MOVE, TURN, clock, glideAdd, glideAt, glideDone, glideEnd, pull } from './motion.mjs';
 import { setOrb } from './orb-loop.mjs';
@@ -46,8 +37,7 @@ import {
   whenText,
 } from './pet-model.mjs';
 import { parseHash } from './router.mjs';
-import { keyedAnswer } from './talk-question.mjs';
-import { noteLine, sayBlock, setHead, talkHead, talkItem, talkLog, workingLine, youBubble } from './talk.mjs';
+import { setHead, talkHead, talkLog } from './talk.mjs';
 import { turn } from './transition.mjs';
 
 const KEY = 'webui.pet.';
@@ -56,7 +46,6 @@ const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 const DOCK_ZONE = 24;
 const RAIL = 48;
 const TEXT_FIELDS = 'input, textarea, select, [contenteditable]';
-const ANSWER_KEYS = { y: 'yes', a: 'always', n: 'no' };
 
 function read(name, fallback) {
   try {
@@ -207,6 +196,25 @@ const roleEl = head.querySelector('.talk-role');
 const historyEl = h('nav', { class: 'pet-history', 'aria-label': 'Earlier chats', hidden: true });
 const chatsEl = h('ul', { class: 'pet-chats', 'aria-label': 'Chats', hidden: true });
 const log = talkLog({ tabindex: 0, 'aria-label': 'The chat with the agent' });
+const talk = chatLog(log, {
+  key: () => `${threadKey(state.view)}|${state.id}`,
+  thread: () => state.thread,
+  sending: () => state.sending,
+  pending: () => state.pending,
+  error: () => state.error,
+  unfolded: () => state.unfolded,
+  model: () => settingsNow().model,
+  folds: () => state.folds,
+  cache: () => state.cache,
+  replied: () => state.replied,
+  root: repoNow,
+  reply: (id, choice, answers) => void reply(id, choice, answers),
+  draft: (act, id, message) => void settleDraft(act, id, message),
+  stopTask: (task) => void stopTask(task),
+  empty: () => emptyEl(),
+  waits: () => Boolean(state.id) && !state.thread,
+});
+const drawLog = (now) => talk.draw(now);
 const box = chatBox({
   view: () => state.view,
   options: () => state.options,
@@ -223,7 +231,7 @@ const box = chatBox({
   stop: () => void stop(),
   pick: (change) => void pick(change),
   newChat: () => newChat(),
-  showOutput: (task) => showOutput(task),
+  showOutput: (task) => talk.showOutput(task),
   stopTask: (task) => void stopTask(task),
   changed: () => draw(),
 });
@@ -440,21 +448,7 @@ panel.addEventListener('keydown', (e) => {
     }
     return;
   }
-  const ask = openAsk(state.thread);
-  const picked = ask?.questions ? keyedAnswer(ask, e.key) : null;
-  if (picked && !e.ctrlKey && !e.metaKey && !e.altKey && takesKeys(e.target)) {
-    e.preventDefault();
-    void reply(ask.id, 'answered', [picked]);
-    return;
-  }
-  const choice = ANSWER_KEYS[e.key.toLowerCase()];
-  if (!choice || !ask || ask.questions || e.ctrlKey || e.metaKey || e.altKey || !takesKeys(e.target)) {
-    return;
-  }
-  if (choice !== 'always' || ask.always) {
-    e.preventDefault();
-    void reply(ask.id, choice);
-  }
+  keyAnswers(e, state.thread, (...given) => void reply(...given));
 });
 
 function placeOrb() {
@@ -1016,7 +1010,16 @@ function arrive() {
   box.draw();
 }
 
+const contractOf = (id) => state.threads.find((chat) => chat.id === id)?.role ?? null;
+
 function openChat(id) {
+  const contract = contractOf(id);
+  if (contract) {
+    state.history = false;
+    location.hash = `#plan/${contract.plan}?tab=${contract.lens}`;
+    draw();
+    return;
+  }
   Object.assign(state, { cheap: false, mode: null, history: false });
   if (id !== state.id) {
     leave();
@@ -1040,13 +1043,19 @@ function putAway(chat) {
 let chatsFor = '';
 let orbiting = '';
 
+const besideIt = ({ role }) => role && parseHash(location.hash).view === 'plan' && location.hash.includes(role.plan);
+
 function drawBubbles(chats) {
-  const bubbles = bubblesOf(chats, state.id);
+  const away = chats.filter((chat) => !besideIt(chat));
+  const bubbles = bubblesOf(away, state.id);
   const sig = JSON.stringify(bubbles);
   if (sig !== orbiting) {
     orbiting = sig;
     const openIt = (id) => {
       openChat(id);
+      if (contractOf(id)) {
+        return;
+      }
       toggle(true);
     };
     orbitChats(bubbles, openIt);
@@ -1070,170 +1079,25 @@ function drawChats() {
   chatsEl.querySelector('[data-here]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
-const taskOf = (id) => state.thread?.meta?.tasks?.find((task) => task.id === id) ?? null;
-
-function openFile(file, opts = {}) {
-  return openFileViewer(file, {
-    ...opts,
-    change: changesOf(state.thread?.items).get(file) ?? null,
-    root: state.options?.root ?? '',
-  });
-}
-
-function showOutput(task) {
-  const id = state.id;
-  return openOutputViewer(task, {
-    read: async () =>
-      answerOf(await fetch(`/pet/task-output?id=${encodeURIComponent(id)}&task=${encodeURIComponent(task.id)}`)),
-  });
-}
-
-function asked() {
-  const ids = new Set();
-  for (const item of state.thread?.items ?? []) {
-    if (item.kind === 'ask' && item.state === 'open' && item.step?.id) {
-      ids.add(item.step.id);
-    }
-  }
-  return ids;
-}
-
-function ctxNow() {
-  const waiting = asked();
-  return stepCtx({
-    known: filesOf(state.thread?.items),
-    folds: state.folds,
-    cache: state.cache,
-    unfolded: state.unfolded,
-    tray: true,
-    model: settingsNow().model,
-    openFile,
-    taskOf,
-    waits: (id) => waiting.has(id),
-    replied: (id) => state.replied.get(id) ?? null,
-    drafting: actingOn,
-    stopTask: (task) => void stopTask(task),
-    showOutput,
-    keys: true,
-  });
-}
-
-const lastYou = (items) => items.findLast((item) => item.kind === 'you');
-
-function itemEl(given, at, ctx) {
-  const item = given.kind === 'you' ? onlyNews(given, lastYou((state.thread?.items ?? []).slice(0, at))) : given;
-  return talkItem(item, {
-    key: `${state.id}:${at}`,
-    onReply: (id, choice) => void reply(id, choice),
-    onDraft: (act, id, message) => void settleDraft(act, id, message),
-    ctx,
-  });
-}
-
-const nodes = new Map();
-const tail = { pending: null, live: null, empty: null, error: null };
-let logFor = '';
-
-function kept(slot, key, make) {
-  if (tail[slot]?.key !== key) {
-    tail[slot] = { key, el: make() };
-  }
-  return tail[slot].el;
-}
-
-function liveEl(now) {
-  const meta = state.thread?.meta;
-  if (!state.sending && !meta?.busy) {
-    return null;
-  }
-  if (!state.sending && meta.draft) {
-    return kept('live', `draft|${meta.draft}`, () => sayBlock(meta.draft, { draft: true }));
-  }
-  if (now.act === 'need') {
-    return null;
-  }
-  return kept('live', `${now.act}|${now.text}|${settingsNow().model}`, () =>
-    workingLine(now.text, settingsNow().model, now.act),
-  );
-}
+let emptyFor = { key: '', el: null };
 
 function emptyEl() {
   const { model } = settingsNow();
   const seen = seenOf(state.view);
   const rows = seesRows(state.view, seen, box.choice()).map((row) => [row.id, row.on, row.detail]);
-  return kept('empty', JSON.stringify([state.view, model, rows]), () =>
-    emptyState({
+  const key = JSON.stringify([state.view, model, rows]);
+  if (emptyFor.key !== key) {
+    const el = emptyState({
       view: state.view,
       seen,
       choice: box.choice(),
       model,
       starters: startersOf(state.view),
       onStarter: (text) => box.fill(text),
-    }),
-  );
-}
-
-function sync(parent, want) {
-  let at = parent.firstChild;
-  for (const el of want) {
-    if (el === at) {
-      at = at.nextSibling;
-    } else {
-      parent.insertBefore(el, at);
-    }
+    });
+    emptyFor = { key, el };
   }
-  while (at) {
-    const next = at.nextSibling;
-    at.remove();
-    at = next;
-  }
-}
-
-function drawLog(now = activity()) {
-  const items = state.thread?.items ?? [];
-  const key = `${threadKey(state.view)}|${state.id}`;
-  const fresh = key !== logFor;
-  if (fresh) {
-    logFor = key;
-    nodes.clear();
-  }
-  const ctx = ctxNow();
-  const tasks = (state.thread?.meta?.tasks ?? []).map((task) => `${task.id}:${task.state}`).join(',');
-  const waiting = [...asked()].join(',');
-  const want = [];
-  for (const [at, item] of items.entries()) {
-    const live = item.kind === 'work' || item.kind === 'note' ? `${tasks}|${waiting}` : '';
-    const sent =
-      item.kind === 'ask'
-        ? (state.replied.get(item.id) ?? '')
-        : item.kind === 'proposed'
-          ? (actingOn(item.id) ?? '')
-          : '';
-    const sig = `${item.kind}|${item.rev}|${state.unfolded}|${live}|${sent}`;
-    if (nodes.get(at)?.sig !== sig) {
-      nodes.set(at, { sig, el: itemEl(item, at, ctx) });
-    }
-    want.push(nodes.get(at).el);
-  }
-  for (const at of nodes.keys()) {
-    if (at >= items.length) {
-      nodes.delete(at);
-    }
-  }
-  if (state.pending) {
-    want.push(kept('pending', state.pending, () => youBubble(onlyNews(state.pending, lastYou(items)), ctx)));
-  }
-  want.push(liveEl(now));
-  if (state.error) {
-    want.push(kept('error', state.error, () => noteLine(state.error, 'bad')));
-  }
-  const shown = want.filter(Boolean);
-  const atEnd = fresh || log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  const waits = Boolean(state.id) && !state.thread;
-  sync(log, shown.length || waits ? shown : [emptyEl()]);
-  if (atEnd) {
-    log.scrollTop = log.scrollHeight;
-  }
+  return emptyFor.el;
 }
 
 function draw() {
@@ -1248,19 +1112,6 @@ function draw() {
   state.host?.toggleAttribute('data-talking', talking());
 }
 
-async function post(path, body) {
-  try {
-    const response = await fetch(path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    return await answerOf(response);
-  } catch (error) {
-    return { error: failureOf(error) };
-  }
-}
-
 function told(answer) {
   if (answer.error) {
     state.error = answer.error;
@@ -1273,6 +1124,7 @@ async function loadThreads() {
   try {
     const answer = await answerOf(await fetch('/pet/threads'));
     state.threads = answer.threads ?? [];
+    setChatRows(state.threads);
   } catch (error) {
     state.error = failureOf(error);
   }
@@ -1282,6 +1134,12 @@ async function loadThreads() {
 const CHATS_MS = 2500;
 
 function readChat() {
+  const beside = document.hidden ? [] : state.threads.filter((chat) => besideIt(chat) && chat.at === 'done');
+  const news = beside.filter(({ id, updated }) => updated > (state.seen[id] ?? 0));
+  if (news.length > 0) {
+    state.seen = { ...state.seen, ...Object.fromEntries(news.map(({ id, updated }) => [id, updated])) };
+    keep('seen', state.seen);
+  }
   const at = state.threads.find(({ id }) => id === state.id)?.updated ?? 0;
   const looking = showing() || isInline();
   if (looking && !document.hidden && at > (state.seen[state.id] ?? 0)) {
@@ -1295,6 +1153,7 @@ async function watchChats() {
     try {
       const { threads } = await answerOf(await fetch('/pet/threads'));
       state.threads = threads ?? state.threads;
+      setChatRows(state.threads);
       if (state.since === null) {
         state.since = Date.now();
         keep('since', state.since);
@@ -1317,6 +1176,7 @@ async function loadOptions() {
   try {
     const answer = await answerOf(await fetch('/pet/options'));
     state.options = answer.error ? null : answer;
+    setChatOptions(state.options);
   } catch {
     state.options = null;
   }
@@ -1354,7 +1214,7 @@ async function submit(message, shown) {
   state.error = '';
   draw();
   log.scrollTop = log.scrollHeight;
-  const answer = await post('/pet/send', { ...(state.id && { id: state.id }), ...message, settings: settingsNow() });
+  const answer = await petPost('/pet/send', { ...(state.id && { id: state.id }), ...message, settings: settingsNow() });
   if (state.turn !== turnNow) {
     return !answer.error;
   }
@@ -1371,7 +1231,7 @@ async function submit(message, shown) {
 
 async function stop() {
   if (state.id) {
-    told(await post('/pet/stop', { id: state.id }));
+    told(await petPost('/pet/stop', { id: state.id }));
   }
 }
 
@@ -1381,7 +1241,7 @@ async function reply(ask, choice, answers) {
   }
   state.replied.set(ask, choice);
   drawLog();
-  if (!told(await post('/pet/answer', { id: state.id, ask, choice, ...(answers ? { answers } : {}) }))) {
+  if (!told(await petPost('/pet/answer', { id: state.id, ask, choice, ...(answers ? { answers } : {}) }))) {
     state.replied.delete(ask);
     draw();
   }
@@ -1392,7 +1252,7 @@ async function settleDraft(act, id, message) {
 }
 
 async function stopTask(task) {
-  told(await post('/pet/task', { id: state.id, task: task.id }));
+  told(await petPost('/pet/task', { id: state.id, task: task.id }));
 }
 
 function remember(change) {
@@ -1408,7 +1268,7 @@ async function move({ provider, model }) {
     draw();
     return;
   }
-  const answer = await post('/pet/move', { id: state.id, settings });
+  const answer = await petPost('/pet/move', { id: state.id, settings });
   if (told(answer)) {
     remember(settings);
     setId(answer.id);
@@ -1429,7 +1289,7 @@ async function pick({ provider, ...change }) {
   }
   draw();
   if (state.id) {
-    told(await post('/pet/set', { id: state.id, ...change }));
+    told(await petPost('/pet/set', { id: state.id, ...change }));
   }
 }
 
@@ -1437,9 +1297,6 @@ function newChat() {
   openChat(null);
   box.input.focus();
 }
-
-let pollToken = 0;
-let pollAbort = null;
 
 const draftsOf = (thread) =>
   (thread?.items ?? [])
@@ -1467,49 +1324,19 @@ function onThread(answer) {
   draw();
 }
 
-async function pollOnce(token, id, since) {
-  pollAbort = new AbortController();
-  let next = since;
-  let delay = 0;
-  try {
-    const response = await fetch(`/pet/thread?id=${encodeURIComponent(id)}&since=${since}`, {
-      signal: pollAbort.signal,
-    });
-    if (token !== pollToken) {
-      return;
-    }
-    if (response.status === 404) {
-      setId(null);
-      draw();
-      return;
-    }
-    const answer = await answerOf(response);
-    if (answer.error) {
-      throw new Error(answer.error);
-    }
-    next = answer.seq;
-    if (!answer.same) {
-      onThread(answer);
-    }
-  } catch {
-    delay = 4000;
-  }
-  if (token !== pollToken) {
-    return;
-  }
-  setTimeout(() => {
-    if (token === pollToken) {
-      void pollOnce(token, id, next);
-    }
-  }, delay);
-}
+const poll = followChat({
+  onThread,
+  onGone: () => {
+    setId(null);
+    draw();
+  },
+});
 
 function restartPoll() {
-  pollToken += 1;
-  pollAbort?.abort();
-  pollAbort = null;
   if (state.id) {
-    void pollOnce(pollToken, state.id, -1);
+    poll.start({ id: state.id });
+  } else {
+    poll.stop();
   }
 }
 
@@ -1586,7 +1413,9 @@ onPetPrompt(petDraft);
 
 onPetOpen(
   (id) => {
-    showChat();
+    if (!contractOf(id)) {
+      showChat();
+    }
     openChat(id);
   },
   (id) => id === state.id && (isInline() || state.open),

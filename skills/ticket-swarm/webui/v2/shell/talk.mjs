@@ -8,6 +8,7 @@ import { renderMarkdown } from './markdown.mjs';
 import { orb } from './marks.mjs';
 import { viewName } from './pet-model.mjs';
 import { parseHash } from './router.mjs';
+import { changeCard, drawingCard } from './talk-change.mjs';
 import { questionCard } from './talk-question.mjs';
 
 const ANSWERED = { yes: 'Allowed', always: 'Allowed for this chat', no: 'Refused', gone: 'Not answered' };
@@ -471,7 +472,7 @@ export function auditCard(item) {
   );
 }
 
-export function talkItem(item, { key, open, onReply, onDraft, ctx = open } = {}) {
+export function talkItem(item, { key, open, onReply, onDraft, onChange, ctx = open } = {}) {
   switch (item.kind) {
     case 'you':
       return youBubble(item, ctx);
@@ -485,6 +486,10 @@ export function talkItem(item, { key, open, onReply, onDraft, ctx = open } = {})
       return shownLink(item);
     case 'proposed':
       return draftCard(item, onDraft, ctx);
+    case 'change':
+      return changeCard(item, onChange, ctx);
+    case 'drawing':
+      return drawingCard(item, onChange);
     case 'audited':
     case 'attacked':
     case 'noted':

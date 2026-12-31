@@ -227,15 +227,16 @@ export function viewsMenu({ views }) {
   }
   const [icon, tone, words] = labelOf(views);
   const running = views.state === 'running';
+  const calm = icon === 'check' || icon === 'minus';
   return h(
     'details',
     { class: 'vf-menu', 'data-tone': tone || null, 'data-keep': 'views', 'data-item': 'views' },
     h(
       'summary',
-      { title: 'The three views that the contract is drawn from' },
+      { title: calm ? `UI, UX and Architecture open in any order. ${words}` : words },
       icon === 'busy' ? h('span', { class: 'spinner', 'aria-hidden': 'true' }) : glyph(icon),
       h('span', { class: 'vf-pre' }, 'Contract · '),
-      h('span', {}, words),
+      h('span', {}, calm ? 'open in any order' : words),
     ),
     h(
       'div',

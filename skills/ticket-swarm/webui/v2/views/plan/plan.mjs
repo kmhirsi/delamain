@@ -4,16 +4,18 @@ import { seedIdea } from '../codebase/health-quality.mjs';
 import { index, indexSeen } from './plan-index.mjs';
 import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits } from './plan-ticket.mjs';
-import { planDock, planFrame } from './plan-frame.mjs';
+import { agentFoot, agentPart, agentSees, planDock, planFrame } from './plan-frame.mjs';
+import { planAgents } from './plan-agents.mjs';
 import { partName } from './plan-rail.mjs';
 import { syncPeek } from './plan-peek.mjs';
 import { approvedNow, defaultShown } from './plan-takes.mjs';
 import { deal, fly, renewFrame, still } from './plan-travel.mjs';
-import { nowOf, STATION_IDS, stationFor, turnAfter } from '../../../plan/plan-stations.mjs';
+import { nowOf, STATION_IDS, stationFor, stationsOf, turnAfter } from '../../../plan/plan-stations.mjs';
 import { syncSeat } from './plan-seat.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { answerText, changeTarget, thinking, ticketName } from './plan-session.mjs';
 import { cardOf, followsOf, freshDeck, keyCard, movesOf } from './plan-ask.mjs';
+import { stationWords } from './plan-track.mjs';
 import { fieldBox, filesOf, plannerBox, seatDock, startBox, startPlanner } from './plan-box.mjs';
 import { answerKeys } from './plan-keys.mjs';
 import { inTextField } from '../../shell/keys.mjs';
@@ -973,7 +975,60 @@ function sideFor(grid, host) {
   divider.fit();
 }
 
+const crews = new Map();
+
+function crewNow() {
+  const { key } = state;
+  if (!crews.has(key)) {
+    crews.set(
+      key,
+      planAgents({
+        plan: key,
+        planner: () => state.data?.planner,
+        act: {
+          show: ({ screen, version }) => {
+            Object.assign(state, { part: 'ui', sub: null, history: false, screen, compare: null, opened: null });
+            state.shown = { ...state.shown, [screen]: version };
+            tabTo();
+            redraw();
+          },
+          stopDrawing: (screen) => void lensPost('/plan/mockup/stop', { screen }),
+          changed: () => void load(),
+        },
+        stage: () => stationWords(document.querySelector('#view .pf-track'), key),
+      }),
+    );
+  }
+  return crews.get(key);
+}
+
+let seated = null;
+
+function seatAgent(host, data, fx, lens) {
+  const crew = crewNow();
+  if (crew.el.parentNode !== host) {
+    host.replaceChildren(crew.el);
+    seated = null;
+  }
+  crew.wake();
+  const seat = `${state.key}:${lens}`;
+  if (seated !== seat) {
+    seated = seat;
+    crew.open(lens);
+  }
+  crew.under(lens, agentSees(data, fx), () => agentFoot(data, fx));
+}
+
+const boxNow = () => (seated && crewNow().el.isConnected ? crewNow().box() : talkNow().box);
+
 function seatChat(host, data, fx) {
+  const lens = agentPart(data, fx);
+  if (lens) {
+    seatAgent(host, data, fx, lens);
+    syncPeek(data, fx);
+    return;
+  }
+  seated = null;
   const was = chatAt(host);
   seatDock(host, planDock(data, fx).el, talkNow().box.el);
   chatBack(host, was);
@@ -1107,13 +1162,13 @@ async function loadCompare() {
 }
 
 function askFocus(text = null) {
-  const { input } = talkNow().box;
+  const { input } = boxNow();
   if (text === null && input.isConnected) {
     input.focus();
     return;
   }
   setTimeout(() => {
-    const { box } = talkNow();
+    const box = boxNow();
     if (text === null) {
       box.input.focus();
     } else {
@@ -1247,7 +1302,7 @@ function frameActions(data) {
     save: (screen, checks) => lensPost('/plan/checks', { screen, checks }),
     restoreVersion: (screen, v) => lensPost('/plan/mockup/restore', { screen, v }),
     branch: (screen, v) => {
-      const { input } = talkNow().box;
+      const { input } = boxNow();
       const text = input.value.trim();
       if (!text) {
         mine({ note: 'Say in the ask bar what the new take tries, then Branch.' });
@@ -1413,6 +1468,21 @@ document.addEventListener(
   },
   true,
 );
+
+const VIEW_KEYS = { Digit1: 'ui', Digit2: 'story', Digit3: 'code' };
+
+document.addEventListener('keydown', (e) => {
+  const lens = e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey ? VIEW_KEYS[e.code] : null;
+  if (!lens || !state.data?.decisions || !document.querySelector('#view .plan-chat')) {
+    return;
+  }
+  const station = stationsOf(state.data).find(({ id }) => id === lens);
+  if (station?.open) {
+    e.preventDefault();
+    frameActions(state.data).pick(lens, null);
+    crewNow().open(lens, { focus: true });
+  }
+});
 
 document.addEventListener('keydown', (e) => {
   const at = e.key === 'Escape' && !e.defaultPrevented ? document.activeElement : null;
