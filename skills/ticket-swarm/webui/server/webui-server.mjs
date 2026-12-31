@@ -589,7 +589,13 @@ export async function startServer({ root, port, remote, remoteTrust = () => null
   let terminal = null;
   const server = createServer((req, res) => route({ ...routed, trust, terminal: () => terminal }, req, res));
   await listenOn(server, port, HOST);
-  terminal = terminalRoutes({ root, home: options.home ?? root, port: server.address().port, trust });
+  terminal = terminalRoutes({
+    root,
+    home: options.home ?? root,
+    port: server.address().port,
+    trust,
+    ...options.terminal,
+  });
   server.on('upgrade', terminal.upgrade);
   const stopWatch = watchSwarm(root, hub.schedule);
   const { cache } = hub;

@@ -61,6 +61,8 @@ export function terminalSession({
   pty,
   tell,
   version,
+  first = null,
+  name = null,
   now = Date.now,
 }) {
   const secret = randomBytes(12).toString('hex');
@@ -76,7 +78,7 @@ export function terminalSession({
   });
   const viewers = new Map();
   const state = {
-    name: null,
+    name,
     title: '',
     phase: 'starting',
     cwd: { shell: cwd, host: cwd },
@@ -94,6 +96,7 @@ export function terminalSession({
   let backlog = 0;
   let paused = false;
   let asking = null;
+  let toType = first;
 
   const brief = () => ({
     id,
@@ -164,6 +167,13 @@ export function terminalSession({
     current = null;
     lastTyped = null;
   };
+  const typeFirst = () => {
+    if (toType !== null) {
+      const line = toType;
+      toType = null;
+      write(`${line}\r`);
+    }
+  };
   const ON = {
     prompt: () => {
       prompted = term.registerMarker(0);
@@ -172,6 +182,7 @@ export function terminalSession({
       input = { marker: term.registerMarker(0), x: term.buffer.active.cursorX };
       state.phase = 'prompt';
       changed();
+      typeFirst();
     },
     run: (value) => {
       const text = value ? fromBase64(value) : readInput();
@@ -219,6 +230,9 @@ export function terminalSession({
     }
     term.write(data, () => {
       backlog -= data.length;
+      if (profile.kind === 'plain') {
+        typeFirst();
+      }
       if (paused && backlog < RESUME_AT) {
         paused = false;
         child.resume();
@@ -334,8 +348,8 @@ export function terminalSession({
     askShell,
     end,
     leave: (viewer) => viewers.delete(viewer),
-    rename: (name) => {
-      state.name = typeof name === 'string' && name.trim() ? name.trim().slice(0, 60) : null;
+    rename: (words) => {
+      state.name = typeof words === 'string' && words.trim() ? words.trim().slice(0, 60) : null;
       changed();
     },
     move: (to) => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { createServer, request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -16,9 +16,8 @@ const AWAY = { origin: 'https://pc.tail1.ts.net', login: 'me@x' };
 
 const trust = () => AWAY;
 
-async function serve(t) {
+async function serve(t, { pty = standInPty() } = {}) {
   const home = mkdtempSync(path.join(tmpdir(), 'terminal-routes-'));
-  const pty = standInPty();
   let routes = null;
   const server = createServer((req, res) => {
     bindTrust(req, makeTrust({ port: req.socket.localPort, remote: trust }));
@@ -131,6 +130,39 @@ test('the status names the file with the code on this PC only', async (t) => {
   const away = await send(at, { method: 'GET', to: '/terminal', headers: phone });
   assert.equal(away.open, false);
   assert.equal(away.codeFile, null);
+});
+
+test('the status says when the terminal part is missing', async (t) => {
+  const there = await serve(t);
+  assert.equal((await send(there, { method: 'GET', to: '/terminal' })).missing, null);
+  const at = await serve(t, { pty: null });
+  assert.match((await send(at, { method: 'GET', to: '/terminal' })).missing, /not installed for this system/u);
+});
+
+test('an agent is asked for by its name, and starts in the repo folder; no other word starts a thing', async (t) => {
+  const at = await serve(t);
+  const { socket } = await knock(at, { key: await pairUp(at) });
+  const open = (more) => socket.send(JSON.stringify({ t: 'open', ...more }));
+  const words = ['claude --help', 'dir', 'constructor', '', ['claude', 'dir'], 7];
+  for (const agent of words) {
+    open({ agent });
+  }
+  await until(() => socket.heard.filter((one) => one.t === 'error').length === words.length);
+  assert.equal(at.pty.made.length, 0);
+  open({ ask: 1 });
+  const { terminal } = await until(() => socket.heard.find((one) => one.t === 'opened'));
+  const [first] = at.pty.made;
+  mkdirSync(path.join(at.home, 'deep'));
+  first.mark(`P;${path.join(at.home, 'deep')}`);
+  open({ ask: 2, agent: 'antigravity', beside: terminal.id, first: 'dir', command: 'dir' });
+  await until(() => at.pty.made.length === 2);
+  const [, agy] = at.pty.made;
+  assert.equal(agy.options.cwd, at.home);
+  agy.mark('A');
+  agy.mark('B');
+  await until(() => agy.written.length > 0);
+  assert.deepEqual(agy.written, ['agy\r']);
+  assert.deepEqual(first.written, []);
 });
 
 test('a terminal lives on when its page goes, and the next page gets its screen', async (t) => {
