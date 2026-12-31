@@ -407,7 +407,8 @@
 }
 
 @media (width < 380px) {
-  #refresh-time {
+  #refresh-time,
+  .titlebar .primary > span {
     display: none;
   }
 }
