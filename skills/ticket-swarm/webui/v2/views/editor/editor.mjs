@@ -16,6 +16,7 @@ import { draggable } from '../../shell/drag.mjs';
 import { call } from './api.mjs';
 import { beforeSave, checkNow, onChecks, teachChecks } from './checks.mjs';
 import { teachConflicts } from './conflicts.mjs';
+import { keysOf } from './keys.mjs';
 import {
   allDocs,
   dirtyDocs,
@@ -156,7 +157,7 @@ function unsavedMenu() {
     h(
       'div',
       {},
-      button('Save all', 'Save all (Ctrl+Alt+S)', () => void saveAll(), { class: 'primary' }),
+      button('Save all', keysOf('Save all (Ctrl+Alt+S)'), () => void saveAll(), { class: 'primary' }),
       ...dirty.map((doc) =>
         button(doc.path.split('/').at(-1), `Open ${doc.path}`, () => void open(doc.path), { class: 'ghost ed-long' }),
       ),
@@ -199,14 +200,14 @@ function drawBar() {
   bar.replaceChildren(
     ...[
       button(
-        [icon('file'), h('span', {}, 'Open a file'), h('kbd', {}, 'Ctrl P')],
-        'Open a file (Ctrl+P)',
+        [icon('file'), h('span', {}, 'Open a file'), h('kbd', {}, keysOf('Ctrl P'))],
+        keysOf('Open a file (Ctrl+P)'),
         () => openQuick(),
         {
           class: 'ghost ed-search',
         },
       ),
-      button(icon('search'), 'Find in the repo (Ctrl+Shift+F)', () => openFind(), {
+      button(icon('search'), keysOf('Find in the repo (Ctrl+Shift+F)'), () => openFind(), {
         class: 'ghost toggle',
         'aria-pressed': String(state.find !== null),
       }),
@@ -559,7 +560,9 @@ function renamed(paths) {
   if (more.length > 0) {
     groups
       .get(state.layout.focus)
-      ?.say(`${paths.length} files changed, ${more.length} of them not open. Save all writes them (Ctrl+Alt+S).`);
+      ?.say(
+        keysOf(`${paths.length} files changed, ${more.length} of them not open. Save all writes them (Ctrl+Alt+S).`),
+      );
   }
 }
 

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { findInRepo, patternOf, readBlame } from './editor-git.mjs';
 import { framed, framer } from './editor-lsp.mjs';
-import { lockOf } from './editor-busy.mjs';
+import { busyTrees, lockOf } from './editor-busy.mjs';
 import { partOf } from './editor-change.mjs';
 import { editorRoutes } from './editor-routes.mjs';
 import { applyEdits, eslintItems, itemOf } from './editor-tools.mjs';
@@ -176,6 +176,18 @@ test('a worktree with an agent at work in it opens read-only and refuses a save'
   assert.match(body.readOnly, /An agent works in this worktree/u);
   assert.equal((await ask('save', { path: file, text: 'x\n', hash: body.hash })).status, 423);
   assert.equal(readFileSync(path.join(root, ...file.split('/')), 'utf8'), CODE['src/sum.mjs']);
+});
+
+test('a worktree with an agent at work is known through a link to the repo too', async (t) => {
+  const { root, git } = repo(t, CODE);
+  const dir = path.join(root, '.claude', 'worktrees', 'agent-a1');
+  git('worktree', 'add', '-q', '-b', 'agent', dir);
+  git('worktree', 'lock', '--reason', `claude agent a1 (pid ${process.pid})`, dir);
+  const link = `${root}-link`;
+  symlinkSync(root, link, 'junction');
+  const why = await busyTrees({ root: link })('.claude/worktrees/agent-a1/src/sum.mjs');
+  unlinkSync(link);
+  assert.match(why, /An agent works in this worktree/u);
 });
 
 test('a lock counts only while its process lives', () => {
