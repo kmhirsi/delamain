@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { cliVersion, dataDir, strippedOf, traceOf, workCopy } from 'file:///C:/Users/Khalil/Documents/repos/delamain/docs/discovery-study/harness/arms.mjs';
-import { questionOf } from 'file:///C:/Users/Khalil/Documents/repos/delamain/docs/discovery-study/harness/codebook.mjs';
-import { cheapRun } from 'file:///C:/Users/Khalil/Documents/repos/delamain/skills/ticket-swarm/health/context/probe.mjs';
+import { cliVersion, dataDir, strippedOf, traceOf, workCopy } from 'file:///C:/Users/owner/Documents/repos/delamain/docs/discovery-study/harness/arms.mjs';
+import { questionOf } from 'file:///C:/Users/owner/Documents/repos/delamain/docs/discovery-study/harness/codebook.mjs';
+import { cheapRun } from 'file:///C:/Users/owner/Documents/repos/delamain/skills/ticket-swarm/health/context/probe.mjs';
 import { withEffort } from './effort-arm.mjs';
 
 const MODEL = /"model":"(claude-[^"]+)"/u;
