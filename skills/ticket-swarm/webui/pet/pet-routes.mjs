@@ -99,6 +99,7 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, onPlan, onAsks
       }
       return sessions.offer({ id: body.id, item: String(body.item ?? ''), state });
     },
+    '/pet/went': (body) => sessions.went({ id: body?.id, item: String(body?.item ?? '') }),
     '/pet/stop': (body) => sessions.stop({ id: body?.id }),
     '/pet/set': (body) => sessions.set({ id: body?.id, ...defined(settingsOf(body)) }),
     '/pet/size': (body) => sessions.setSize(body?.window),

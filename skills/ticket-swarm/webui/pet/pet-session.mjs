@@ -13,6 +13,7 @@ import { SERVER } from '../../mcp/home-mcp.mjs';
 import { findAgy } from '../../providers/antigravity.mjs';
 import { controlLine, findClaude, interruptLine, modeLine, modelLine } from '../../providers/claude.mjs';
 import { takeAttack } from '../codebase/webui-codebase-attacks.mjs';
+import { codebaseOf } from '../codebase/webui-codebase.mjs';
 import { takeAudit } from '../codebase/webui-codebase-audits.mjs';
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
@@ -37,12 +38,15 @@ import {
 import { PLAIN } from './pet-plain.mjs';
 import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
 import { answeredInput, checkAnswers, questionsOf } from './pet-questions.mjs';
+import { lookUp } from '../../mcp/app-tools.mjs';
 import { callOf } from './pet-steps.mjs';
 import {
   ATTACK_CALL,
   CHANGE_CALL,
   contractCalls,
   NOTES_CALL,
+  GO_CALL,
+  LOOK_CALL,
   OFFER_CALL,
   DRAW_CALL,
   draftId,
@@ -65,7 +69,17 @@ const LIST_MAX = 30;
 const TAIL_MAX = 64 * 1024;
 const HOME_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs');
 
-const OWN_TOOLS = [SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, NOTES_CALL, OFFER_CALL, ...FINDING_CALLS];
+const OWN_TOOLS = [
+  SHOW_TOOL,
+  PROPOSE_TOOL,
+  REPORT_TOOL,
+  ATTACK_CALL,
+  NOTES_CALL,
+  OFFER_CALL,
+  LOOK_CALL,
+  GO_CALL,
+  ...FINDING_CALLS,
+];
 const noteEdits = (t, used, at) => {
   t.touched ??= new Map();
   for (const { name, input } of used) {
@@ -396,6 +410,9 @@ export function petSessions({
       if (block?.type === 'tool_use' && block.name === PROPOSE_TOOL) {
         void makeDraft(t, block);
       }
+      if (block?.type === 'tool_use' && block.name === GO_CALL) {
+        void showPlace(t.id, block);
+      }
       if (block?.type === 'tool_use' && t.role && Object.hasOwn(CONTRACT, block.name)) {
         CONTRACT[block.name](t, draftId(block.id), block.input ?? {});
       }
@@ -429,6 +446,11 @@ export function petSessions({
       apply(t, { type: 'pet/draft', id, patch, ...(note ? { note: note.text, tone: note.tone } : {}) });
       save(t);
     }
+  }
+
+  async function showPlace(id, block) {
+    const found = await lookUp(root, block.input, codebaseOf).catch(() => null);
+    patchDraft(id, draftId(block.id), found?.ok ? { state: 'open', place: found.place } : { state: 'failed' });
   }
 
   async function makeDraft(t, block) {
@@ -832,6 +854,17 @@ export function petSessions({
     return { ok: true };
   }
 
+  function went({ id, item }) {
+    const t = need(id);
+    const going = t.state.items.find((one) => one.kind === 'going' && one.id === item);
+    if (!going?.place) {
+      throw new PetError(404, 'This place is gone.');
+    }
+    const first = going.state === 'open';
+    patchDraft(t.id, item, { state: 'opened' });
+    return { ok: true, first };
+  }
+
   function stop({ id }) {
     const t = need(id);
     if (t.state.meta.busy) {
@@ -1063,6 +1096,7 @@ export function petSessions({
     preview,
     answer,
     offer,
+    went,
     stop,
     set,
     setSize,

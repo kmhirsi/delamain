@@ -276,7 +276,7 @@ const CHANGE = {
   set: { files: [{ path: 'src/theme-store.js', change: 'new', delta: 20, note: 'reads and writes the choice' }] },
 };
 
-export function chatAgent({ paceMs = 0, change = CHANGE, offer = null } = {}) {
+export function chatAgent({ paceMs = 0, change = CHANGE, offer = null, replies = [] } = {}) {
   const heard = [];
   let calls = 0;
   const start = (argv) => {
@@ -316,6 +316,18 @@ export function chatAgent({ paceMs = 0, change = CHANGE, offer = null } = {}) {
         say({ type: 'control_request', request_id: `ask-${id}`, request });
         const behaviour = await chat.asked.promise;
         done(behaviour === 'allow' ? 'Every test passes.' : 'Then I leave the tests alone.');
+        return;
+      }
+      const reply = replies.find(({ hears }) => hears.test(words));
+      if (reply) {
+        for (const [n, [tool, input, result]] of reply.calls.entries()) {
+          say(chatCall(`${id}-${n}`, tool, input));
+          say({
+            type: 'user',
+            message: { content: [{ type: 'tool_result', tool_use_id: `${id}-${n}`, content: result }] },
+          });
+        }
+        done(reply.says);
         return;
       }
       if (/redraw/iu.test(words)) {

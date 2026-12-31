@@ -10,7 +10,7 @@ import {
 } from './codebase-camera.mjs';
 import { badgeSpots } from './codebase-badges.mjs';
 import { drawWorld, hasLinks } from './codebase-draw.mjs';
-import { hashOf, hitAt, knownPlace, placeOf } from './codebase-focus.mjs';
+import { boxesOf, hashOf, hitAt, knownPlace, placeOf, placeRect } from './codebase-focus.mjs';
 import { filesOf, languageShares } from './codebase-language.mjs';
 import {
   GROUP_ROWS,
@@ -89,6 +89,7 @@ import { failureOf } from '../../shell/failure.mjs';
 import { openFileItems } from './codebase-open.mjs';
 import { fileMarks, onFileMarks, openFile, tellMapFacts } from '../../shell/editor-seat.mjs';
 import { petRect } from '../../shell/pet-ask.mjs';
+import { onSpot } from '../../shell/arrival.mjs';
 import { PHONE } from '../../shell/device.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { architectureContext } from './codebase-context.mjs';
@@ -812,6 +813,21 @@ function stage(base, laid, changed, draft = null) {
     const p = worldPoint(at);
     return world.stories.find((one) => insideOf(one.rect, p))?.id ?? null;
   };
+  onSpot((wanted) => {
+    if (wanted.view !== 'codebase' || routeNow().view !== 'codebase' || !canvas.isConnected || !view.camera || !place) {
+      return null;
+    }
+    const files = boxesOf(world, place.part).flatMap((part) => part.areas.flatMap((area) => area.files));
+    const rect = files.find((one) => one.path === wanted.file)?.rect ?? placeRect(world, place);
+    const { left, top } = canvas.getBoundingClientRect();
+    const { x, y, scale } = view.camera;
+    return {
+      x: left + rect.x * scale + x,
+      y: top + rect.y * scale + y,
+      width: rect.width * scale,
+      height: rect.height * scale,
+    };
+  });
   const roomNow = () => {
     const { width, height, bottom } = size();
     const shownBox = contract?.el ?? box;

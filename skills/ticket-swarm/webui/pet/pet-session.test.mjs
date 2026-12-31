@@ -740,6 +740,8 @@ describe('the pet prompt', () => {
       'mcp__swarm-home__report_attack',
       'mcp__swarm-home__report_design_notes',
       'mcp__swarm-home__offer_run_app',
+      'mcp__swarm-home__look',
+      'mcp__swarm-home__go',
       'mcp__swarm-home__findings',
       'mcp__swarm-home__accept_findings',
       'mcp__swarm-home__reopen_findings',

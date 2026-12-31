@@ -23,6 +23,7 @@ import { opensChooser } from './chat-chooser.mjs';
 import { bubblesOf, chatRow, chatsShown, pastRow } from './pet-chats.mjs';
 import { isPlain, onPlain, openPlain, placePlain, plainShows } from './plain-chats.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
+import { arrive as arriveAt } from './arrival.mjs';
 import { addOffer } from './run-app-offer.mjs';
 import {
   PANEL,
@@ -192,6 +193,7 @@ const talk = chatLog(log, {
   reply: (id, choice, answers) => void reply(id, choice, answers),
   draft: (act, id, message) => void settleDraft(act, id, message),
   offer: (choice, offer) => void settleOffer(choice, offer),
+  go: (item) => void goTo(item),
   stopTask: (task) => void stopTask(task),
   empty: () => emptyEl(),
   waits: () => Boolean(state.id) && !state.thread,
@@ -1188,6 +1190,7 @@ async function submit(message, shown) {
   draw();
   log.scrollTop = log.scrollHeight;
   const answer = await petPost('/pet/send', { ...(state.id && { id: state.id }), ...message, settings: settingsNow() });
+  sentFromHere.add(answer.id ?? state.id);
   if (state.turn !== turnNow) {
     return !answer.error;
   }
@@ -1222,6 +1225,17 @@ async function reply(ask, choice, answers) {
 
 async function settleDraft(act, id, message) {
   told(await draftAct(act, id, { message }));
+}
+
+const wentTo = new Set();
+const sentFromHere = new Set();
+
+async function goTo(item, { once = false } = {}) {
+  wentTo.add(item.id);
+  const answer = await petPost('/pet/went', { id: state.id, item: item.id });
+  if (told(answer) && (answer.first || !once)) {
+    arriveAt(item.place, { fold: petFold, follow: keepChat });
+  }
 }
 
 const offering = new Set();
@@ -1303,6 +1317,12 @@ const HANDED_IN = new Set(['audited', 'attacked', 'noted']);
 const auditsIn = (thread) =>
   (thread?.items ?? []).filter((item) => HANDED_IN.has(item.kind) && item.state === 'taken').length;
 
+function askedPlace(thread) {
+  const item = thread.items.findLast((one) => one.kind === 'going');
+  const moves = sentFromHere.has(state.id) && state.open && !document.hidden && item?.asked && item.state === 'open';
+  return moves && !wentTo.has(item.id) ? item : null;
+}
+
 function onThread(answer) {
   const before = draftsOf(state.thread);
   const audits = auditsIn(state.thread);
@@ -1317,6 +1337,10 @@ function onThread(answer) {
     state.pending = null;
   }
   draw();
+  const asked = askedPlace(state.thread);
+  if (asked) {
+    void goTo(asked, { once: true });
+  }
 }
 
 const poll = followChat({
@@ -1337,6 +1361,10 @@ function restartPoll() {
 
 let carried = null;
 
+function keepChat(hash) {
+  carried = { view: threadKey(parseHash(hash).view), id: state.id };
+}
+
 document.addEventListener(
   'click',
   (event) => {
@@ -1355,7 +1383,6 @@ function onRoute() {
     state.history = false;
     box.close();
     const id = carriedTo(carried, view) ?? read(`thread.${threadKey(view)}`, null);
-    carried = null;
     if (id !== state.id) {
       leave();
       state.id = id;
@@ -1364,6 +1391,7 @@ function onRoute() {
       restartPoll();
     }
   }
+  carried = null;
   draw();
 }
 

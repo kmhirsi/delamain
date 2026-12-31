@@ -252,6 +252,30 @@ export function shownLink(item) {
   );
 }
 
+export function goCard(item, onGo) {
+  const { state, place } = item;
+  if (!place) {
+    return state === 'building' ? null : draftLine('gone', 'skip', `Not found on the page: ${item.name}`);
+  }
+  const act = () => onGo?.(item);
+  if (state === 'opened') {
+    return h(
+      'p',
+      { class: 'talk-answered talk-draft-line', 'data-state': 'yes' },
+      icon('target'),
+      h('span', {}, 'Opened ', h('b', {}, place.name), ` ${place.trail[0]}`),
+      btn(`Show ${place.name} again`, 'Again', act, { cls: 'ghost' }),
+    );
+  }
+  return h(
+    'div',
+    { class: 'talk-ask talk-draft talk-go', role: 'group', 'aria-label': `A place: ${place.name}` },
+    h('span', { class: 'ck-ico', 'data-tone': 'blue' }, icon('target')),
+    h('span', {}, h('b', {}, place.name), h('small', {}, place.trail.join(' › '))),
+    btn(`Show ${place.name}`, 'Show it', act, { cls: '' }),
+  );
+}
+
 const DRAFT_ICONS = { codebase: 'structure', design: 'stories', ui: 'layers' };
 const DRAFT_WAITS = { accept: 'Writing…', discard: 'Dropping…', commit: 'Committing…' };
 
@@ -490,7 +514,7 @@ export function auditCard(item) {
   );
 }
 
-export function talkItem(item, { key, open, onReply, onDraft, onChange, onOffer, ctx = open } = {}) {
+export function talkItem(item, { key, open, onReply, onDraft, onChange, onOffer, onGo, ctx = open } = {}) {
   switch (item.kind) {
     case 'you':
       return youBubble(item, ctx);
@@ -502,6 +526,8 @@ export function talkItem(item, { key, open, onReply, onDraft, onChange, onOffer,
       return askCard(item, onReply, ctx);
     case 'shown':
       return shownLink(item);
+    case 'going':
+      return goCard(item, onGo);
     case 'proposed':
       return draftCard(item, onDraft, ctx);
     case 'offered':

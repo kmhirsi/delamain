@@ -7,6 +7,7 @@ import { ATTACK_SPEC, ATTACK_TOOL, runReported } from './attack-tool.mjs';
 import { REPORT, REPORT_SPEC, runReport } from './audit-tool.mjs';
 import { NOTES, NOTES_SPEC, runNotes } from './notes-tool.mjs';
 import { OFFER_APP, OFFER_APP_SPEC, runOffer } from './run-app-tool.mjs';
+import { APP_SPECS, APP_TOOLS, runApp } from './app-tools.mjs';
 import { FINDING_SPECS, FINDING_TOOLS, runFindings } from './finding-tools.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
 
@@ -100,6 +101,9 @@ function check(args, tool) {
   if (FINDING_TOOLS.includes(tool)) {
     return runFindings(tool, args);
   }
+  if (APP_TOOLS.includes(tool)) {
+    return runApp(tool, args, ROOT);
+  }
   if (tool === REPORT) {
     return runReport(args, ROOT);
   }
@@ -132,6 +136,7 @@ const TOOLS = [
       )}. The draft shows in the chat with its diff and on the view; the owner accepts it, discards it or asks for a change. Each call carries the whole change against the files on disk.`,
     inputSchema: PROPOSE_SCHEMA,
   },
+  ...APP_SPECS,
   REPORT_SPEC,
   ATTACK_SPEC,
   NOTES_SPEC,

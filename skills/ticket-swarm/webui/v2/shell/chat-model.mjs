@@ -16,6 +16,7 @@ export const ACTS = {
 export const KINDS = {
   think: { icon: 'think', tone: 'purple', act: 'think', one: 'thought', many: () => 'thought' },
   read: { icon: 'file', tone: 'blue', act: 'look', one: 'read 1 file', many: (n) => `read ${n} files` },
+  look: { icon: 'eye', tone: 'blue', act: 'look', one: 'looked at 1 thing', many: (n) => `looked at ${n} things` },
   search: { icon: 'search', tone: 'blue', act: 'look', one: 'searched once', many: (n) => `searched ${n} times` },
   web: { icon: 'globe', tone: 'blue', act: 'look', one: 'opened 1 page', many: (n) => `opened ${n} pages` },
   edit: { icon: 'pencil', tone: 'green', act: 'change', one: 'changed 1 file', many: (n) => `changed ${n} files` },

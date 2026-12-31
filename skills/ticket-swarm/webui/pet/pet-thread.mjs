@@ -1,5 +1,6 @@
 import { ATTACK_TOOL } from '../../mcp/attack-tool.mjs';
 import { REPORT } from '../../mcp/audit-tool.mjs';
+import { GO, LOOK } from '../../mcp/app-tools.mjs';
 import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
 import { CHANGE, DRAW, toolsOf } from '../../mcp/contract-tools.mjs';
 import { NOTES } from '../../mcp/notes-tool.mjs';
@@ -27,6 +28,8 @@ export const REPORT_TOOL = callOf(REPORT);
 export const ATTACK_CALL = callOf(ATTACK_TOOL);
 export const NOTES_CALL = callOf(NOTES);
 export const OFFER_CALL = callOf(OFFER_APP);
+export const LOOK_CALL = callOf(LOOK);
+export const GO_CALL = callOf(GO);
 export const CHANGE_CALL = callOf(CHANGE);
 export const DRAW_CALL = callOf(DRAW);
 export const contractCalls = (lens) => toolsOf(lens).map((name) => callOf(name));
@@ -36,7 +39,7 @@ const HANDED_IN = new Map([
   [NOTES_CALL, 'noted'],
 ]);
 export const FINDING_CALLS = FINDING_TOOLS.map((name) => callOf(name));
-const MADE = new Set(['proposed', 'audited', 'attacked', 'noted', 'change', 'drawing']);
+const MADE = new Set(['going', 'proposed', 'audited', 'attacked', 'noted', 'change', 'drawing']);
 const TTL_5M = 5 * 60e3;
 const TTL_1H = 60 * 60e3;
 const THINK_MIN_MS = 400;
@@ -193,6 +196,17 @@ function addTool(next, block, { root, now }) {
         .slice(0, 4)
         .map((file) => ({ path: file.path })),
       facts: [],
+      state: 'building',
+    });
+    return;
+  }
+  if (block.name === GO_CALL) {
+    const { about, asked } = block.input ?? {};
+    push(next, {
+      kind: 'going',
+      id: draftId(block.id),
+      name: textIn(about, 120),
+      asked: asked === true,
       state: 'building',
     });
     return;
