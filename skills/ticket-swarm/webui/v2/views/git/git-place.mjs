@@ -108,11 +108,11 @@ function placeBox({ root, M, viewport: v, toScreen }) {
     box.style.transform = '';
     return;
   }
-  const card = root.querySelector('.g-cc')?.offsetWidth;
+  const card = root.querySelector('.g-cc');
   const [w, h] = [box.offsetWidth, box.offsetHeight];
   const r = rect ? toScreen(rect) : { x: v.width / 2 - 380, y: 80, w: 0, h: 0 };
   const min = root.querySelector('.g-dw') ? 364 : 10;
-  const max = v.width - (card ? card + 20 : 0) - 10;
+  const max = (card ? card.offsetLeft : v.width) - 10;
   let x = r.x + r.w + REACH;
   if (x + w > max) {
     const left = r.x - REACH - w;

@@ -153,7 +153,7 @@ async function removeAll(list) {
   await removeNext(list);
   Object.assign(S, { busy: null, cleaning: null, picks: [] });
   if (n > 0) {
-    const words = `Removed ${many(n, 'item')}, ${sizeWords(mb)} freed.${kept.length > 0 ? ' Branches are kept.' : ''}`;
+    const words = `Removed ${many(n, 'item')}, ${sizeWords(mb)} freed.${kept.length > 0 ? ' A copy is in Kept copies.' : ''}`;
     if (kept.length > 0) {
       undoToast(words, async () => {
         const back = await ask('/git/act', { act: 'restore', place: S.place, ids: kept });
