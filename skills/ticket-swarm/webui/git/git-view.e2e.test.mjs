@@ -78,7 +78,7 @@ test('changes are blocks of the map: open one, stage a block, commit it', OPTION
   assert.match(git('status', '--porcelain'), /^ ?M src\/api\/cart\.mjs$/mu);
 });
 
-test('Ctrl Enter while a file is still being staged commits once it is', OPTIONS, async (t) => {
+test('Ctrl Enter right after the last letter commits, also while a file is still being staged', OPTIONS, async (t) => {
   const { page, git } = await open(t);
   await mark(page, 'src/api/cart.mjs').click();
   await page.route('**/git/act', async (route) => {
@@ -86,8 +86,11 @@ test('Ctrl Enter while a file is still being staged commits once it is', OPTIONS
     await route.continue();
   });
   await act(box(page), 'stage', 'src/api/cart.mjs').click();
-  await page.locator('#git-message').fill('Pressed early');
-  await page.keyboard.press('Control+Enter');
+  await page.locator('#git-message').evaluate((field) => {
+    field.value = 'Pressed early';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }));
+  });
   await toast(page, 'Undo');
   assert.equal(git('log', '-1', '--format=%s'), 'Pressed early');
   assert.match(git('show', '--name-only', '--format=', 'HEAD'), /cart\.mjs/u);
