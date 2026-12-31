@@ -1,5 +1,6 @@
 import { h } from '../../shell/dom.mjs';
-import { STATIONS, stationsOf, staysSame } from '../../../plan/plan-stations.mjs';
+import { CONTRACT, STATIONS, stationsOf, staysSame } from '../../../plan/plan-stations.mjs';
+import { agentWord } from './plan-agents.mjs';
 import { glyph, ticketsState } from './plan-rail.mjs';
 import { keepOpen, viewsMenu, viewWord } from './plan-fresh.mjs';
 import { lensEmpty } from './plan-seat.mjs';
@@ -11,6 +12,8 @@ const last = STATIONS.length - 1;
 const boxes = new WeakMap();
 
 const nowIn = (stations) => stations.findIndex((one) => one.state === 'now');
+
+const toWork = ({ id, state }) => state === 'open' || (state === 'now' && CONTRACT.includes(id));
 
 function wordOf(session, station) {
   if (station.changed) {
@@ -29,7 +32,7 @@ function wordOf(session, station) {
   if (station.state === 'skipped') {
     return [staysSame(session) ? 'no change' : 'no screen', false];
   }
-  if (station.state === 'open' && !viewWord(session, station.id)) {
+  if (toWork(station) && !viewWord(session, station.id)) {
     return [lensEmpty(session, station.id) ? 'not started' : 'to approve', false];
   }
   const view = station.state === 'done' ? null : viewWord(session, station.id);
@@ -50,7 +53,9 @@ function refuse(box, el, tip, why) {
 }
 
 function stationButton(session, station, { box, at, shown, tip }) {
-  const [word, tone, lead] = wordOf(session, station);
+  const own = wordOf(session, station);
+  const said = agentWord(session.id, station.id);
+  const [word, tone, lead] = said ?? own;
   const warn = tone === true || tone === 'amber' || tone === 'red';
   const el = h(
     'button',
@@ -69,7 +74,12 @@ function stationButton(session, station, { box, at, shown, tip }) {
     h('b', {}, station.name),
     h(
       'small',
-      { 'data-warn': warn ? 'true' : null, 'data-tone': typeof tone === 'string' ? tone : null },
+      {
+        'data-warn': warn ? 'true' : null,
+        'data-word': own[0],
+        'data-agent': said ? 'true' : null,
+        'data-tone': typeof tone === 'string' ? tone : null,
+      },
       lead ? h('span', { class: 'vf-lead' }, `${lead} `) : null,
       word,
     ),
@@ -83,6 +93,22 @@ function stationButton(session, station, { box, at, shown, tip }) {
     }
   });
   return el;
+}
+
+export function stationWords(track, plan) {
+  for (const lens of track ? CONTRACT : []) {
+    const small = track.querySelector(`[data-item="tile:${lens}"] > small`);
+    const [word, tone] = agentWord(plan, lens) ?? [];
+    if (small && word) {
+      small.dataset.agent = 'true';
+      small.dataset.tone = tone;
+      small.textContent = word;
+    } else if (small?.dataset.agent) {
+      delete small.dataset.agent;
+      delete small.dataset.tone;
+      small.textContent = small.dataset.word;
+    }
+  }
 }
 
 export function trackOf(session, fx = {}, { shown = null, works = false, share = 0 } = {}) {

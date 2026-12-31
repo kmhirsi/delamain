@@ -861,6 +861,7 @@ export function petSessions({
           provider: settings?.provider ?? 'claude',
           model: settings?.model ?? null,
           failed: Boolean(state?.meta?.error),
+          waits: (state?.items ?? []).some((item) => item.kind === 'change' && item.state === 'open'),
           born: state?.items?.find((item) => item.kind === 'you')?.at ?? updated,
         };
         rows.set(name, { stamp, row });
@@ -881,7 +882,12 @@ export function petSessions({
     return names
       .map(savedRow)
       .filter(Boolean)
-      .map((row) => Object.assign({}, row, standing(threads.get(row.id), row)))
+      .map(({ waits, ...row }) => {
+        const live = threads.get(row.id);
+        const stands = standing(live, row);
+        const at = waits && stands.at === 'done' ? 'need' : stands.at;
+        return Object.assign(row, stands, { at, began: live?.state.meta.began ?? null });
+      })
       .toSorted((a, b) => b.updated - a.updated)
       .slice(0, LIST_MAX);
   }

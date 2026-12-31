@@ -2276,6 +2276,7 @@ pre.ck-preview {
 .talk-draft-hint {
   flex: 1 1 10rem;
   min-width: 0;
+  white-space: normal;
 }
 
 .talk-draft-see {
@@ -2394,4 +2395,43 @@ pre.ck-preview {
   .side-grip {
     width: var(--space-4);
   }
+}
+
+.talk-change-rows {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.talk-change-rows > li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.talk-change-rows .chip {
+  flex: none;
+  min-width: 4.5rem;
+  text-align: center;
+}
+
+.talk-change-what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.talk-change-more > summary {
+  color: var(--muted);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.talk-change-done {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
 }

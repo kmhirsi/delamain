@@ -264,7 +264,76 @@ function end(child) {
   });
 }
 
-export function planner({ paceOf = () => 0, refactor = null } = {}) {
+const chatCall = (id, tool, input) => ({
+  type: 'assistant',
+  message: { id: `m-${id}`, content: [{ type: 'tool_use', id, name: `mcp__swarm-home__${tool}`, input }] },
+});
+
+const CHANGE = {
+  title: 'Keep the choice in its own file',
+  set: { files: [{ path: 'src/theme-store.js', change: 'new', delta: 20, note: 'reads and writes the choice' }] },
+};
+
+export function chatAgent({ paceMs = 0, change = CHANGE } = {}) {
+  const heard = [];
+  let calls = 0;
+  const start = (argv) => {
+    const child = fakeChild();
+    const role = argv[argv.indexOf('--append-system-prompt') + 1];
+    const chat = { role, stopped: null };
+    const say = (event) => child.stdout.write(`${JSON.stringify(event)}\n`);
+    const done = (text) => {
+      say({ type: 'assistant', message: { id: `t-${calls}`, content: [{ type: 'text', text }] } });
+      say({ type: 'result', subtype: 'success', result: text, total_cost_usd: 0.03 });
+    };
+    const hear = async (text) => {
+      const words = text.split('MESSAGE OF THE OWNER:\n').at(-1);
+      heard.push({ role, text, words });
+      calls += 1;
+      say({ type: 'system', subtype: 'init', session_id: CLAUDE, model: 'opus' });
+      say({ type: 'system', subtype: 'status', status: 'requesting' });
+      const id = `call-${calls}`;
+      const read = { type: 'tool_use', id: `r-${id}`, name: 'Read', input: { file_path: 'src/app.js' } };
+      say({ type: 'assistant', message: { id: `w-${id}`, content: [read] } });
+      await sleep(paceMs);
+      if (/wait/iu.test(words)) {
+        chat.stopped = Promise.withResolvers();
+        await chat.stopped.promise;
+        say({ type: 'result', subtype: 'error_during_execution', is_error: true, total_cost_usd: 0.03 });
+        return;
+      }
+      if (/redraw/iu.test(words)) {
+        say(chatCall(id, 'draw_screen', { screen: 'settings', ask: words }));
+        done('The designer draws it now.');
+        return;
+      }
+      if (/^change/iu.test(words)) {
+        say(chatCall(id, 'propose_change', change));
+        done('It adds one file for the choice.');
+        return;
+      }
+      done('Because `src/app.js` draws every page. This was a question, so nothing changed.');
+    };
+    child.stdin.on('data', (data) => {
+      for (const line of String(data).trim().split('\n')) {
+        const event = JSON.parse(line);
+        if (event.type === 'user') {
+          const { content } = event.message;
+          void hear(typeof content === 'string' ? content : content.map((part) => part.text ?? '').join('\n'));
+        } else if (event.request?.subtype === 'interrupt') {
+          chat.stopped?.resolve();
+        }
+      }
+    });
+    child.stdin.on('finish', () => end(child));
+    return child;
+  };
+  return { heard, start };
+}
+
+const isChat = (argv) => Array.isArray(argv) && argv.includes('--input-format') && argv.includes('--mcp-config');
+
+export function planner({ paceOf = () => 0, refactor = null, chat = chatAgent() } = {}) {
   const script = refactor ? refactorTurns(refactor.seen ?? []) : TURNS;
   const turns = [];
   const gates = new Map();
@@ -294,6 +363,9 @@ export function planner({ paceOf = () => 0, refactor = null } = {}) {
     end(child);
   };
   const spawn = (_command, argv, options = {}) => {
+    if (isChat(argv) && argv.includes('--append-system-prompt')) {
+      return chat.start(argv);
+    }
     const child = fakeChild();
     let heard = '';
     child.stdin.on('data', (chunk) => {
@@ -308,6 +380,7 @@ export function planner({ paceOf = () => 0, refactor = null } = {}) {
   return {
     spawn,
     turns,
+    chat,
     hold: (name) => gates.set(name, Promise.withResolvers()),
     release: (name) => {
       gates.get(name)?.resolve();
@@ -317,11 +390,11 @@ export function planner({ paceOf = () => 0, refactor = null } = {}) {
   };
 }
 
-export async function planWalk({ paceOf, issueMs = 0, refactor = null } = {}) {
+export async function planWalk({ paceOf, issueMs = 0, refactor = null, chat = chatAgent() } = {}) {
   const home = mkdtempSync(path.join(tmpdir(), 'plan-walk-'));
   const root = writeRepo(home);
   writeSceneFiles(root, Object.assign(scene('empty', root), { walks: { ...walkFiles(false), 'index.html': '' } }));
-  const agent = planner({ paceOf, refactor });
+  const agent = planner({ paceOf, refactor, chat });
   const tracker = fakeTracker();
   const exec = async (argv) => {
     if (argv.includes('create')) {
