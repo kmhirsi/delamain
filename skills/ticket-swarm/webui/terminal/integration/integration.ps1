@@ -58,16 +58,17 @@ function global:__dl_took($span) {
 }
 
 function global:__dl_folder([string]$path) {
-  $home1 = $HOME.TrimEnd('\')
+  $slash = [IO.Path]::DirectorySeparatorChar
+  $home1 = $HOME.TrimEnd($slash)
   if ($path -eq $home1) {
     return '~'
   }
-  if ($path.StartsWith("$home1\", [StringComparison]::OrdinalIgnoreCase)) {
+  if ($path.StartsWith("$home1$slash", [StringComparison]::OrdinalIgnoreCase)) {
     $path = '~' + $path.Substring($home1.Length)
   }
-  $parts = $path.Split('\')
+  $parts = $path.Split($slash)
   if ($path.Length -gt 60 -and $parts.Length -gt 5) {
-    $path = @($parts[0], '...') + $parts[-3..-1] -join '\'
+    $path = @($parts[0], '...') + $parts[-3..-1] -join $slash
   }
   return $path
 }
