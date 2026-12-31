@@ -80,6 +80,8 @@ function actionsOf(model, tickets) {
   );
   const panel = { id: 'panel', label: 'Open or close the Panel', run: (app) => app.panel() };
   const terminal = { id: 'terminal', label: 'Open or close the terminal', run: (app) => app.terminal?.() };
+  const runApp = { id: 'run-app', label: 'Run app: start or stop', run: (app) => app.runApp?.() };
+  const chooseApp = { id: 'run-choose', label: 'Run app: choose what to run', run: (app) => app.chooseApp?.() };
   const repos = { id: 'repos', label: 'Switch repo', run: (app) => app.repos?.() };
   const branches = { id: 'branches', label: 'Switch branch', run: (app) => app.branches?.() };
   return [
@@ -89,6 +91,8 @@ function actionsOf(model, tickets) {
     ...views,
     panel,
     terminal,
+    runApp,
+    chooseApp,
     repos,
     branches,
   ];

@@ -6,8 +6,9 @@ import { shellGlyph } from './terminal-glyphs.mjs';
 import { agoWords, searchHistory, tookWords } from './terminal-line.mjs';
 import { openMenu } from './terminal-menu.mjs';
 import { fontReady, terminalPane } from './terminal-pane.mjs';
+import { runCrash, runTabDot, runTools } from './terminal-run.mjs';
 import { onThemeChange } from './terminal-theme.mjs';
-import { sendCode, terminalWire, turnOn } from './terminal-wire.mjs';
+import { sendCode, turnOn } from './terminal-wire.mjs';
 
 const KEPT = 'delamain.terminal.dock';
 const LEAST = 140;
@@ -53,7 +54,7 @@ const setHeight = (px) => {
   return height;
 };
 
-export function terminalDock({ dock, say, draft, closed }) {
+export function terminalDock({ dock, say, draft, wire, runs, closed }) {
   const panes = new Map();
   const lists = new Map();
   const news = new Map();
@@ -64,12 +65,16 @@ export function terminalDock({ dock, say, draft, closed }) {
   let group = kept().group ?? null;
   let front = null;
   let started = false;
+  let quiet = false;
+  let awaited = null;
   let held = false;
   let asked = 0;
 
   const tabs = h('div', { class: 'tm-tabs', role: 'tablist', 'aria-label': 'Terminals' });
   const stage = h('div', { class: 'tm-stage' });
   const notice = h('div', { class: 'tm-notice', hidden: true });
+  const crash = h('div', { class: 'tm-crash', role: 'alert', hidden: true });
+  const runBar = h('span', { class: 'tm-new' });
   const keys = h('div', { class: 'tm-keys', role: 'toolbar', 'aria-label': 'Keys' });
   const grip = h('div', {
     class: 'tm-grip',
@@ -80,7 +85,6 @@ export function terminalDock({ dock, say, draft, closed }) {
     title: 'Drag, or use the arrow keys. Double-click for the whole page.',
   });
 
-  const wire = terminalWire({ onMessage: take, onState });
   const { send } = wire;
 
   const inGroup = (name) => [...panes.values()].filter((pane) => groupOf(pane) === name);
@@ -103,6 +107,18 @@ export function terminalDock({ dock, say, draft, closed }) {
     });
   };
 
+  const runOf = (pane) => {
+    const key = pane?.brief().run?.key;
+    return key ? runs.runOf(key) : null;
+  };
+  function drawRun() {
+    const run = runOf(front);
+    runBar.replaceChildren(...runTools({ run, runs, tool }));
+    const told = runCrash({ run, panes: inGroup(group), draft });
+    crash.replaceChildren(...told);
+    crash.hidden = told.length === 0;
+  }
+
   function drawTabs() {
     const list = groups().map((name) => {
       const mine = inGroup(name);
@@ -111,6 +127,7 @@ export function terminalDock({ dock, say, draft, closed }) {
       const own = [lead, ...mine].map((pane) => pane.brief().name).find(Boolean);
       const fresh = name === group ? null : news.get(name);
       const words = own ?? shell;
+      const run = runOf(lead);
       const tab = h(
         'button',
         {
@@ -121,7 +138,7 @@ export function terminalDock({ dock, say, draft, closed }) {
           title: [words, cwd, running && `Runs ${running}`, 'Double-click to rename'].filter(Boolean).join('\n'),
           'data-news': fresh ?? null,
         },
-        shellGlyph(face),
+        run ? runTabDot(run) : shellGlyph(face),
         h('span', { class: 'tm-tab-name' }, words),
         mine.length > 1 && h('small', {}, `${mine.length}`),
         phase === 'running' && ended === null && h('i', { class: 'spinner' }),
@@ -132,6 +149,7 @@ export function terminalDock({ dock, say, draft, closed }) {
       return h('div', { class: 'tm-tab-seat', 'data-on': name === group }, tab, shut);
     });
     tabs.replaceChildren(...list);
+    drawRun();
   }
 
   function rename(pane, tab) {
@@ -561,6 +579,7 @@ export function terminalDock({ dock, say, draft, closed }) {
   function onState(state, status = {}) {
     dock.dataset.state = state;
     if (state === 'open') {
+      send({ t: 'hello' });
       tell();
     } else if (state === 'lost') {
       tell(
@@ -618,7 +637,7 @@ export function terminalDock({ dock, say, draft, closed }) {
     field.focus();
   }
 
-  function addPane(terminal) {
+  function addPane(terminal, old = null) {
     const last = inGroup(terminal.group).at(-1)?.el;
     const pane = terminalPane({
       terminal,
@@ -629,7 +648,18 @@ export function terminalDock({ dock, say, draft, closed }) {
       say,
       seat: (el) => (last ? last.after(el) : stage.append(el)),
     });
-    panes.set(terminal.id, pane);
+    const order = [...panes];
+    const place = old ? order.findIndex(([, one]) => one === old) : order.length;
+    order.splice(place, old ? 1 : 0, [terminal.id, pane]);
+    panes.clear();
+    for (const [id, one] of order) {
+      panes.set(id, one);
+    }
+    if (old) {
+      old.end();
+      lists.delete(old.id);
+      front = front === old ? pane : front;
+    }
     return pane;
   }
 
@@ -647,21 +677,27 @@ export function terminalDock({ dock, say, draft, closed }) {
       void fontReady().then(() => restore(message.terminals));
     } else if (message.t === 'opened') {
       void fontReady().then(() => {
-        const pane = addPane(message.terminal);
-        if (message.ask === asked) {
+        const old = panes.get(message.replaces);
+        const here = old && groupOf(old) === group;
+        const pane = addPane(message.terminal, old);
+        if (here && group !== message.terminal.group) {
+          show(message.terminal.group, false);
+        } else if (message.ask === asked) {
           front = pane;
           show(message.terminal.group);
         } else {
-          pane.el.hidden = true;
+          pane.el.hidden = groupOf(pane) !== group;
+          layOut();
           drawTabs();
         }
         pane.show();
+        showAwaited();
       });
     } else if (message.t === 'closed') {
       drop(message.id);
     } else if (message.t === 'history') {
       lists.set(message.id, message.items);
-    } else if (message.t === 'error') {
+    } else if (message.t === 'error' && !String(message.ask).startsWith('run:')) {
       say(message.text, 'red');
     } else {
       relay(message);
@@ -702,10 +738,28 @@ export function terminalDock({ dock, say, draft, closed }) {
       (panes.get(terminal.id) ?? addPane(terminal)).show();
     }
     if (panes.size === 0) {
-      open();
+      if (awaited === null) {
+        startEmpty();
+      }
       return;
     }
-    show(groups().includes(group) ? group : groups()[0], !dock.hidden);
+    show(groups().includes(group) ? group : groups()[0], !dock.hidden && !quiet);
+    showAwaited();
+  }
+  function startEmpty() {
+    if (quiet) {
+      hide();
+    } else {
+      open();
+    }
+  }
+  function showAwaited() {
+    const pane = [...panes.values()].findLast((one) => one.brief().run?.key === awaited);
+    if (awaited !== null && pane) {
+      awaited = null;
+      front = pane;
+      show(groupOf(pane), false);
+    }
   }
   function drop(id) {
     const pane = panes.get(id);
@@ -765,6 +819,7 @@ export function terminalDock({ dock, say, draft, closed }) {
       tabs,
       h('span', { class: 'tm-new' }, plus, more),
       h('span', { class: 'tm-gap' }),
+      runBar,
       tool('clock', 'History (Ctrl R)', () => front?.assist.ready() && recall(front)),
       tool('steer', 'Terminal settings', settings),
       tool('fit', 'Whole page, or back', () => whole()),
@@ -772,15 +827,18 @@ export function terminalDock({ dock, say, draft, closed }) {
     ),
     notice,
     stage,
+    crash,
     keys,
   );
+  runs.on(drawTabs);
   onThemeChange(() => {
     for (const pane of panes.values()) {
       pane.paint();
     }
   });
 
-  function reveal() {
+  function reveal({ quiet: still = false } = {}) {
+    quiet = still;
     dock.hidden = false;
     keep({ open: true });
     if (kept().height) {
@@ -789,19 +847,29 @@ export function terminalDock({ dock, say, draft, closed }) {
     dock.toggleAttribute('data-whole', kept().whole ?? matchMedia(PHONE).matches);
     if (!started) {
       started = true;
+      wire.join({ onMessage: take, onState });
       void wire.connect();
       return;
     }
     if (panes.size === 0 && dock.dataset.state === 'open') {
-      open();
+      if (!still) {
+        open();
+      }
     } else if (group) {
-      show(group);
+      show(group, !still);
     }
+  }
+  function showRun(key) {
+    awaited = key;
+    if (dock.hidden || !started) {
+      reveal({ quiet: true });
+    }
+    showAwaited();
   }
   function hide() {
     dock.hidden = true;
     keep({ open: false });
     closed();
   }
-  return { reveal, hide };
+  return { reveal, hide, showRun };
 }
