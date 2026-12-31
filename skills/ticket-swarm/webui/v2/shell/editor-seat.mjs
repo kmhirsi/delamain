@@ -64,6 +64,26 @@ export function tellFileMarks(files) {
   }
 }
 
+const edge = { at: null, heard: new Set() };
+
+export const onFilesEdge = (listener) => edge.heard.add(listener);
+
+export function tellFilesEdge(at) {
+  if (at !== edge.at) {
+    edge.at = at;
+    for (const listener of edge.heard) {
+      listener(at);
+    }
+  }
+}
+
+const ROOM_MIN = 640;
+
+export const roomLeft = (x) => ({
+  w: edge.at !== null && x < edge.at && edge.at >= ROOM_MIN ? edge.at : innerWidth,
+  h: innerHeight,
+});
+
 export const mapFacts = () => map;
 
 export function onMapFacts(listener) {
