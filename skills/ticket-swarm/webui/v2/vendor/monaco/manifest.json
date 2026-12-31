@@ -1,0 +1,43 @@
+{
+  "name": "monaco-editor",
+  "version": "0.58.0",
+  "license": "MIT",
+  "files": {
+    "LICENSE.txt": {
+      "bytes": 1098,
+      "sha256": "33e4ff1a06ef62ba21788ea162564ee8165269a24a9ce6ef301837447eab0ac6"
+    },
+    "NOTICES.txt": {
+      "bytes": 63064,
+      "sha256": "790537262fc78a764e121e6b92b959bcd3f5c310b47d9d9b9e92e17fe0af5336"
+    },
+    "codicon.ttf": {
+      "bytes": 154520,
+      "sha256": "64027d2f24db48f81abe77f68c82e6aa70ee50e4827e1b6c3dd2b99170100a14"
+    },
+    "css.worker.mjs": {
+      "bytes": 1122560,
+      "sha256": "57cd897fa49dd468952cf0c998b8d43d9a21713c47d244e3d20e970af818b701"
+    },
+    "editor.worker.mjs": {
+      "bytes": 345617,
+      "sha256": "4bd90a493197fa9a30fd5843f365ffadb3d2a491572f38429ae919acef06a815"
+    },
+    "html.worker.mjs": {
+      "bytes": 786210,
+      "sha256": "f3a5e9c8469eb1feccea4511f13b5e3827eff78187088f5b141ce3b8b08a3bf9"
+    },
+    "json.worker.mjs": {
+      "bytes": 475664,
+      "sha256": "a4c6f27df9d96bb22ccbec54fd6342089dfa99418bdc880e04306e5fe8b656d7"
+    },
+    "monaco.css": {
+      "bytes": 180162,
+      "sha256": "815708059d02c71332e4b52890c8f7ba22eb2fc7ded1ea926a1d126f97613109"
+    },
+    "monaco.mjs": {
+      "bytes": 4604943,
+      "sha256": "614712b36379d291c024d4ce5f8e681310574447e0f9ff9b9bfd8cf666cad128"
+    }
+  }
+}
