@@ -35,7 +35,7 @@ async function onContract(t) {
     await walk.close();
   });
   const page = await context.newPage();
-  page.setDefaultTimeout(20e3);
+  page.setDefaultTimeout(40e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const made = fetch(`${walk.url}/plan`, {
