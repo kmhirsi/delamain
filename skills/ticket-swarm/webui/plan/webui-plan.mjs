@@ -1,10 +1,10 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { processAlive } from '../../runner/files.mjs';
-import { listFiles, readJson, knownUnits } from '../../runner/interface-files.mjs';
+import { listFiles, readJson, knownUnits, renameRetry } from '../../runner/interface-files.mjs';
 import { warnings } from './webui-draft-hints.mjs';
 import { listLessons } from '../insights/webui-lessons.mjs';
 import { changeDraft, mergedDraft } from './webui-plan-edit.mjs';
@@ -138,7 +138,7 @@ function save(home, session) {
   const { turnPid = process.pid, ...rest } = session;
   const next = { ...rest, updatedAt: new Date().toISOString(), ...(rest.state === 'thinking' && { turnPid }) };
   writeFileSync(`${file}.tmp`, `${JSON.stringify(next, null, 2)}\n`);
-  renameSync(`${file}.tmp`, file);
+  renameRetry(`${file}.tmp`, file);
   return next;
 }
 
@@ -466,7 +466,7 @@ function moveSession(from, to, missing) {
     throw new PlanError(409, 'A session with this name is already there.');
   }
   mkdirSync(path.dirname(to), { recursive: true });
-  renameSync(from, to);
+  renameRetry(from, to);
 }
 
 export function setPlanner({ home = homedir(), id, model, effort }) {
