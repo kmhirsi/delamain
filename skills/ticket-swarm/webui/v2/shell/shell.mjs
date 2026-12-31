@@ -45,6 +45,7 @@ import { lostNote } from './lost-note.mjs';
 import { loseStreams, pageStream, refuseStreams, tryStreams } from './stream.mjs';
 import { takenWords } from './toast.mjs';
 import { applyTheme } from './theme.mjs';
+import { terminalSeat } from './terminal-seat.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 const state = {
@@ -383,6 +384,7 @@ const app = {
     byId('panel').hidden = false;
     renderPanel();
   },
+  terminal: () => void terminal.toggle(),
   repos: () => byId('repo-menu').showPopover(),
   branches: () => byId('branch-menu').showPopover(),
   post: (path, body) => post(path, body),
@@ -396,6 +398,13 @@ function branchChanged() {
   renderBars();
   void renderView();
 }
+
+const terminal = terminalSeat({
+  dock: byId('terminal'),
+  button: byId('terminal-open'),
+  say: (words, tone = 'green') => notice(words, tone, false),
+  draft: petDraft,
+});
 
 function listenCommands() {
   const box = commandBox(() => state.model, app);

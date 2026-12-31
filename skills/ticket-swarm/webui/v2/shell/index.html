@@ -44,6 +44,8 @@
     <link rel="stylesheet" href="/v2/views/guide/guide.css" />
     <link rel="stylesheet" href="/v2/views/start/start.css" />
     <link rel="stylesheet" href="/v2/views/projects/projects.css" />
+    <link rel="stylesheet" href="/v2/vendor/xterm.css" />
+    <link rel="stylesheet" href="/v2/views/terminal/terminal.css" />
     <link rel="stylesheet" href="/v2/shell/talk.css" />
     <link rel="stylesheet" href="/v2/shell/chat.css" />
     <link rel="stylesheet" href="/v2/shell/pet.css" />
@@ -211,6 +213,7 @@
         </div>
         <pre id="panel-text"></pre>
       </section>
+      <section id="terminal" aria-label="Terminal" hidden></section>
       <footer class="statusbar">
         <a id="lead" href="#inbox" data-tone="grey"><span id="lead-text">Connecting</span></a>
         <button
@@ -231,6 +234,19 @@
         <a id="status-origin" href="#map" hidden>Fetch from origin failed</a>
         <button type="button" id="status-git" aria-expanded="false" hidden></button>
         <a id="status-unused" href="#git/cleanup" hidden></a>
+        <button
+          type="button"
+          class="term-open"
+          id="terminal-open"
+          aria-controls="terminal"
+          aria-expanded="false"
+          title="Terminal (Ctrl `)"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M1.75 2.75h12.5v10.5H1.75zM4.25 6.25 6.5 8.25l-2.25 2M8 10.25h3.5" />
+          </svg>
+          Terminal
+        </button>
         <span class="last" id="status-last"></span>
       </footer>
       <div id="provider-menu" class="popover" popover aria-label="Provider usage">
