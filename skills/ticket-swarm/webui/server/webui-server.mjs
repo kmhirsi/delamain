@@ -18,7 +18,7 @@ import { providerChecks, startGate } from '../health/webui-health.mjs';
 import { orchestrators } from '../orchestrators/webui-orch.mjs';
 import { qualityRecords } from '../health/webui-quality.mjs';
 import { readyFor, sourcesOf } from './webui-ready.mjs';
-import { listenOn, reply } from './webui-http.mjs';
+import { BAD_ADDRESS, addressOfPage, listenOn, reply } from './webui-http.mjs';
 import { bindTrust, isRemote, localPage, makeTrust, remoteRefusal } from './webui-trust.mjs';
 import { REMOTE_OFF, remoteRoutes } from './webui-remote-routes.mjs';
 import { dropTrees, sweepTrees } from './webui-tree.mjs';
@@ -26,6 +26,7 @@ import { pageRoutes } from './webui-routes.mjs';
 import { briefOf } from '../setup/setup-routes.mjs';
 import { repairOffer } from '../setup/setup-state.mjs';
 import { chatsWaiting } from '../pet/pet-routes.mjs';
+import { terminalRoutes, vendorFiles } from '../terminal/terminal-routes.mjs';
 
 const HOST = '127.0.0.1';
 const PUSH_MS = 500;
@@ -52,6 +53,7 @@ const FILES = {
   '/plan/plan-answer.mjs': ['plan/plan-answer.mjs', 'text/javascript; charset=utf-8'],
   '/plan/plan-stations.mjs': ['plan/plan-stations.mjs', 'text/javascript; charset=utf-8'],
   '/runner/ladder/rubric.mjs': ['../runner/ladder/rubric.mjs', 'text/javascript; charset=utf-8'],
+  ...vendorFiles(),
 };
 const WEBUI = path.resolve(import.meta.dirname, '..');
 const V2 = path.join(WEBUI, 'v2');
@@ -62,6 +64,7 @@ const V2_TYPES = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2',
 };
 
 const parentOf = (base) => Number(/^parent\/(?<n>\d+)$/u.exec(base ?? '')?.groups.n) || null;
@@ -419,7 +422,7 @@ export function serveAsset(req, res, url) {
   }
 }
 
-function route({ hub, act, chat, remote, trust }, req, res) {
+function route({ hub, act, chat, remote, trust, terminal }, req, res) {
   bindTrust(req, makeTrust({ port: req.socket.localPort, remote: trust }));
   const page = localPage(req);
   if (page) {
@@ -431,8 +434,12 @@ function route({ hub, act, chat, remote, trust }, req, res) {
     reply(res, 403, { error: refusal });
     return;
   }
-  const url = new URL(req.url, `http://${HOST}`);
-  if (chat(req, res, url)) {
+  const url = addressOfPage(req);
+  if (url === null) {
+    reply(res, 400, { error: BAD_ADDRESS });
+    return;
+  }
+  if (terminal().http({ req, res, url }) || chat(req, res, url)) {
     return;
   }
   if (url.pathname === '/remote' && req.method === 'GET') {
@@ -579,8 +586,11 @@ export async function startServer({ root, port, remote, remoteTrust = () => null
   const { beat, ...routed } = await parts({ root, remote, ...options });
   const { hub, chat } = routed;
   const trust = remote ? () => remote.trust() : remoteTrust;
-  const server = createServer((req, res) => route({ ...routed, trust }, req, res));
+  let terminal = null;
+  const server = createServer((req, res) => route({ ...routed, trust, terminal: () => terminal }, req, res));
   await listenOn(server, port, HOST);
+  terminal = terminalRoutes({ root, home: options.home ?? root, port: server.address().port, trust });
+  server.on('upgrade', terminal.upgrade);
   const stopWatch = watchSwarm(root, hub.schedule);
   const { cache } = hub;
   const timed = [cache.stale, cache.closed, cache.branches, cache.features, cache.head];
@@ -606,6 +616,7 @@ export async function startServer({ root, port, remote, remoteTrust = () => null
     clearInterval(follow);
     clearInterval(pulse);
     hub.close();
+    terminal.close();
     stopWatch();
     server.close();
     server.closeAllConnections();
@@ -616,5 +627,7 @@ export async function startServer({ root, port, remote, remoteTrust = () => null
   const done = async () => {
     await Promise.all([loaded, joined]);
   };
-  return { url: `http://${HOST}:${server.address().port}/`, loaded: done, close };
+  const url = `http://${HOST}:${server.address().port}/`;
+  const pairUrl = () => `${url}v2/views/terminal/pair.html#${terminal.link()}`;
+  return { url, pairUrl, loaded: done, close };
 }

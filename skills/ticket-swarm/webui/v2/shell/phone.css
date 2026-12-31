@@ -13,6 +13,7 @@
       'setup' auto
       'main' minmax(0, 1fr)
       'panel' auto
+      'term' auto
       'status' auto
       'act' auto / minmax(0, 1fr);
     height: var(--seen, 100dvh);
