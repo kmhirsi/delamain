@@ -29,6 +29,9 @@ function wordOf(session, station) {
   if (station.id === 'tickets' && station.state !== 'done' && warnings > 0) {
     return [`${warnings} to check`, true];
   }
+  if (station.id === 'tickets' && !station.open && session.scopeState === 'approved') {
+    return ['after the contract', false];
+  }
   if (station.state === 'skipped') {
     return [staysSame(session) ? 'no change' : 'no screen', false];
   }
