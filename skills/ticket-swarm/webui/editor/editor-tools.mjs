@@ -3,7 +3,8 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { RefusalError } from '../server/webui-http.mjs';
-import { homeOf, languageIdOf } from './editor-language.mjs';
+import { homeOf } from './editor-language.mjs';
+import { languageIdOf } from './editor-languages.mjs';
 import { fileOfUri, languageServer } from './editor-lsp.mjs';
 import { programOnPath, runProgram, stopped } from './editor-programs.mjs';
 

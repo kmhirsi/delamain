@@ -1,90 +1,20 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { RefusalError } from '../server/webui-http.mjs';
 import { hashOf, plainOf } from './editor-text.mjs';
 import { usersOfName } from './editor-git.mjs';
+import { componentProps, locationsOf, textIn, typesIn, wordFrom } from './editor-props.mjs';
+import { withTypes } from './editor-rows.mjs';
 import { fileOfUri, languageServer } from './editor-lsp.mjs';
-import { programOnPath } from './editor-programs.mjs';
+import { hasSchema, LANGUAGES, languageIdOf, languageOf } from './editor-languages.mjs';
+import { programOnPath, runProgram } from './editor-programs.mjs';
 
 const SCRIPT_GLOBS = ['js', 'mjs', 'cjs', 'jsx', 'ts', 'mts', 'cts', 'tsx'].map((ext) => `*.${ext}`);
-const SCRIPTS = {
-  js: 'javascript',
-  mjs: 'javascript',
-  cjs: 'javascript',
-  jsx: 'javascriptreact',
-  ts: 'typescript',
-  mts: 'typescript',
-  cts: 'typescript',
-  tsx: 'typescriptreact',
-};
 const ITEMS_MAX = 1500;
 const IDLE_MS = 10 * 60e3;
 const BROKEN_MS = 5 * 60e3;
-
-function typescriptServer() {
-  try {
-    const main = createRequire(import.meta.url).resolve('typescript/package.json');
-    const own = createRequire(main).resolve(`@typescript/typescript-${process.platform}-${process.arch}/package.json`);
-    const command = path.join(path.dirname(own), 'lib', process.platform === 'win32' ? 'tsc.exe' : 'tsc');
-    return existsSync(command) ? { command, args: ['--lsp', '--stdio'] } : null;
-  } catch {
-    return null;
-  }
-}
-
-const firstOf =
-  (...rows) =>
-  (root) => {
-    for (const [name, ...args] of rows) {
-      const found = programOnPath(name, root);
-      if (found) {
-        return { command: found.command, args: [...found.args, ...args] };
-      }
-    }
-    return null;
-  };
-
-export const LANGUAGES = [
-  {
-    id: 'typescript',
-    name: 'TypeScript',
-    ids: SCRIPTS,
-    find: typescriptServer,
-    own: true,
-    needs: 'the TypeScript package of Delamain',
-  },
-  {
-    id: 'python',
-    name: 'Python',
-    ids: { py: 'python', pyi: 'python' },
-    find: firstOf(['basedpyright-langserver', '--stdio'], ['pyright-langserver', '--stdio'], ['pylsp']),
-    needs: 'basedpyright, pyright or pylsp',
-  },
-  { id: 'go', name: 'Go', ids: { go: 'go' }, find: firstOf(['gopls']), needs: 'gopls' },
-  { id: 'rust', name: 'Rust', ids: { rs: 'rust' }, find: firstOf(['rust-analyzer']), needs: 'rust-analyzer' },
-  {
-    id: 'c',
-    name: 'C and C++',
-    ids: { c: 'c', h: 'cpp', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', hpp: 'cpp' },
-    find: firstOf(['clangd', '--log=error']),
-    needs: 'clangd',
-  },
-  { id: 'zig', name: 'Zig', ids: { zig: 'zig' }, find: firstOf(['zls']), needs: 'zls' },
-  { id: 'lua', name: 'Lua', ids: { lua: 'lua' }, find: firstOf(['lua-language-server']), needs: 'lua-language-server' },
-  {
-    id: 'shell',
-    name: 'Shell',
-    ids: { sh: 'shellscript', bash: 'shellscript' },
-    find: firstOf(['bash-language-server', 'start']),
-    needs: 'bash-language-server',
-  },
-];
-
-const extOf = (file) => /\.(?<ext>\w+)$/u.exec(file)?.groups.ext.toLowerCase() ?? '';
-export const languageOf = (file) => LANGUAGES.find((one) => Object.hasOwn(one.ids, extOf(file))) ?? null;
-export const languageIdOf = (file) => languageOf(file)?.ids[extOf(file)] ?? 'plaintext';
+const PROBE_MS = 10e3;
 
 const upTo = (from, root) => {
   const dirs = [];
@@ -111,6 +41,8 @@ export function wordAt(text, { line, character }) {
   return before + after;
 }
 
+const fenced = (code) => `\`\`\`typescript\n${code}\n\`\`\``;
+const COMPONENTS = /\.(?:[jt]sx|vue|svelte)$/iu;
 const METHODS = {
   hover: 'textDocument/hover',
   completion: 'textDocument/completion',
@@ -132,14 +64,23 @@ const ABLE = {
   rename: 'renameProvider',
   actions: 'codeActionProvider',
 };
+const LOUD = new Set(['rename', 'canRename']);
 const ACROSS = new Set(['references', 'rename', 'canRename']);
 
-export function languageHub({ root, trusted, spawn }) {
+const nameOf = ({ command, base }) => [command, ...base].join('\n');
+
+const NO_INSTALLS = { installed: () => null, briefOf: async () => null, onChange: () => {} };
+
+const firstLine = (text) => text.trim().split('\n')[0].trim();
+
+export function languageHub({ root, trusted, spawn, installs = NO_INSTALLS, home: userHome = root }) {
   const home = realpathSync.native(root);
   const servers = new Map();
   const texts = new Map();
   const outside = new Map();
   const broken = new Map();
+  const sick = new Map();
+  const stamps = new Map();
 
   const rel = (full) => {
     const at = path.relative(home, full);
@@ -169,24 +110,125 @@ export function languageHub({ root, trusted, spawn }) {
     entry.timer.unref?.();
   };
 
+  const onPathOf = (language) => {
+    for (const [name, ...args] of language.onPath ?? []) {
+      const found = programOnPath(name, home);
+      if (found) {
+        return { command: found.command, args: [...found.args, ...args], base: found.args, name };
+      }
+    }
+    return null;
+  };
+
+  const sickOf = (language) => {
+    const found = onPathOf(language);
+    return found ? (sick.get(nameOf(found)) ?? null) : null;
+  };
+
+  const locate = (language, cwd) => {
+    if (language.find) {
+      const own = language.find();
+      return own && { ...own, by: 'delamain' };
+    }
+    const found = onPathOf(language);
+    if (found && !sick.get(nameOf(found))) {
+      return { ...found, by: 'path' };
+    }
+    const kept = installs.installed(language, cwd);
+    return kept && { ...kept, by: 'installed' };
+  };
+
+  const brokenNow = (id) => broken.get(id)?.until > Date.now();
+
+  const probe = async (language, { again = false } = {}) => {
+    const found = language.probe ? onPathOf(language) : null;
+    if (!found || (sick.has(nameOf(found)) && !again)) {
+      return;
+    }
+    try {
+      const said = await runProgram(
+        { command: found.command, args: [...found.base, ...language.probe] },
+        { cwd: userHome, ms: PROBE_MS },
+      );
+      sick.set(nameOf(found), said.code === 0 ? null : firstLine(said.err || said.out) || 'It ended at once.');
+    } catch (error) {
+      sick.set(nameOf(found), error.message);
+    }
+  };
+
+  const describe = async (file) => {
+    const language = languageOf(file);
+    if (!language) {
+      return { status: statusOf(file), offer: null };
+    }
+    await probe(language);
+    const status = statusOf(file);
+    const wanted = status.state === 'inside' ? hasSchema(file) : ['missing', 'failed'].includes(status.state);
+    return { status, offer: wanted ? await installs.briefOf(language) : null };
+  };
+
+  const list = ({ again = false } = {}) =>
+    Promise.all(
+      LANGUAGES.map(async (language) => {
+        await probe(language, { again });
+        const { id, name, inside = false, without = null, server = null } = language;
+        const found = inside ? { by: 'inside' } : locate(language, home);
+        const why = brokenNow(id) ? broken.get(id).why : sickOf(language);
+        return {
+          id,
+          name,
+          files: Object.keys(language.ids).map((ext) => (language.names ? name : `.${ext}`)),
+          state: found && !brokenNow(id) ? found.by : why ? 'broken' : 'missing',
+          program: found?.by === 'path' ? found.name : server,
+          at: found?.by === 'path' ? (found.base[0] ?? found.command) : null,
+          sick: sickOf(language) ? (onPathOf(language)?.name ?? null) : null,
+          why,
+          without,
+          offer: await installs.briefOf(language),
+        };
+      }),
+    );
+
+  const restart = async (id) => {
+    broken.delete(id);
+    const mine = [...servers.values()].filter((entry) => entry.language.id === id);
+    for (const entry of mine) {
+      clearTimeout(entry.timer);
+      servers.delete(entry.key);
+    }
+    await Promise.all(mine.map((entry) => entry.server.close()));
+  };
+  installs.onChange(restart);
+
   const statusOf = (file) => {
     const language = languageOf(file);
     if (!language) {
       return { state: 'none' };
     }
-    const found = language.find(home);
+    const { id, name, server } = language;
+    const say = (state, more = {}) => ({ state, id, name, server: server ?? language.offer?.server ?? name, ...more });
+    if (language.inside) {
+      return say('inside');
+    }
+    const found = locate(language, home);
     if (!found) {
-      return { state: 'missing', name: language.name, needs: language.needs };
+      return say('missing', { why: sickOf(language), without: language.without ?? null });
     }
-    if (broken.get(language.id) > Date.now()) {
-      return { state: 'failed', name: language.name, needs: language.needs };
+    if (brokenNow(id)) {
+      return say('failed', { why: broken.get(id).why });
     }
-    return language.own || trusted() ? { state: 'on', name: language.name } : { state: 'ask', name: language.name };
+    const reading = [...servers.values()].some((entry) => entry.language === language && entry.server.reading());
+    return say(language.own || trusted() ? 'on' : 'ask', { reading });
+  };
+
+  const heard = (file) => {
+    const at = file ?? '';
+    stamps.set(at, (stamps.get(at) ?? 0) + 1);
   };
 
   const serverFor = (full, file) => {
     const language = languageOf(file);
-    if (!language || !(language.own || trusted()) || broken.get(language.id) > Date.now()) {
+    if (!language || !(language.own || trusted()) || brokenNow(language.id) || language.inside) {
       return null;
     }
     const cwd = homeOf(home, full);
@@ -196,11 +238,13 @@ export function languageHub({ root, trusted, spawn }) {
       rest(kept);
       return kept;
     }
-    const found = language.find(home);
+    const found = locate(language, cwd);
     if (!found) {
       return null;
     }
-    const entry = { key, language, cwd, server: languageServer({ cwd, ...found, ...(spawn ? { spawn } : {}) }) };
+    const { command, args, settings, by } = found;
+    const server = languageServer({ cwd, command, args, settings, heard, ...(spawn ? { spawn } : {}) });
+    const entry = { key, language, cwd, server, sickName: by === 'path' ? nameOf(found) : null };
     servers.set(key, entry);
     rest(entry);
     return entry;
@@ -210,10 +254,19 @@ export function languageHub({ root, trusted, spawn }) {
     try {
       await entry.server.start();
       return true;
-    } catch {
-      broken.set(entry.language.id, Date.now() + BROKEN_MS);
-      entry.server.close();
+    } catch (error) {
+      if (servers.get(entry.key) !== entry) {
+        return false;
+      }
       servers.delete(entry.key);
+      entry.server.close();
+      if (entry.sickName) {
+        sick.set(entry.sickName, error.message);
+      }
+      if (entry.sickName && locate(entry.language, entry.cwd)) {
+        return false;
+      }
+      broken.set(entry.language.id, { until: Date.now() + BROKEN_MS, why: error.message });
       return false;
     }
   };
@@ -243,6 +296,14 @@ export function languageHub({ root, trusted, spawn }) {
       server.told('workspace/didChangeWatchedFiles', { changes });
     }
   };
+
+  const saved = (full, text) => {
+    for (const { server } of servers.values()) {
+      server.saved(full, text);
+    }
+  };
+
+  const stampOf = (full) => `${stamps.get(full) ?? 0}.${stamps.get('') ?? 0}`;
 
   const textOf = (full) => texts.get(full)?.text ?? plainOf(readFileSync(full, 'utf8'));
 
@@ -310,6 +371,56 @@ export function languageHub({ root, trusted, spawn }) {
         .map((one) => ({ title: one.title, preferred: one.isPreferred === true, files: editsOf(one.edit) })),
   };
 
+  const typeText = async (entry, from, name, lent) => {
+    const [place] = locationsOf(await entry.server.ask('textDocument/definition', from));
+    const full = place && fileOfUri(place.uri);
+    if (!full) {
+      return null;
+    }
+    lent.push(full);
+    const text = textOf(full);
+    const uri = await entry.server.sync(full, text, languageIdOf(full));
+    const symbols = await entry.server.ask('textDocument/documentSymbol', { textDocument: { uri } });
+    const found = (symbols ?? []).find((one) => one.name === name && one.range);
+    return found ? textIn(text, found.range) : null;
+  };
+
+  const propsAt = async (entry, { uri, text, at, hover }) => {
+    const word = wordAt(text, at);
+    const row = text.split('\n')[at.line];
+    if (!/^[A-Z]/u.test(word) || !new RegExp(`</?(?:\\w+\\.)*${word}\\b`, 'u').test(row)) {
+      return null;
+    }
+    const [place] = locationsOf(
+      await entry.server.ask('textDocument/definition', { textDocument: { uri }, position: at }),
+    );
+    const full = place && fileOfUri(place.uri);
+    if (!full || rel(full) === null) {
+      return null;
+    }
+    if (/\.(?:vue|svelte)$/iu.test(full)) {
+      const props = componentProps(textOf(full));
+      return props && fenced(props);
+    }
+    const lent = [full];
+    const own = textOf(full);
+    const target = await entry.server.sync(full, own, languageIdOf(full));
+    try {
+      for await (const name of typesIn(hover, word)) {
+        const position = wordFrom(own, place.range.start, name);
+        const found = position ? await typeText(entry, { textDocument: { uri: target }, position }, name, lent) : null;
+        if (found) {
+          return fenced(found);
+        }
+      }
+      return null;
+    } finally {
+      for (const one of lent.filter((other) => !texts.has(other))) {
+        entry.server.shut(one);
+      }
+    }
+  };
+
   const ask = async ({ what, file, full, at, range, newName, trigger, diagnostics }) => {
     const entry = serverFor(full, file);
     if (!entry || !(await begin(entry))) {
@@ -335,7 +446,20 @@ export function languageHub({ root, trusted, spawn }) {
         ...(what === 'actions' ? { context: { diagnostics: diagnostics ?? [], only: ['quickfix'] } } : {}),
       };
       const answer = await entry.server.ask(METHODS[what], params);
-      return { status: statusOf(file), answer: shapes[what] ? shapes[what](answer) : answer };
+      if (what === 'hover' && answer && COMPONENTS.test(file)) {
+        const props = await propsAt(entry, { uri, text: textOf(full), at, hover: answer }).catch(() => null);
+        return { status: statusOf(file), answer: { ...answer, props } };
+      }
+      const shaped = shapes[what] ? shapes[what](answer) : answer;
+      if (what === 'completion' && entry.server.able().completionProvider?.resolveProvider) {
+        shaped.items = await withTypes(shaped.items, (item) => entry.server.ask('completionItem/resolve', item));
+      }
+      return { status: statusOf(file), answer: shaped };
+    } catch (error) {
+      if (LOUD.has(what) || error instanceof RefusalError) {
+        throw error;
+      }
+      return { status: statusOf(file), answer: null };
     } finally {
       for (const one of lent.filter((other) => !texts.has(other))) {
         entry.server.shut(one);
@@ -365,7 +489,11 @@ export function languageHub({ root, trusted, spawn }) {
     diagnose,
     take,
     changed,
+    saved,
+    stampOf,
     statusOf,
+    describe,
+    list,
     textOf,
     outsideFile: (id) => outside.get(id) ?? null,
     knows: (what) => Object.hasOwn(METHODS, what),

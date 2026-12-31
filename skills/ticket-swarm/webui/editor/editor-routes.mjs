@@ -6,6 +6,8 @@ import { isRemote } from '../server/webui-trust.mjs';
 import { busyTrees } from './editor-busy.mjs';
 import { changer } from './editor-change.mjs';
 import { EDIT_MAX, hashNow, mergeTexts, readForEdit, saveFile, whyReadOnly } from './editor-files.mjs';
+import { serverInstalls } from './editor-installs.mjs';
+import { JSON_SCHEMAS } from './editor-languages.mjs';
 import { baseText, blameOf, changedIn, findInRepo, replaceInRepo } from './editor-git.mjs';
 import { languageHub } from './editor-language.mjs';
 import { placeIn } from './editor-paths.mjs';
@@ -44,11 +46,12 @@ const answerTo = async (req, res, run) => {
   }
 };
 
-export function editorRoutes({ root, home, spawn }) {
+export function editorRoutes({ root, home, spawn, installing = {} }) {
   const trust = repoTrust({ root, home });
   const busy = busyTrees({ root });
   const tools = repoTools({ root, trusted: trust.is });
-  const language = languageHub({ root, trusted: trust.is });
+  const installs = serverInstalls({ root, home, ...installing });
+  const language = languageHub({ root, home, trusted: trust.is, installs });
   const agent = changer({ root, ...(spawn ? { spawn } : {}) });
   let seen = { at: -Infinity, files: new Map() };
 
@@ -85,12 +88,14 @@ export function editorRoutes({ root, home, spawn }) {
   const open = async ({ path: file }, away) => {
     const view = readForEdit(root, file);
     const { full, real } = place(file);
+    const { status, offer } = await language.describe(file);
     return {
       ...view,
       ...(view.kind === 'text' ? { text: plainOf(view.text) } : {}),
       readOnly: await whyNot({ ...view, real }, away),
       tools: tools.describe(full),
-      language: language.statusOf(file),
+      language: status,
+      offer: away ? null : offer,
       trust: trust.answer(),
       heavy: view.size > HELP_MAX,
     };
@@ -107,7 +112,13 @@ export function editorRoutes({ root, home, spawn }) {
           const { full, real } = place(file);
           const view = { path: real };
           const why = await whyNot(view, away);
-          return { path: file, hash: hashNow(root, file), readOnly: why, editors: editorsOf(full) };
+          return {
+            path: file,
+            hash: hashNow(root, file),
+            readOnly: why,
+            editors: editorsOf(full),
+            checks: language.stampOf(full),
+          };
         } catch {
           return { path: file, hash: null, readOnly: null, editors: [] };
         }
@@ -124,7 +135,9 @@ export function editorRoutes({ root, home, spawn }) {
     }
     const saved = saveFile(root, body);
     if (saved.saved) {
-      language.changed([place(body.path).full]);
+      const { full } = place(body.path);
+      language.changed([full]);
+      language.saved(full, body.text);
       return saved;
     }
     return saved.text === undefined ? saved : { ...saved, text: plainOf(saved.text) };
@@ -177,6 +190,26 @@ export function editorRoutes({ root, home, spawn }) {
     return { files: rows };
   };
 
+  const listed = async (again = false) => ({ languages: await language.list({ again }), here: installs.shown });
+
+  const onServers =
+    (run) =>
+    async ({ id, answer: given }) => {
+      await run(String(id), given);
+      return listed();
+    };
+
+  const schemas = () => {
+    const dir = installs.dirOf('json');
+    return {
+      schemas: Object.entries(dir ? JSON_SCHEMAS : {}).map(([name, fileMatch]) => ({
+        name,
+        fileMatch,
+        schema: JSON.parse(readFileSync(path.join(dir, 'schemas', name), 'utf8')),
+      })),
+    };
+  };
+
   const change = (body) => {
     if (!trust.is()) {
       throw new RefusalError(403, 'Trust this repo first: an agent reads the instructions and the hooks of the repo.');
@@ -205,6 +238,12 @@ export function editorRoutes({ root, home, spawn }) {
       return language.diagnose({ file: body.path, full: place(body.path).full });
     },
     '/editor/trust': answer,
+    '/editor/languages': ({ again }) => listed(again === true),
+    '/editor/languages/install': onServers(installs.start),
+    '/editor/languages/cancel': onServers(installs.cancel),
+    '/editor/languages/remove': onServers(installs.remove),
+    '/editor/languages/answer': onServers(installs.answer),
+    '/editor/schemas': schemas,
     '/editor/change': change,
     '/editor/change/stop': ({ id }) => agent.stop(id),
   };
@@ -220,7 +259,7 @@ export function editorRoutes({ root, home, spawn }) {
   return Object.assign(handle, {
     close: () => {
       agent.close();
-      return Promise.all([tools.close(), language.close()]);
+      return Promise.all([tools.close(), language.close(), installs.close()]);
     },
   });
 }

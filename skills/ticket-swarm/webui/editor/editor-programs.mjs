@@ -49,9 +49,12 @@ export const stopped = (child) =>
     child.kill();
   });
 
-export function runProgram({ command, args }, { cwd, input, ms = RUN_MS, spawn = nodeSpawn }) {
+export function runProgram(
+  { command, args },
+  { cwd, input, env = process.env, signal, ms = RUN_MS, spawn = nodeSpawn },
+) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    const child = spawn(command, args, { cwd, env, signal, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     const out = [];
     const err = [];
     let size = 0;

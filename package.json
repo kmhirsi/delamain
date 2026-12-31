@@ -17,6 +17,7 @@
     "!bin/test-unit.mjs",
     "!bin/packages.mjs",
     "!bin/build-editor.mjs",
+    "!bin/pin-servers.mjs",
     "!bin/editor-build/",
     "!skills/ticket-swarm/fixtures/",
     "!skills/ticket-swarm/journeys/tape/film.mjs",
