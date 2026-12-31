@@ -80,6 +80,7 @@ function actionsOf(model, tickets) {
     go(`view:${view}`, `Go to ${viewName(view)}`, `#${view}`),
   );
   const panel = { id: 'panel', label: 'Open or close the Panel', run: (app) => app.panel() };
+  const terminal = { id: 'terminal', label: 'Open or close the terminal', run: (app) => app.terminal?.() };
   const repos = { id: 'repos', label: 'Switch repo', run: (app) => app.repos?.() };
   const branches = { id: 'branches', label: 'Switch branch', run: (app) => app.branches?.() };
   const chats = Object.entries(KINDS).map(([id, { name }]) => ({
@@ -94,6 +95,7 @@ function actionsOf(model, tickets) {
     ...views,
     panel,
     ...chats,
+    terminal,
     repos,
     branches,
   ];
