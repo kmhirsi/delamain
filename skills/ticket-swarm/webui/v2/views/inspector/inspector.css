@@ -267,6 +267,7 @@
   list-style: none;
 }
 
+.run-foot,
 .confirm div,
 .edit-buttons {
   display: flex;
