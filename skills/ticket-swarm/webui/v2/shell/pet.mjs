@@ -18,7 +18,9 @@ import { orbitAt, orbitChats } from './orbit.mjs';
 import { takeChats } from './plan-feed.mjs';
 import { refreshAudits } from './audits.mjs';
 import { onPetOpen, onPetPrompt, onPetRect } from './pet-ask.mjs';
-import { bubblesOf, chatRow, chatsShown } from './pet-chats.mjs';
+import { opensChooser } from './chat-chooser.mjs';
+import { bubblesOf, chatRow, chatsShown, pastRow } from './pet-chats.mjs';
+import { isPlain, onPlain, openPlain, placePlain, plainShows } from './plain-chats.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
 import {
   PANEL,
@@ -35,7 +37,6 @@ import {
   carriedTo,
   usageShare,
   viewName,
-  whenText,
 } from './pet-model.mjs';
 import { parseHash } from './router.mjs';
 import { setHead, talkHead, talkLog } from './talk.mjs';
@@ -152,7 +153,7 @@ const historyBtn = menuRow('Earlier chats', 'clock', () => {
   }
   draw();
 });
-const newBtn = btn('New chat', icon('plus'), () => newChat());
+const newBtn = opensChooser(btn('New chat', icon('plus')));
 const dockBtn = menuRow('Dock to the right', 'dock', () => {
   state.docked = !state.docked;
   keep('dock', state.docked);
@@ -861,6 +862,7 @@ function toggle(open = !state.open, { focus = true } = {}) {
   } else if (focus) {
     orbEl.focus();
   }
+  placePlain();
 }
 
 function meet() {
@@ -929,32 +931,12 @@ function drawHead(now = activity()) {
   historyBtn.setAttribute('aria-pressed', String(state.history));
 }
 
-function pastRow(past) {
-  const row = btn(
-    past.title || 'Untitled chat',
-    [
-      icon(`provider-${past.provider === 'antigravity' ? 'antigravity' : 'claude'}`),
-      h('span', { class: 'pet-past-title' }, past.title || 'Untitled chat'),
-      past.busy ? h('span', { class: 'spinner' }) : null,
-      h(
-        'time',
-        { class: 'muted', datetime: Number.isFinite(past.updated) ? new Date(past.updated).toISOString() : null },
-        whenText(past.updated),
-      ),
-    ],
-    () => openChat(past.id),
-    { cls: 'ghost pet-past' },
-  );
-  row.setAttribute('aria-current', String(past.id === state.id));
-  return row;
-}
-
 function drawHistory() {
   historyEl.hidden = !state.history;
   if (!state.history) {
     return;
   }
-  const rows = state.threads.map(pastRow);
+  const rows = state.threads.map((past) => pastRow(past, { current: state.id, onOpen: openChat }));
   historyEl.replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted' }, 'No earlier chats yet.')]));
 }
 
@@ -976,7 +958,15 @@ function arrive() {
 
 const contractOf = (id) => state.threads.find((chat) => chat.id === id)?.role ?? null;
 
+const elsewhere = (id) => Boolean(contractOf(id)) || isPlain(id);
+
 function openChat(id) {
+  if (isPlain(id)) {
+    state.history = false;
+    openPlain(id);
+    draw();
+    return;
+  }
   const contract = contractOf(id);
   if (contract) {
     state.history = false;
@@ -999,7 +989,7 @@ function putAway(chat) {
   keep('closed', state.closed);
   keep('seen', state.seen);
   if (chat.id === state.id) {
-    openChat(shownChats().findLast(({ id }) => id !== chat.id)?.id ?? null);
+    openChat(shownChats().findLast(({ id }) => id !== chat.id && !elsewhere(id))?.id ?? null);
   }
   draw();
 }
@@ -1007,7 +997,8 @@ function putAway(chat) {
 let chatsFor = '';
 let orbiting = '';
 
-const besideIt = ({ role }) => role && parseHash(location.hash).view === 'plan' && location.hash.includes(role.plan);
+const besideIt = ({ id, role }) =>
+  plainShows(id) || (role && parseHash(location.hash).view === 'plan' && location.hash.includes(role.plan));
 
 function drawBubbles(chats) {
   const away = chats.filter((chat) => !besideIt(chat));
@@ -1017,10 +1008,9 @@ function drawBubbles(chats) {
     orbiting = sig;
     const openIt = (id) => {
       openChat(id);
-      if (contractOf(id)) {
-        return;
+      if (!elsewhere(id)) {
+        toggle(true);
       }
-      toggle(true);
     };
     orbitChats(bubbles, openIt);
     takeChats(bubbles, openIt);
@@ -1360,6 +1350,11 @@ function showChat() {
   }
 }
 
+export function petNew() {
+  showChat();
+  newChat();
+}
+
 export function petAsk(text) {
   showChat();
   box.input.value = text;
@@ -1378,14 +1373,19 @@ onPetRect(() => (showing() && !isInline() && !state.docked && !panel.hidden ? pa
 
 onPetPrompt(petDraft);
 
+onPlain(() => {
+  readChat();
+  drawChats();
+});
+
 onPetOpen(
   (id) => {
-    if (!contractOf(id)) {
+    if (!elsewhere(id)) {
       showChat();
     }
     openChat(id);
   },
-  (id) => id === state.id && (isInline() || state.open),
+  (id) => plainShows(id) || (id === state.id && (isInline() || state.open)),
 );
 
 let slotFrame = 0;

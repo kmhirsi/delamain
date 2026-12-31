@@ -304,6 +304,11 @@
     height: 2px;
   }
 
+  .chat-new > :is(span, svg) {
+    display: none;
+  }
+
+  #chat-menu,
   #repo-menu,
   #branch-menu {
     inset: var(--title-bar) 0.5rem auto;

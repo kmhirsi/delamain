@@ -19,7 +19,9 @@ import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
 import { VIEWS, parseHash } from './router.mjs';
 import { leave } from './transition.mjs';
-import { petDraft, petModel, petUpdate } from './pet.mjs';
+import { petDraft, petModel, petNew, petUpdate } from './pet.mjs';
+import { chatChooser, opensChooser } from './chat-chooser.mjs';
+import { newPlain, plainUpdate } from './plain-chats.mjs';
 import { orbitPlans, orbitRoute, orbitTakes, orbitUpdate } from './orbit.mjs';
 import { onPlans, takePlans } from './plan-feed.mjs';
 import { redrawHead, redrawList } from './plan-orbs.mjs';
@@ -383,6 +385,7 @@ const app = {
   },
   repos: () => byId('repo-menu').showPopover(),
   branches: () => byId('branch-menu').showPopover(),
+  chat: newPlain,
   post: (path, body) => post(path, body),
   delegate: (parent) => openDelegate(parent, { model: () => state.model }),
   open: (url) => {
@@ -398,6 +401,8 @@ function branchChanged() {
 function listenCommands() {
   const box = commandBox(() => state.model, app);
   byId('command').addEventListener('click', () => box.open());
+  opensChooser(byId('chat-new'));
+  chatChooser(byId('chat-menu'), { plain: newPlain, delamain: petNew });
   repoMenu(byId('repo-menu'));
   sheet = hereSheet({ app });
   byId('brand-open').addEventListener('click', () => sheet.open());
@@ -483,6 +488,7 @@ function takeModel(text) {
   renderBars();
   renderPanel();
   petUpdate(state.model);
+  plainUpdate(state.model);
   orbitUpdate(state.model, navigation());
   popQuestions(state.model, post, state.route, orbitTakes);
   void renderView();
