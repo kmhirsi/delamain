@@ -64,6 +64,7 @@ const failed = (res) => (error) => reply(res, error.status ?? 500, { error: erro
 
 const open = new Map();
 
+export const chatsEditing = (root) => open.get(root)?.editing?.() ?? [];
 export const chatsWaiting = (root) => (open.get(root)?.waiting?.() ?? []).map(chatItem);
 
 export function petRoutes({ root, spawn, sessions: given, onEdit, onPlan, onAsks, home }) {

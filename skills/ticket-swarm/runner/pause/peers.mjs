@@ -51,6 +51,14 @@ export function livePeers(dir, now, isAlive) {
   });
 }
 
+export function liveTickets(dir, now, isAlive) {
+  return liveRuns(dir, now, isAlive).flatMap(({ state }) =>
+    Object.entries(state?.tickets ?? {})
+      .filter(([, T]) => T.phase === 'running')
+      .map(([n]) => Number(n)),
+  );
+}
+
 export function liveBases(dir, now, isAlive) {
   return liveRuns(dir, now, isAlive)
     .map((r) => r.base)

@@ -494,7 +494,8 @@ pre {
 .pu-track-key span,
 .ck-tray-sum > span,
 .insights .key li,
-.talk-draft-commit .ck-meta {
+.talk-draft-commit .ck-meta,
+.ed-count {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
