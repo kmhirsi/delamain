@@ -11,6 +11,7 @@ import { formatDoc, problemsOf } from './checks.mjs';
 import { docAt, isDirty, keepMine, leftToChoose, mergeDoc, saveDoc, takeDisk, uriOf } from './docs.mjs';
 import { engine } from './engine.mjs';
 import { countsOf, gutter, readBase } from './gutter.mjs';
+import { keysOf } from './keys.mjs';
 import { openServers, rowOf, serverNote } from './servers.mjs';
 import { settings } from './settings.mjs';
 
@@ -362,7 +363,7 @@ export function makeGroup(id, host) {
     );
     tabs.querySelector('[data-on]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     acts.replaceChildren(
-      button(icon('dock'), 'Split to the side (Ctrl+\\)', () => host.split(id, group.at, 'right'), {
+      button(icon('dock'), keysOf('Split to the side (Ctrl+\\)'), () => host.split(id, group.at, 'right'), {
         class: 'ghost ed-wide-only',
       }),
     );
@@ -405,7 +406,7 @@ export function makeGroup(id, host) {
       doc?.model && !doc.readOnly
         ? button(
             [icon('spark')],
-            'Change the selected lines with an agent (Ctrl+I)',
+            keysOf('Change the selected lines with an agent (Ctrl+I)'),
             () => void engine().then(change),
             {
               class: 'ghost ed-mini',

@@ -111,7 +111,7 @@ async function open(t, { answer = '', viewport = { width: 1600, height: 950 } } 
 }
 
 async function pick(page, name) {
-  await page.keyboard.press('Control+p');
+  await page.keyboard.press('ControlOrMeta+p');
   await page.locator('.ed-quick').waitFor();
   await page.keyboard.type(name);
   await page.locator('.ed-quick-list button', { hasText: name }).first().waitFor();
@@ -127,7 +127,7 @@ const codeOf = async (page) => {
 };
 const unsaved = (page) => page.locator('.ed-menu > summary', { hasText: 'unsaved' });
 const typeAtEnd = async (page, text) => {
-  await page.keyboard.press('Control+End');
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End');
   await page.keyboard.type(text);
 };
 
@@ -152,7 +152,7 @@ void test('an edit survives a reload, and a save writes the file', OPTIONS, asyn
   await unsaved(page).waitFor();
   await until(async () => (await codeOf(page)).includes('more = 10'), 'the draft comes back');
   await page.locator('.ed-group .view-line').first().click();
-  await page.keyboard.press('Control+s');
+  await page.keyboard.press('ControlOrMeta+s');
   await until(() => read(SUM).includes('export const more = 10;\n'), 'the file is saved');
   await unsaved(page).waitFor({ state: 'detached' });
 });
@@ -161,7 +161,7 @@ void test('two files stand side by side, and hiding them loses nothing', OPTIONS
   const { page } = await open(t);
   await pick(page, 'sum.mjs');
   await typeAtEnd(page, '// kept');
-  await page.keyboard.press('Control+\\');
+  await page.keyboard.press('ControlOrMeta+\\');
   await until(async () => (await page.locator('.ed-group').count()) === 2, 'a second panel');
   await pick(page, 'use.mjs');
   await page.getByRole('button', { name: 'Hide the files. Nothing is lost' }).click();
@@ -184,7 +184,7 @@ void test('a file changed on disk is never overwritten, and both changes merge',
   await until(async () => (await codeOf(page)).includes('b + a'), 'the change of the disk is in the text');
   assert.ok((await codeOf(page)).includes('mine = 1'));
   await page.locator('.ed-group .view-line').first().click();
-  await page.keyboard.press('Control+s');
+  await page.keyboard.press('ControlOrMeta+s');
   await until(() => read(SUM).includes('b + a') && read(SUM).includes('mine = 1'), 'both changes are saved');
 });
 
@@ -194,28 +194,28 @@ void test('no tool of the repo runs before it is trusted, then a save formats', 
   const trust = page.getByRole('button', { name: 'Trust this repo' });
   await trust.waitFor();
   await typeAtEnd(page, 'export const a   =   "x";\n');
-  await page.keyboard.press('Control+s');
+  await page.keyboard.press('ControlOrMeta+s');
   await until(() => read(SUM).includes('a   =   "x"'), 'the save keeps the text as it is');
   await trust.click();
   await trust.waitFor({ state: 'detached' });
   await page.locator('.ed-group .view-line').first().click();
   await typeAtEnd(page, 'debugger;\n');
   await page.locator('.squiggly-error').first().waitFor();
-  await page.keyboard.press('Control+s');
+  await page.keyboard.press('ControlOrMeta+s');
   await until(() => read(SUM).includes("export const a = 'x';"), 'the save formats');
 });
 
 void test('a rename changes each file that uses the name', OPTIONS, async (t) => {
   const { page, read } = await open(t);
   await pick(page, 'sum.mjs');
-  await page.keyboard.press('Control+f');
+  await page.keyboard.press('ControlOrMeta+f');
   await page.locator('.find-widget.visible').waitFor();
   await page.keyboard.type('addUp');
   await until(async () => (await page.locator('.find-widget .matchesCount').innerText()) === '1 of 1', 'found');
   await page.keyboard.press('Escape');
   await page.keyboard.press('F2');
   await page.waitForFunction(() => document.activeElement?.closest('.rename-box'));
-  await page.keyboard.press('Control+a');
+  await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('total');
   await page.keyboard.press('Enter');
   await page.locator('.ed-menu > summary', { hasText: '2 unsaved' }).click();
@@ -231,7 +231,7 @@ void test('an agent change waits for Accept, and Refuse leaves the file alone', 
     await page.keyboard.press('Control+g');
     await page.keyboard.type('5');
     await page.keyboard.press('Enter');
-    await page.keyboard.press('Control+i');
+    await page.keyboard.press('ControlOrMeta+i');
     await page.locator('.ed-ask').waitFor();
     await page.keyboard.type('Make it ten');
     await page.keyboard.press('Enter');
@@ -349,7 +349,7 @@ void test('a changed block is put back, and lint is fixed on save when that is o
   await page.keyboard.press('Escape');
   await page.locator('.ed-group .view-line').last().click();
   await typeAtEnd(page, 'let more = 1;\nexport { more };');
-  await page.keyboard.press('Control+s');
+  await page.keyboard.press('ControlOrMeta+s');
   await until(async () => (await unsaved(page).count()) === 0, 'the file was not saved');
   assert.equal(read(SUM), `${CODE[SUM]}const more = 1;\nexport { more };\n`);
 });

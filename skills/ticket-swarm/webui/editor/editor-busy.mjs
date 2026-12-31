@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { liveTickets, pidAlive } from '../../runner/pause/peers.mjs';
@@ -8,10 +9,18 @@ const TREE = /^\.claude\/worktrees\/(?<name>[^/]+)\//u;
 const TICKET = /^t(?<n>\d+)-(?<role>[a-z]+)$/u;
 const FRESH_MS = 3000;
 
-const same = (a, b) =>
-  process.platform === 'win32'
-    ? path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase()
-    : path.resolve(a) === path.resolve(b);
+const realOf = (dir) => {
+  try {
+    return realpathSync.native(dir);
+  } catch {
+    return path.resolve(dir);
+  }
+};
+
+const same = (a, b) => {
+  const [one, other] = [a, b].map(realOf);
+  return process.platform === 'win32' ? one.toLowerCase() === other.toLowerCase() : one === other;
+};
 
 export const treeNameOf = (file) => TREE.exec(file)?.groups.name ?? null;
 
