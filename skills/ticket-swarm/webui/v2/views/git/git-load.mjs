@@ -63,8 +63,8 @@ export async function readView() {
   if (mine !== hub.seq) {
     return;
   }
-  if (next.error) {
-    D.error = next.error;
+  if (next.error || next.none) {
+    D.error = next.error ?? next.none;
     if (D.view && D.view.place !== wanted) {
       S.place = D.view.place;
     }
@@ -75,6 +75,13 @@ export async function readView() {
   } else if (D.error) {
     D.error = '';
     hub.draw();
+  }
+  if (!D.view) {
+    return;
+  }
+  if (!D.trees) {
+    void readTrees();
+    void readDisk();
   }
   void readOne();
   void readMap();
@@ -147,8 +154,10 @@ export async function readMap() {
 
 export async function readAll() {
   await readView();
-  void readTrees();
-  void readDisk();
+  if (D.view) {
+    void readTrees();
+    void readDisk();
+  }
 }
 
 export function keepReading(busy) {

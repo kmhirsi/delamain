@@ -1,7 +1,7 @@
 import { GitError, refuse } from './git-run.mjs';
 import { oneKept, sweepKept } from './git-keep.mjs';
 import { shaOf, targetOf } from './git-names.mjs';
-import { placeOf, placesOf } from './git-places.mjs';
+import { NO_REPO, placeOf, placesOf } from './git-places.mjs';
 import { commitOf, compareOf, familyOf, pinOf, stashOf, workOf } from './git-read.mjs';
 import { discard, settle, stage, stageHunk, unstage, unstageHunk } from './git-files.mjs';
 import {
@@ -106,7 +106,7 @@ function swept1(cwd) {
 const plain = ({ bare: _bare, ...one }) => one;
 
 export async function viewOf(where, id) {
-  return answer(async () => {
+  const seen = await answer(async () => {
     const all = await placeOf(where, id);
     const { place } = all;
     if (place.gone || place.bare) {
@@ -130,6 +130,7 @@ export async function viewOf(where, id) {
       work,
     };
   });
+  return seen.error === NO_REPO ? { ok: true, none: NO_REPO } : seen;
 }
 
 export async function treesView(where) {
@@ -167,11 +168,13 @@ export async function markOf(where, { all: wanted = false, sizes = {} } = {}) {
 }
 
 export async function placesFor(where) {
-  const all = await placesOf(where);
-  return {
-    main: all.main.path,
-    places: all.places.filter((one) => !one.bare).map(({ id, path, gone }) => ({ id, path, gone })),
-  };
+  return answer(async () => {
+    const all = await placesOf(where);
+    return {
+      main: all.main.path,
+      places: all.places.filter((one) => !one.bare).map(({ id, path, gone }) => ({ id, path, gone })),
+    };
+  });
 }
 
 export async function rootFor(where, id) {

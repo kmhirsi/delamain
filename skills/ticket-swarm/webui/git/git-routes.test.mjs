@@ -84,6 +84,10 @@ test('the mark counts the uncommitted files, and is quiet in a folder that is no
   const none = await serve(t, { root: repo.home, home: repo.home });
   const quiet = await none.get('/git/mark');
   assert.deepEqual([quiet.status, quiet.n, quiet.mb], [200, 0, 0]);
+  const view = await none.get('/git');
+  assert.deepEqual([view.status, view.none], [200, 'This folder is not a git repo.']);
+  assert.equal((await none.get('/git/disk')).status, 409);
+  assert.equal((await none.post('/git/act', { act: 'fetch' })).status, 409);
 });
 
 test('the map of a place is slim, and a folder that is not in the list has none', async (t) => {
