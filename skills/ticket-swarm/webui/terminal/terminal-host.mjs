@@ -9,6 +9,8 @@ import { loadPty, sizeOf, terminalSession } from './terminal-session.mjs';
 
 const TERMINALS_MAX = 24;
 const EARLY_MS = 120;
+const AGENTS = { claude: 'claude', antigravity: 'agy' };
+const NO_PART = 'The terminal part of Delamain is not installed for this system.';
 const INPUT_MAX = 512 * 1024;
 
 const newId = () => randomBytes(4).toString('hex');
@@ -84,9 +86,13 @@ export function terminalHost({
         client.send(recalled(session));
       }
     },
-    open: async (client, { profile: asked, beside, group, size, ask }) => {
+    open: async (client, { profile: asked, beside, group, size, ask, agent = null }) => {
+      if (agent !== null && !Object.hasOwn(AGENTS, agent)) {
+        client.send({ t: 'error', ask, text: 'Delamain does not know this agent.' });
+        return;
+      }
       if (pty === null) {
-        client.send({ t: 'error', ask, text: 'The terminal part of Delamain is not installed for this system.' });
+        client.send({ t: 'error', ask, text: NO_PART });
         return;
       }
       if (sessions.size >= TERMINALS_MAX) {
@@ -100,7 +106,8 @@ export function terminalHost({
         return;
       }
       const from = near?.folder().host;
-      const cwd = isFolder(from) ? from : root;
+      const cwd = agent === null && isFolder(from) ? from : root;
+      const command = AGENTS[agent] ?? null;
       const id = newId();
       try {
         const session = terminalSession({
@@ -114,6 +121,8 @@ export function terminalHost({
           pty,
           tell: heard,
           version,
+          first: command,
+          name: command,
         });
         sessions.set(id, session);
         tell({ t: 'opened', terminal: session.brief(), ask, by: client.id });
@@ -216,5 +225,5 @@ export function terminalHost({
     }
     sessions.clear();
   };
-  return { take, join, close, count: () => sessions.size };
+  return { missing: pty === null ? NO_PART : null, take, join, close, count: () => sessions.size };
 }

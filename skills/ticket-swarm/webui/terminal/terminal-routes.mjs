@@ -84,6 +84,7 @@ export function terminalRoutes({ root, home, port, trust, env = process.env, ...
       pairs.ready();
     }
     reply(res, 200, {
+      missing: host.missing,
       open: refused === null,
       words: refused?.[1] ?? null,
       here: !isRemote(req),
