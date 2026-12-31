@@ -32,6 +32,10 @@ _Avoid_: Planning chat, wizard
 One step of a plan session: Idea, Questions, Scope, UI, UX, Architecture, Tickets or Build. The approved scope opens UI, UX and Architecture together, in any order; every other station opens when the one before it is done. UI and UX are skipped when nothing changes on screen.
 _Avoid_: Tab, tile, phase
 
+**View agent**:
+The lasting agent of one view of the contract: the UI designer, the UX or the Architect. It answers on its view, and changes that view only once the owner accepts.
+_Avoid_: Lens agent, planner
+
 **Scope**:
 What the feature is and is not, written from the owner's answers and approved before any UI, UX or architecture. On GitHub it is the text of the parent issue.
 _Avoid_: PRD, spec outline

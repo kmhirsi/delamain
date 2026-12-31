@@ -38,6 +38,17 @@ The owner approves the scope, then the three views of the contract in any order,
 5. The designer draws each screen. `skills/ticket-swarm/webui/plan/webui-design-turn.mjs`
 6. The planner cuts the tickets from the approved contract. `skills/ticket-swarm/webui/plan/webui-plan-tickets.mjs`
 
+### Talk to the agent of one view of the contract
+
+The owner asks about the UI, the UX or the architecture of a plan, or changes it, in the chat of that view.
+
+1. The owner opens a view and writes in the chat beside it. `skills/ticket-swarm/webui/v2/views/plan/plan-agents.mjs` Frame: a view of the contract with its own chat at the right, and a chip for each of the three.
+2. The server opens the lasting chat of that view. `skills/ticket-swarm/webui/pet/pet-session.mjs`
+3. The message takes with it what changed in the plan since the last one. `skills/ticket-swarm/webui/plan/webui-view-agents.mjs`
+4. The agent answers, or proposes a change with its tool. `skills/ticket-swarm/mcp/contract-tools.mjs`
+5. The owner reads the change on its card and accepts it. `skills/ticket-swarm/webui/v2/shell/talk-change.mjs`
+6. The change goes into that view, and the other approvals stay. `skills/ticket-swarm/webui/plan/webui-contract-change.mjs`
+
 ### Plan a change that nobody sees on screen
 
 The owner approves that every screen stays as it is, and the plan goes from the scope to the architecture.
