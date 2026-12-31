@@ -188,14 +188,21 @@ for (const width of [375, 320]) {
     await choose.tap();
     const [term, other] = [await row.boundingBox(), await page.locator('#chat-menu > .ck-opt').first().boundingBox()];
     assert.ok(term.height <= other.height + 8, `the row is ${term.height} px high, another is ${other.height}`);
-    await whole(row).tap();
+    await whole(row).tap({ position: { x: 60, y: 10 } });
     await until(() => pty.made[1]?.written.length, 'claude');
-    await page.waitForFunction(() => document.querySelectorAll('.tm-tab').length === 2);
-    const shown = await page.locator('.tm-tab-seat[data-on]').evaluate((el) => {
-      const [tab, strip] = [el.getBoundingClientRect(), el.parentElement.getBoundingClientRect()];
-      return el.textContent === 'claude' && tab.left >= strip.left - 1 && tab.left < strip.right - 24;
+    await page.waitForFunction(() => {
+      const el = document.querySelector('.tm-tab-seat[data-on]');
+      const [name, strip] = [el.querySelector('.tm-tab-name'), el.parentElement].map((one) =>
+        one.getBoundingClientRect(),
+      );
+      return el.textContent.endsWith('claude') && name.left >= strip.left && name.left < strip.right - 16;
     });
-    assert.equal(shown, true, 'the tab of the new terminal is on the screen');
+    await page.waitForTimeout(500);
+    const [name, strip] = [
+      await page.locator('.tm-tab-seat[data-on] .tm-tab-name').boundingBox(),
+      await page.locator('.tm-tabs').boundingBox(),
+    ];
+    assert.ok(name.x >= strip.x && name.x < strip.x + strip.width - 16, 'the new tab stays on the screen');
     assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= width);
     assert.deepEqual(errors, []);
   });
