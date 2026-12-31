@@ -82,6 +82,11 @@ export function commandMarks({ term, colours, pick }) {
         draw(one);
       }
     },
+    cancelled: (n) => {
+      records.get(n)?.decoration?.dispose();
+      records.delete(n);
+      count = n - 1;
+    },
     restore: ({ commands, prompt: up, input: at, runs }) => {
       for (const one of records.values()) {
         one.decoration?.dispose();

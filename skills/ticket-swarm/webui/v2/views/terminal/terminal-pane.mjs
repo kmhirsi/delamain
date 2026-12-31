@@ -452,6 +452,8 @@ export function terminalPane({ terminal, send, settings, history, acts, say, sea
         after(() => marks.run(message.command, brief.kind === 'cmd'));
       } else if (message.t === 'ran') {
         after(() => marks.ran(message.command));
+      } else if (message.t === 'cancelled') {
+        after(() => marks.cancelled(message.n));
       } else if (message.t === 'size') {
         term.resize(message.cols, message.rows);
       } else if (message.t === 'completions') {
