@@ -112,10 +112,14 @@ test('the page: pairing by the link, a command, Tab, a split, and the same termi
   await page.locator('.tm-mark:is([data-tone="good"], [data-tone="unknown"])').first().waitFor();
   await page.keyboard.press('Control+Shift+KeyD');
   await page.waitForFunction(() => document.querySelectorAll('.tm-pane .xterm-screen').length === 2);
+  await page.locator('.tm-tab').dblclick();
+  await page.locator('.tm-rename').fill('Build');
+  await page.keyboard.press('Enter');
+  await page.locator('.tm-tab-name', { hasText: 'Build' }).waitFor();
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll('.tm-pane .xterm-screen').length === 2);
   await page.locator('.tm-mark:is([data-tone="good"], [data-tone="unknown"])').first().waitFor();
-  assert.equal(await page.locator('.tm-tab').count(), 1);
+  assert.equal(await page.locator('.tm-tab-name').textContent(), 'Build');
 });
 
 test('a page of another origin gets no terminal, and its script sees only a closed socket', async (t) => {

@@ -107,7 +107,8 @@ export function terminalDock({ dock, say, draft, closed }) {
     const list = groups().map((name) => {
       const mine = inGroup(name);
       const lead = mine.includes(front) ? front : mine[0];
-      const { icon: face, name: own, shell, phase, running, ended, cwd } = lead.brief();
+      const { icon: face, shell, phase, running, ended, cwd } = lead.brief();
+      const own = [lead, ...mine].map((pane) => pane.brief().name).find(Boolean);
       const fresh = name === group ? null : news.get(name);
       const words = own ?? shell;
       const tab = h(
@@ -125,8 +126,7 @@ export function terminalDock({ dock, say, draft, closed }) {
         mine.length > 1 && h('small', {}, `${mine.length}`),
         phase === 'running' && ended === null && h('i', { class: 'spinner' }),
       );
-      tab.addEventListener('click', () => show(name));
-      tab.addEventListener('dblclick', () => rename(lead, tab));
+      tab.addEventListener('click', ({ detail }) => (detail === 2 ? rename(lead, tab) : show(name)));
       tab.addEventListener('auxclick', ({ button }) => button === 1 && mine.forEach(end));
       const shut = tool('close', `End ${words}`, () => mine.forEach(end));
       return h('div', { class: 'tm-tab-seat', 'data-on': name === group }, tab, shut);
