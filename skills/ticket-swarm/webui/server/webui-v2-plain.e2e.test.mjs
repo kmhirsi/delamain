@@ -109,6 +109,16 @@ test('the plus of Delamain asks the same, and Delamain still sees the page', OPT
   assert.deepEqual(errors, []);
 });
 
+test('a plain chat makes room when Delamain opens, also while the panel still grows', OPTIONS, async (t) => {
+  const { page, plain, chat } = await open(t, { reducedMotion: 'no-preference' });
+  await plain(CLAUDE);
+  await plain(/^Delamain/u);
+  const panel = page.locator('.pet-panel:not(.plain-chat)');
+  await panel.evaluate((el) => Promise.all(el.getAnimations().map((one) => one.finished)));
+  const [own, other] = [await chat('Claude Code').boundingBox(), await panel.boundingBox()];
+  assert.ok(own.x + own.width <= other.x, `${own.x + own.width} is not left of ${other.x}`);
+});
+
 test('it moves, takes another size, and Escape closes it', OPTIONS, async (t) => {
   const { page, plain, chat } = await open(t);
   await plain(CLAUDE);

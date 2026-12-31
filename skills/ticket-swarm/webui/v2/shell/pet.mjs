@@ -1369,7 +1369,11 @@ export function petDraft(text, brief = null, { cheap = false, mode = null } = {}
   box.fill(text, brief);
 }
 
-onPetRect(() => (showing() && !isInline() && !state.docked && !panel.hidden ? panel.getBoundingClientRect() : null));
+onPetRect(() =>
+  showing() && !isInline() && !state.docked && !panel.hidden
+    ? new DOMRect(panel.offsetLeft, panel.offsetTop, panel.offsetWidth, panel.offsetHeight)
+    : null,
+);
 
 onPetPrompt(petDraft);
 
