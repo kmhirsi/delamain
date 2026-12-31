@@ -68,6 +68,26 @@ test('elsewhere: the shell of the owner first, each kind once', async () => {
   );
 });
 
+const bashOf = (versions) =>
+  findProfiles({
+    platform: 'darwin',
+    env: { SHELL: '/bin/bash', PATH: '/opt/homebrew/bin' },
+    exists: (file) => Object.hasOwn(versions, file),
+    read: () => '',
+    exec: async (file) => ({ stdout: `GNU bash, version ${versions[file]}(1)-release\n` }),
+  });
+
+test('the Bash of macOS is too old for the marks, and opens as a basic shell', async () => {
+  const [bash] = await bashOf({ '/bin/bash': '3.2.57' });
+  assert.deepEqual([bash.file, bash.kind, bash.args], ['/bin/bash', 'plain', ['-l', '-i']]);
+  assert.match(bash.detail, /3\.2, too old/u);
+});
+
+test('a newer Bash is used in place of one that is too old', async () => {
+  const [bash] = await bashOf({ '/bin/bash': '3.2.57', '/opt/homebrew/bin/bash': '5.3.9' });
+  assert.deepEqual([bash.file, bash.kind, bash.detail], ['/opt/homebrew/bin/bash', 'bash', '/opt/homebrew/bin/bash']);
+});
+
 test('a shell gets the environment of the owner without that of the program that started Delamain', () => {
   const env = shellEnv({
     PATH: '/bin',

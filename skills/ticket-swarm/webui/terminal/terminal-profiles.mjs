@@ -140,7 +140,34 @@ async function onWindows({ env, exists, exec }) {
   ];
 }
 
-function onPosix({ env, exists, read }) {
+async function bashVersion(exec, file) {
+  try {
+    const { stdout } = await exec(file, ['--version'], { timeout: 8000 });
+    const found = /version (?<major>\d+)\.(?<minor>\d+)/u.exec(stdout)?.groups;
+    return found ? { text: `${found.major}.${found.minor}`, old: found.major * 100 + Number(found.minor) < 404 } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function chooseBash({ exec, files }) {
+  const versions = await Promise.all(files.map((file) => bashVersion(exec, file)));
+  const at = Math.max(
+    versions.findIndex((version) => !version?.old),
+    0,
+  );
+  const version = versions[at];
+  return version?.old
+    ? {
+        file: files[at],
+        kind: 'plain',
+        args: ['-l', '-i'],
+        detail: `${files[at]} (${version.text}, too old for marks and suggestions)`,
+      }
+    : { file: files[at] };
+}
+
+async function onPosix({ env, exists, read, exec }) {
   const listed = read('/etc/shells')
     .split('\n')
     .map((line) => line.trim())
@@ -149,7 +176,8 @@ function onPosix({ env, exists, read }) {
     foldersOf(env, ':').map((dir) => path.posix.join(dir, name)),
   );
   const found = new Map();
-  for (const file of [env.SHELL ?? '', ...listed, ...onPath]) {
+  const files = [...new Set([env.SHELL ?? '', ...listed, ...onPath])];
+  for (const file of files) {
     const name = path.posix.basename(file);
     if (Object.hasOwn(SHELL_NAMES, name) && !found.has(name) && path.posix.isAbsolute(file) && exists(file)) {
       const kind = name === 'pwsh' ? 'powershell' : 'plain';
@@ -162,6 +190,12 @@ function onPosix({ env, exists, read }) {
         file,
       });
     }
+  }
+  if (found.has('bash')) {
+    const all = files.filter(
+      (file) => path.posix.basename(file) === 'bash' && path.posix.isAbsolute(file) && exists(file),
+    );
+    Object.assign(found.get('bash'), await chooseBash({ exec, files: all }));
   }
   return [...found.values()];
 }
@@ -181,7 +215,8 @@ export async function findProfiles({
   exec = run,
   read = readText,
 } = {}) {
-  const found = platform === 'win32' ? await onWindows({ env, exists, exec }) : onPosix({ env, exists, read });
+  const found =
+    platform === 'win32' ? await onWindows({ env, exists, exec }) : await onPosix({ env, exists, read, exec });
   return found.map((profile) => Object.assign({ args: [], env: {}, detail: profile.file }, profile));
 }
 
