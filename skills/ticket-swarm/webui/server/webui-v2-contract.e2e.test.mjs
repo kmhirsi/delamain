@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
+import { skipReason } from '../../fixtures/phone-walk.mjs';
+import { chatAgent, IDEA, planWalk } from '../../fixtures/plan-walk.mjs';
+
+const skip = await skipReason();
+const OPTIONS = { timeout: 120e3, skip };
+const go = '.pf-go[data-kind="go"]:not([disabled])';
+
+let browser = null;
+
+before(async () => {
+  browser = skip ? null : await launchBrowser();
+});
+
+after(() => closeBrowser(browser));
+
+async function firstPlan(url) {
+  const { sessions } = await (await fetch(`${url}/plan`)).json();
+  if (sessions.length > 0) {
+    return sessions[0].id;
+  }
+  await sleep(50);
+  return firstPlan(url);
+}
+
+async function onContract(t) {
+  const chat = chatAgent();
+  const walk = await planWalk({ chat });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+  t.after(async () => {
+    await context.close();
+    await walk.close();
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20e3);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const made = fetch(`${walk.url}/plan`, {
+    method: 'POST',
+    headers: { origin: walk.url, 'content-type': 'application/json' },
+    body: JSON.stringify({ idea: IDEA }),
+  });
+  t.after(() => made);
+  const id = await firstPlan(walk.url);
+  await page.goto(`${walk.url}/#plan/${id}`);
+  for await (const question of ['Which theme', 'Where does', 'Which contrast', 'Which screens']) {
+    await page.locator('.pq-card').filter({ hasText: question }).waitFor();
+    await page.locator('[data-accept]').first().click();
+  }
+  await page.locator(`${go}[data-item="next"]`).filter({ hasText: 'Next: the scope' }).click();
+  await page.locator(`${go}[data-item="approve-scope"]`).click();
+  await page.locator(`${go}[data-item="signoff:ui"]`).waitFor();
+  const at = (name) => page.locator(`.pf[data-station="${name}"]`).waitFor();
+  const say = async (text) => {
+    const input = page.locator('.pf-agent [data-item="ask"]');
+    await input.fill(text);
+    await input.press('Enter');
+    await page.locator('.pf-agent .talk-you').filter({ hasText: text }).waitFor();
+  };
+  const plan = async () => (await fetch(`${walk.url}/plan?id=${id}`)).json();
+  const role = page.locator('.pf-agent .talk-role');
+  const status = (text) => page.locator('.pf-agent .talk-status').filter({ hasText: text }).waitFor();
+  return { ...walk, page, id, errors, at, say, plan, role, status, chat };
+}
+
+test('each view has its own chat, and a question to one changes nothing', OPTIONS, async (t) => {
+  const { page, errors, at, say, plan, role, chat } = await onContract(t);
+  const { rev } = await plan();
+  await say('Why these screens?');
+  await page.locator('.pf-agent .talk-say').filter({ hasText: 'nothing changed' }).waitFor();
+  assert.equal((await plan()).rev, rev);
+  assert.match(chat.heard[0].role, /UI designer/u);
+  assert.match(chat.heard[0].text, /THE SCOPE THE OWNER APPROVED/u);
+
+  await page.keyboard.press('Alt+Digit3');
+  await at('code');
+  assert.match(await role.innerText(), /Architect/u);
+  assert.equal(await page.locator('.pf-agent .talk-you').count(), 0, 'a chat of its own');
+
+  await page.locator('[data-item="agent:ui"]').click();
+  await page.locator('.pf-agent .talk-you').filter({ hasText: 'Why these screens?' }).waitFor();
+  await at('code');
+  await say('And the last one?');
+  assert.doesNotMatch(chat.heard.at(-1).text, /THE SCOPE THE OWNER APPROVED/u, 'the plan went with the first message');
+  await page.locator('[data-item="tile:story"]').click();
+  await at('story');
+  assert.match(await role.innerText(), /UX/u);
+  await page.locator('.dz-drawn [data-drawing="settings"]').waitFor();
+  assert.equal(await page.locator('.dz-drawn').count(), 2, 'the drawings stand at their places');
+  assert.deepEqual(errors, []);
+});
+
+test('a change waits on a card, goes in on Accept and comes out on Undo', OPTIONS, async (t) => {
+  const { page, errors, say, plan } = await onContract(t);
+  await page.locator('[data-item="tile:code"]').click();
+  await page.locator('.pf-go').click();
+  await page.locator(`${go}[data-item="signoff:code"]`).waitFor();
+  const files = async () => (await plan()).impact.files.map((one) => one.path);
+  const before2 = await files();
+  await say('Change where the choice is kept');
+  const card = page.locator('.talk-change[data-state="open"]');
+  await card.waitFor();
+  assert.match(
+    await card.innerText(),
+    /Adds 1 file[\s\S]*The other two views keep their approval[\s\S]*theme-store\.js/u,
+  );
+  assert.deepEqual(await files(), before2);
+  await card.locator('[data-draft="accept"]').click();
+  await page.locator('.talk-change-done').waitFor();
+  assert.deepEqual(await files(), [...before2, 'src/theme-store.js']);
+  await page.locator('[data-draft="undo"]').click();
+  await page.locator('.talk-draft-line').filter({ hasText: 'Undone' }).waitFor();
+  assert.deepEqual(await files(), before2);
+  assert.deepEqual(errors, []);
+});
+
+test('the owner sees the agent at work, steers it and stops it', OPTIONS, async (t) => {
+  const { page, errors, say, status } = await onContract(t);
+  await say('wait for it');
+  await status(/Reading app\.js · 0:0/u);
+  assert.equal(await page.locator('.pf-agent .talk-send').getAttribute('aria-label'), 'Stop');
+  await page.locator('[data-item="tile:ui"] > small').filter({ hasText: 'working' }).waitFor();
+  await page.locator('.pf-agent [data-item="ask"]').press('Escape');
+  await page.locator('.pf-agent .talk-note').filter({ hasText: 'Stopped.' }).waitFor();
+  await page.locator('.pf-agent [data-item="ask"]').fill('/');
+  const first = page.locator('.pf-agent .ck-pop [role="option"]').first();
+  assert.match(await first.innerText(), /\/compact/u);
+  await page.locator('.pf-agent [data-item="ask"]').fill('');
+  await say('redraw it larger');
+  await page.locator('.talk-change[data-state="drawn"]').filter({ hasText: 'version 2' }).waitFor();
+  assert.deepEqual(errors, []);
+});

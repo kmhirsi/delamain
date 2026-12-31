@@ -56,6 +56,7 @@ import { stateMark } from '../../shell/marks.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { designContext } from './design-context.mjs';
 import { draftBox, seeDraft } from './design-draft.mjs';
+import { pictureMade } from '../plan/plan-shot.mjs';
 import { STATES, contractBox } from '../contract/contract-box.mjs';
 import { contractItems } from '../contract/contract-items.mjs';
 import { contractOn, wayWords } from './design-contract.mjs';
@@ -1140,6 +1141,50 @@ const stateOfMark = ({ state }) => (JUDGED.has(state) ? stateMark(...STATES[stat
 
 const mockupsOf = (names) => `Mockup${names.length === 1 ? '' : 's'}: ${names.join(', ')}`;
 
+const DRAWN_MAX = 3;
+
+function drawnPicture({ src, title }) {
+  const img = h('img', { src, alt: `The drawing of ${title}`, draggable: 'false' });
+  img.addEventListener(
+    'error',
+    () =>
+      void pictureMade(src).then(
+        (made) => img.setAttribute('src', made),
+        () => img.replaceWith(h('p', { class: 'empty dz-ghost' }, title)),
+      ),
+    { once: true },
+  );
+  return img;
+}
+
+function drawnOn(card, at, { impact, drawings = {}, onDrawing } = {}) {
+  card.querySelector('.dz-drawn')?.remove();
+  const placed = (view.contract ? (impact?.screens ?? []) : []).filter((one) => one.place === at);
+  const own = placed.map((one) => one.id).filter((id) => Object.hasOwn(drawings, id));
+  card.toggleAttribute('data-drawn', own.length > 0);
+  if (own.length === 0) {
+    return;
+  }
+  const open = own.slice(0, DRAWN_MAX).map((id) => {
+    const one = drawings[id];
+    const stands = one.approved ? 'approved' : 'to approve';
+    const face = h(
+      'button',
+      { type: 'button', 'data-drawing': id, title: `${one.title}, ${stands}. Open the drawing.` },
+      drawnPicture(one),
+    );
+    face.addEventListener('click', (event) => {
+      event.stopPropagation();
+      onDrawing?.(id);
+    });
+    return face;
+  });
+  const more = own.length - open.length;
+  card
+    .querySelector('.dz-screen')
+    .append(h('div', { class: 'dz-drawn' }, ...open, more > 0 ? h('span', { class: 'chip' }, `+${more}`) : null));
+}
+
 function markCards({ places, screens: drawn }) {
   for (const [id, card] of view.nodes.cards) {
     for (const old of card.querySelectorAll('.dz-change, .dz-agreed')) {
@@ -1147,6 +1192,7 @@ function markCards({ places, screens: drawn }) {
     }
     const mark = places.get(id);
     const mockups = drawn.get(id);
+    drawnOn(card, id, view.given ?? {});
     card.toggleAttribute('data-agreed', Boolean(mark ?? mockups));
     if (mark) {
       card.dataset.tone = mark.tone;
