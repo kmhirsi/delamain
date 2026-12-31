@@ -62,7 +62,10 @@ async function open(t, { width = 1440, height = 900, pty = promptingPty(), missi
     await page.getByRole('textbox', { name: 'Code', exact: true }).fill(code());
     await page.getByRole('button', { name: 'Allow this browser' }).click();
   };
-  const settle = (words) => writeFileSync(path.join(terminalDir(walk.home), 'settings.json'), JSON.stringify(words));
+  const settle = (words) => {
+    mkdirSync(terminalDir(walk.home), { recursive: true });
+    writeFileSync(path.join(terminalDir(walk.home), 'settings.json'), JSON.stringify(words));
+  };
   return { ...walk, pty, page, errors, row, choose, allow, settle };
 }
 
@@ -94,8 +97,13 @@ test('In a terminal asks for the code once, then starts claude, and agy in a tab
   assert.deepEqual(errors, []);
 });
 
-test('a plain chat stands above the terminal, not over it', OPTIONS, async (t) => {
+test('a plain chat stands above the terminal, not over it, wherever the orb is', OPTIONS, async (t) => {
   const { page, row, choose, allow, pty } = await open(t);
+  const orb = await page.locator('.pet-orb').boundingBox();
+  await page.mouse.move(orb.x + orb.width / 2, orb.y + orb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(200, 300, { steps: 6 });
+  await page.mouse.up();
   await choose.click();
   await page.getByRole('option', { name: /^Claude Code/u }).click();
   const chat = page.locator('.plain-chat');
