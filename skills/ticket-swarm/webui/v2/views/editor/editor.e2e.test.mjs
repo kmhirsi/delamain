@@ -272,13 +272,19 @@ void test('the list of suggestions shows types and docs, and closing the docs is
 void test('a hover shows the docs and leads to the definition and the map', OPTIONS, async (t) => {
   const { page } = await open(t);
   await pick(page, 'say.mjs');
-  await page
+  const word = page
     .locator('.ed-group .view-line', { hasText: 'greet("a")' })
     .locator('span', { hasText: 'greet' })
-    .last()
-    .hover();
+    .last();
   const hover = page.locator('.monaco-hover', { hasText: 'Greets a person.' });
-  await hover.waitFor();
+  await until(async () => {
+    await page.mouse.move(0, 0);
+    await word.hover();
+    return hover.waitFor({ timeout: 10e3 }).then(
+      () => true,
+      () => false,
+    );
+  }, 'the docs of the word');
   assert.match(await hover.innerText(), /Go to say\.mjs:4 · Show on the map/u);
   const line = await page.locator('.ed-group .view-line', { hasText: 'greet("a")' }).boundingBox();
   const box = await hover.boundingBox();
