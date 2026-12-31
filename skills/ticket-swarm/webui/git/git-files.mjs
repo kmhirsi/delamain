@@ -131,7 +131,7 @@ export async function discard({ cwd, place, body }) {
   };
 }
 
-export async function settle({ cwd, body }) {
+export async function settle({ cwd, place, body }) {
   const status = await statusOf(cwd);
   const [file] = picked(status, [body.path]);
   if (file.s !== 'C') {
@@ -140,6 +140,15 @@ export async function settle({ cwd, body }) {
   const full = path.join(cwd, file.path);
   if (body.whole) {
     const side = { mine: '--ours', theirs: '--theirs' }[body.whole] ?? refuse('Choose yours or theirs.');
+    const open = status.files.filter((one) => one.s === 'C').map((one) => one.path);
+    await keepFiles(cwd, open, {
+      files: [file.path],
+      what: `${base(file.path)}, before you chose a whole side`,
+      why: 'Settled in a merge',
+      place: place.id,
+      folder: place.name,
+      branch: place.branch,
+    });
     const took = await run(cwd, ['checkout', side, '--', file.path]);
     if (took.code === 0) {
       await must(cwd, ['add', '-f', '--', file.path]);
@@ -150,7 +159,7 @@ export async function settle({ cwd, body }) {
       }
       await must(cwd, ['rm', '-q', '-f', '--', file.path]);
     }
-    return { say: `${base(file.path)} is settled and staged.` };
+    return { say: `${base(file.path)} is settled and staged. What was in it is in Kept copies.` };
   }
   const text = await readFile(full, 'utf8');
   if (hashOf(text) !== body.hash) {

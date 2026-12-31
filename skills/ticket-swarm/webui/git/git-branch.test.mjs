@@ -175,3 +175,41 @@ test('a submodule with uncommitted files is not updated', async (t) => {
   assert.equal(view.at, ahead);
   assert.notEqual(view.expects, ahead);
 });
+
+test('a branch on origin is deleted only when its name is typed, and its commits are kept', async (t) => {
+  const repo = gitRepo(t, { origin: true });
+  repo.git('checkout', '-q', '-b', 'feat/x');
+  const tip = repo.commit('X', { 'x.txt': 'x\n' });
+  repo.git('push', '-q', '-u', 'origin', 'feat/x');
+  const drop = async (typed, name = 'origin/feat/x') => actOf(repo.where, { act: 'deleteFar', name, typed });
+  const farTip = () => gitIn(repo.far, ['for-each-ref', '--format=%(objectname)', 'refs/heads/feat/x']);
+  assert.match((await drop()).error, /Type the branch name/u);
+  assert.match((await drop('main', 'origin/main')).error, /default branch/u);
+  assert.equal(farTip(), tip);
+  good(await drop('feat/x'));
+  assert.equal(farTip(), '');
+  const { fam } = good(await viewOf(repo.where, null));
+  assert.match(fam.kept[0].what, /feat\/x/u);
+  assert.equal(fam.kept[0].parents[0], tip);
+});
+
+test('no act changes the files of a folder where an agent works', async (t) => {
+  const repo = gitRepo(t);
+  const dir = repo.tree('t9-coder', 'ticket/9-coder');
+  put(dir, 'new.txt', 'new\n');
+  repo.swarm({ tickets: { 9: { phase: 'swarm' } } });
+  const { places } = good(await viewOf(repo.where, null));
+  const place = places.find((one) => one.name === 't9-coder').id;
+  const before = gitIn(dir, ['status', '--porcelain', '--branch']);
+  const acts = [
+    { act: 'stage', paths: ['new.txt'] },
+    { act: 'discard', paths: ['new.txt'] },
+    { act: 'commit', message: 'Mine' },
+    { act: 'stashAll' },
+    { act: 'createBranch', name: 'mine' },
+    { act: 'push', sure: true },
+  ];
+  const done = await Promise.all(acts.map(async (one) => actOf(repo.where, { ...one, place })));
+  assert.deepEqual([...new Set(done.map((one) => one.error))], ['The coder of #9 works here. Nothing was changed.']);
+  assert.equal(gitIn(dir, ['status', '--porcelain', '--branch']), before);
+});
