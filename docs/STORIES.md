@@ -273,6 +273,16 @@ The owner does on the phone what they do at the PC, and turns Remote control off
 4. The owner turns Remote control off, and the page asks first. `skills/ticket-swarm/webui/v2/shell/remote-panel.mjs` Frame: the question Turn off Remote control?
 5. The server closes every address and removes the ports it added. `skills/ticket-swarm/webui/server/webui-remote.mjs`
 
+### Run the app of the repo
+
+The owner starts what an agent built and looks at it, beside their own version.
+
+1. The owner presses Run app in the title bar. `skills/ticket-swarm/webui/v2/shell/run-app.mjs`
+2. The server finds what can run in the repo. `skills/ticket-swarm/webui/run-app/run-found.mjs`
+3. The owner sees the command and presses Run it. `skills/ticket-swarm/webui/v2/shell/run-app.mjs`
+4. The server starts it in a terminal and waits until its address answers. `skills/ticket-swarm/webui/run-app/run-host.mjs`
+5. The owner opens the address, and stops the app with its whole process tree. `skills/ticket-swarm/webui/run-app/run-tree.mjs`
+
 ## The command line (Command line)
 
 The `delamain` commands of the Command line part.
