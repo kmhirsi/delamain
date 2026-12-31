@@ -3,6 +3,7 @@ const gap = (feature, why) => ({ feature, at: null, gap: why });
 
 const GITHUB = 'Reads the ticket on GitHub; the demo repo has none.';
 const AGENT = 'Needs the answer of a live agent; the journeys start none.';
+const SCENE = 'The demo repo has nothing uncommitted and one branch; the end-to-end test of the Git view shows it.';
 
 export const COVERAGE = [
   {
@@ -337,6 +338,18 @@ export const COVERAGE = [
       shown('Commit now, with its message', 'draft-map/commit'),
       gap('The first map of a repo, written by a batch of agents', AGENT),
       shown('The marks of the tickets at work on the map', 'codebase/structure'),
+    ],
+  },
+  {
+    area: 'Git view',
+    place: 'git',
+    features: [
+      gap('Uncommitted files on the map, the file box, stage by block, commit, push', SCENE),
+      gap('Branches as a picture, the switch of branch, merge and compare', SCENE),
+      gap('Repos, worktrees and submodules, with the agents in them', SCENE),
+      gap('History, stashes and kept copies', SCENE),
+      gap('Clean-up of worktrees and branches that nobody uses', SCENE),
+      gap('The small Git panel beside another view', SCENE),
     ],
   },
   {

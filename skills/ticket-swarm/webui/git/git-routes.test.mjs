@@ -72,3 +72,29 @@ test('the page reads the repo, acts, is told, and gets git’s own words on a re
   assert.equal((await get('/git?place=nowhere')).status, 409);
   assert.equal((await get('/git/disk')).status, 200);
 });
+
+test('the mark counts the uncommitted files, and is quiet in a folder that is no repo', async (t) => {
+  const repo = gitRepo(t);
+  repo.put('a.txt', 'a\n');
+  repo.put('b.txt', 'b\n');
+  const { get } = await serve(t, repo);
+  assert.equal((await get('/git/mark')).n, 2);
+  const all = await get('/git/mark?all=1');
+  assert.deepEqual([all.status, all.n, typeof all.mb], [200, 2, 'number']);
+  const none = await serve(t, { root: repo.home, home: repo.home });
+  const quiet = await none.get('/git/mark');
+  assert.deepEqual([quiet.status, quiet.n, quiet.mb], [200, 0, 0]);
+});
+
+test('the map of a place is slim, and a folder that is not in the list has none', async (t) => {
+  const repo = gitRepo(t);
+  repo.put('src/a.mjs', 'export const a = 1;\n');
+  repo.git('add', '-A');
+  repo.git('commit', '-q', '-m', 'A');
+  const { get } = await serve(t, repo);
+  const { map, status } = await get('/git/map?place=main');
+  assert.equal(status, 200);
+  const file = map.files.find((one) => one.path === 'src/a.mjs');
+  assert.deepEqual(Object.keys(file).toSorted(), ['area', 'lines', 'part', 'path']);
+  assert.equal((await get('/git/map?place=nowhere')).status, 409);
+});
