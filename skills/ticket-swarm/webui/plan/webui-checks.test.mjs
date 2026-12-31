@@ -322,7 +322,7 @@ const IMPACT = {
   decisions: [],
 };
 
-test('an approval taken back opens UI again and holds the stations after it, also when they were approved', async () => {
+test('an approval taken back opens UI again and holds the tickets, also when they were approved', async () => {
   const { own, now, accept, undo } = await drawnTwice();
   await accept(1);
   const draft = { title: 'T', body: 'B', tickets: [{ id: 'T1', title: 'One', body: 'b', model: 'sonnet' }] };
@@ -339,14 +339,14 @@ test('an approval taken back opens UI again and holds the stations after it, als
     );
   assert.deepEqual(states(), { story: 'done', ui: 'done', code: 'done', tickets: 'now' });
   undo(1);
-  assert.deepEqual(states(), { story: 'done', ui: 'now', code: 'held', tickets: 'held' });
+  assert.deepEqual(states(), { story: 'done', ui: 'now', code: 'done', tickets: 'held' });
   assert.throws(() => signOff({ ...own, lens: 'ui' }), /Approve the mockups first: Board/u);
   assert.equal(staleOf(now()), null);
   await accept(1);
   assert.deepEqual(states(), { story: 'done', ui: 'done', code: 'done', tickets: 'now' });
   undo(1);
   await accept(2);
-  assert.deepEqual(states(), { story: 'done', ui: 'now', code: 'held', tickets: 'held' });
+  assert.deepEqual(states(), { story: 'done', ui: 'now', code: 'done', tickets: 'held' });
 });
 
 test('an approval with no fingerprint in its sign-off opens UI again too, and none is taken back once published', async () => {

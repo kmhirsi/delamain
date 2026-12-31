@@ -29,11 +29,11 @@ The work in the Web UI that takes an idea through the stations to tickets on the
 _Avoid_: Planning chat, wizard
 
 **Station**:
-One step of a plan session: Idea, Questions, Scope, UX, UI, Architecture, Tickets or Build. A station opens when the one before it is done. UX and UI are skipped when nothing changes on screen.
+One step of a plan session: Idea, Questions, Scope, UI, UX, Architecture, Tickets or Build. The approved scope opens UI, UX and Architecture together, in any order; every other station opens when the one before it is done. UI and UX are skipped when nothing changes on screen.
 _Avoid_: Tab, tile, phase
 
 **Scope**:
-What the feature is and is not, written from the owner's answers and approved before any UX, UI or architecture. On GitHub it is the text of the parent issue.
+What the feature is and is not, written from the owner's answers and approved before any UI, UX or architecture. On GitHub it is the text of the parent issue.
 _Avoid_: PRD, spec outline
 
 **Draft**:

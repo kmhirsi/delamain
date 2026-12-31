@@ -74,10 +74,10 @@ test('blockers: an open decision blocks the last lens, UI with screens, until a 
 
 test('unsignedLenses: Story and Code always, UI with screens, less the lenses signed off', () => {
   assert.deepEqual(lensesIn({}), ['story', 'code']);
-  assert.deepEqual(lensesIn({ screens: [{}] }), ['story', 'code', 'ui']);
+  assert.deepEqual(lensesIn({ screens: [{}] }), ['ui', 'story', 'code']);
   assert.deepEqual(unsignedLenses({ signoff: {} }), ['story', 'code']);
   assert.deepEqual(unsignedLenses({ signoff: { story: true, code: true } }), []);
-  assert.deepEqual(unsignedLenses({ screens: [{}], signoff: { code: true } }), ['story', 'ui']);
+  assert.deepEqual(unsignedLenses({ screens: [{}], signoff: { code: true } }), ['ui', 'story']);
   assert.deepEqual(unsignedLenses({ screens: [{}], signoff: { story: true, code: true, ui: true } }), []);
 });
 
@@ -130,7 +130,7 @@ const PART = {
 };
 
 test('a plan with a component mockup and no screen: the mockup holds the UI lens', () => {
-  assert.deepEqual(lensesIn(PART), ['story', 'code', 'ui']);
+  assert.deepEqual(lensesIn(PART), ['ui', 'story', 'code']);
   assert.deepEqual(mockupsLeft(PART), ['Lens tab component']);
   assert.deepEqual(blockers(PART, 'ui'), ['Approve the mockup of Lens tab component.']);
 });

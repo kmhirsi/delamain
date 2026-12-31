@@ -42,9 +42,9 @@ Press **New feature** and write one sentence. An agent reads the repo and comes 
 
 ### 2. You approve the feature before any code exists
 
-The plan is a line of stations: scope, UX, UI, architecture, tickets. You see where people will find the feature on a map of your real app, what each screen will look like, and every file it will touch. Ask for a change in the chat and it appears on the view. What you approve is what the build is checked against.
+The plan is a line of stations: scope, UI, UX, architecture, tickets. You see what each screen will look like, where people will find the feature on a map of your real app, and every file it will touch. Work on the three in any order. Ask for a change in the chat and it appears on the view. What you approve is what the build is checked against.
 
-Nothing changes on screen, as in a refactor? Skip UX and UI, and go straight to the architecture.
+Nothing changes on screen, as in a refactor? Skip UI and UX, and go straight to the architecture.
 
 ![The places, the screens and the files of a feature, before it is built](docs/reels/contract.webp)
 

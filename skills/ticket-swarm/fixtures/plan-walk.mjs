@@ -92,7 +92,11 @@ const DESIGN = {
     text: 'As a reader, I want a dark theme, so that the notes are easy on the eyes at night.',
     category: 'The app',
     stories: [
-      { name: 'Switch to the dark theme', change: 'extend', note: 'Settings gets a switch with Light, Dark and System.' },
+      {
+        name: 'Switch to the dark theme',
+        change: 'extend',
+        note: 'Settings gets a switch with Light, Dark and System.',
+      },
     ],
   },
   places: [
@@ -118,21 +122,34 @@ const CODE = {
   assets: [],
 };
 
-const CHECKS = [{ id: 'switch', kind: 'present', text: 'The theme switch shows.', a: { role: 'button', name: 'Dark' } }];
+const CHECKS = [
+  { id: 'switch', kind: 'present', text: 'The theme switch shows.', a: { role: 'button', name: 'Dark' } },
+];
 
 const mockup = (name) => readFileSync(new URL(`../journeys/mockups/${name}.html`, import.meta.url), 'utf8');
 
 const fence = (kind, text) => `\`\`\`${kind}\n${text}\n\`\`\``;
 const answered = (text) => [{ type: 'result', result: text }];
-const asked = (input) => [{ type: 'ask', input }, { type: 'result', result: 'Asked.' }];
+const asked = (input) => [
+  { type: 'ask', input },
+  { type: 'result', result: 'Asked.' },
+];
 
 const FILES = ['docs/MAP.md', 'src/app.js', 'src/theme.js', 'src/settings.js', 'src/store.js', 'docs/STORIES.md'];
 
 const TURNS = [
   ['checks', /^Write the checks of version/u, () => answered(fence('json', JSON.stringify(CHECKS)))],
-  ['draw', /^Draw one mockup/u, (text) => answered(fence('html', mockup(/"title": "Settings/u.test(text) ? 'settings' : 'notes')))],
+  [
+    'draw',
+    /^Draw one mockup/u,
+    (text) => answered(fence('html', mockup(/"title": "Settings/u.test(text) ? 'settings' : 'notes'))),
+  ],
   ['design', /^Say what this feature changes/u, () => answered(fence('json', JSON.stringify(DESIGN)))],
-  ['code', /^The owner approved the scope and what it changes/u, () => answered(fence('json', JSON.stringify(CODE)))],
+  [
+    'code',
+    /^The owner approved the scope\. Now give the architecture/u,
+    () => answered(fence('json', JSON.stringify(CODE))),
+  ],
   ['tickets', /TICKETS:/u, () => asked({ questions: [], draft: { ...SCOPE, tickets: TICKETS } })],
   ['round-1', /IDEA:/u, () => asked({ questions: ROUNDS[0], outline: outline(0) })],
   ['scope', /contrast/u, () => asked({ questions: [], outline: outline(3), draft: SCOPE })],
@@ -171,14 +188,30 @@ const STORE_CODE = {
 
 const STORE_TICKETS = [
   ticket('store', 'Read and write notes in one module', 'Tier 2', { files: ['src/store.js'], from: {} }),
-  ticket('callers', 'Send every caller to the store', 'Tier 1', { blockedBy: ['store'], files: ['src/app.js'], from: {} }),
+  ticket('callers', 'Send every caller to the store', 'Tier 1', {
+    blockedBy: ['store'],
+    files: ['src/app.js'],
+    from: {},
+  }),
 ];
 
 const refactorTurns = (seen) => [
-  ['still', /^The owner approved the scope below/u, () => answered(fence('json', JSON.stringify({ ...STORE_CODE, seen })))],
+  [
+    'still',
+    /^The owner approved the scope below/u,
+    () => answered(fence('json', JSON.stringify({ ...STORE_CODE, seen }))),
+  ],
   ['tickets', /TICKETS:/u, () => asked({ questions: [], draft: { ...STORE_SCOPE, tickets: STORE_TICKETS } })],
-  ['design', /^Say what this feature changes/u, () => answered(fence('json', JSON.stringify({ ...DESIGN, screens: [] })))],
-  ['code', /^The owner approved the scope and what it changes/u, () => answered(fence('json', JSON.stringify(STORE_CODE)))],
+  [
+    'design',
+    /^Say what this feature changes/u,
+    () => answered(fence('json', JSON.stringify({ ...DESIGN, screens: [] }))),
+  ],
+  [
+    'code',
+    /^The owner approved the scope\. Now give the architecture/u,
+    () => answered(fence('json', JSON.stringify(STORE_CODE))),
+  ],
   ['round-1', /IDEA:/u, () => asked({ questions: ROUNDS[0].slice(0, 1), outline: outline(0) })],
   ['scope', /./u, () => asked({ questions: [], outline: outline(3), draft: STORE_SCOPE })],
 ];

@@ -2,6 +2,7 @@ import { h } from '../../shell/dom.mjs';
 import { STATIONS, stationsOf, staysSame } from '../../../plan/plan-stations.mjs';
 import { glyph, ticketsState } from './plan-rail.mjs';
 import { keepOpen, viewsMenu, viewWord } from './plan-fresh.mjs';
+import { lensEmpty } from './plan-seat.mjs';
 import { rippleOf } from './plan-ripple.mjs';
 import { asking } from './plan-session.mjs';
 
@@ -27,6 +28,9 @@ function wordOf(session, station) {
   }
   if (station.state === 'skipped') {
     return [staysSame(session) ? 'no change' : 'no screen', false];
+  }
+  if (station.state === 'open' && !viewWord(session, station.id)) {
+    return [lensEmpty(session, station.id) ? 'not started' : 'to approve', false];
   }
   const view = station.state === 'done' ? null : viewWord(session, station.id);
   return view ?? [station.result, false];

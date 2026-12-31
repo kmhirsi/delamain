@@ -15,7 +15,7 @@ import { skipsUx, staysSame } from './plan-stations.mjs';
 import { freshViews } from './webui-plan-hold.mjs';
 import { mapNow } from '../codebase/webui-codebase-map.mjs';
 
-export const LENSES = ['story', 'code', 'ui'];
+export const LENSES = ['ui', 'story', 'code'];
 
 const CHANGES = {
   stories: ['modify', 'extend', 'new'],
@@ -424,11 +424,11 @@ const HEAD = {
   design:
     'Say what this feature changes for the person who uses the app, before it is built, as one JSON object in a ```json ' +
     'fence. Read the repo: docs/STORIES.md for the stories, and the code of the screens it touches. Say nothing of the ' +
-    'files or the interfaces: the architecture is its own step, after the owner approves this one. Write:',
+    'files or the interfaces: the architecture is its own step. Write:',
   code:
-    'The owner approved the scope and what it changes on the screen. Now give the architecture, as one JSON object in a ' +
-    '```json fence: the files, the interfaces, the dependencies and the assets that build exactly that. Read the repo: ' +
-    'docs/MAP.md for the parts and areas. Leave out the story, the places and the screens: they are settled.',
+    'The owner approved the scope. Now give the architecture, as one JSON object in a ```json fence: the files, the ' +
+    'interfaces, the dependencies and the assets that build exactly that. Read the repo: docs/MAP.md for the parts and ' +
+    'areas. Leave out the story, the places and the screens: UX and UI are their own steps.',
   still:
     'The owner approved the scope below, and that nothing changes on the screen: every screen stays as it is. Now give ' +
     'the architecture, as one JSON object in a ```json fence: the files, the interfaces, the dependencies and the assets ' +
@@ -521,7 +521,9 @@ export function impactMessage({
     parts.push(`THE SCOPE THE OWNER APPROVED:\n${scope}`);
   }
   if (settled) {
-    parts.push(`THE UX AND UI THE OWNER SIGNED:\n${json(settled)}`);
+    parts.push(
+      `${settled.signed ? 'THE UX AND UI THE OWNER SIGNED' : 'THE UX AND UI SO FAR, not approved yet'}:\n${json(settled.design)}`,
+    );
   }
   if (outline) {
     parts.push(`SPEC OUTLINE:\n${typeof outline === 'string' ? outline : json(outline)}`);
@@ -627,9 +629,14 @@ function seenIn(raw) {
   return [...said, ...drawn].filter(({ what }) => what).slice(0, SEEN_MAX);
 }
 
-export function partOf(session, ask = null) {
+const written = ({ impact }, lens) => Boolean(impact) && !list(impact.waits).includes(lens);
+
+export function partOf(session, ask = null, lens = null) {
   if (staysSame(session)) {
     return 'still';
+  }
+  if (lens && session.scope !== undefined) {
+    return lens === 'code' ? 'code' : 'design';
   }
   if (!session.impact) {
     return session.scope === undefined ? 'all' : 'design';
@@ -643,23 +650,17 @@ export function partOf(session, ask = null) {
   return ask ? 'design' : 'code';
 }
 
-function readyFor(session, part) {
+function readyFor(session) {
   if (session.scope === null) {
-    throw new PlanError(409, 'Approve the scope first: UX, UI and the architecture follow from it.');
-  }
-  const open = part === 'code' ? unsigned(session).filter((lens) => lens !== 'code') : [];
-  if (open.length > 0) {
-    throw new PlanError(
-      409,
-      `Approve ${open.map((lens) => lensName[lens]).join(' and ')} first: the architecture follows.`,
-    );
+    throw new PlanError(409, 'Approve the scope first: UI, UX and the architecture follow from it.');
   }
 }
 
 function settledDesign(session) {
   const { story, places, ways, components, screens, decisions } = cleanImpact(session.impact);
   const chosen = decisions.map((d) => ({ question: d.question, chosen: session.choices?.[d.id] ?? null }));
-  return { story, places, ways, components, screens, decisions: chosen };
+  const design = { story, places, ways, components, screens, decisions: chosen };
+  return { design, signed: unsigned(session).every((lens) => lens === 'code') };
 }
 
 const NOTHING = cleanImpact({});
@@ -673,8 +674,12 @@ function ownPart(impact, part) {
 
 const joined = {
   all: (_session, checked) => checked,
-  design: (_session, checked) => ({ ...checked, waits: ['code'] }),
-  code: ({ impact }, checked) => ({ ...without(impact, ['waits']), ...only(checked, CODE_KEYS) }),
+  design: (session, checked) =>
+    written(session, 'code') ? { ...checked, ...only(session.impact, CODE_KEYS) } : { ...checked, waits: ['code'] },
+  code: (session, checked) =>
+    written(session, 'story')
+      ? { ...without(session.impact, ['waits']), ...only(checked, CODE_KEYS) }
+      : { ...checked, waits: ['story', 'ui'] },
   still: (_session, checked) => ({ ...checked, waits: ['story', 'ui'] }),
 };
 
@@ -706,7 +711,14 @@ export function lastImpactCost(root) {
   return cost;
 }
 
-export async function impactTurn(ctx, { id, ask }) {
+const lastOf = (session, part) => {
+  if (part !== 'code') {
+    return session.impact ? cleanImpact(session.impact) : null;
+  }
+  return written(session, 'code') ? only(cleanImpact(session.impact), CODE_KEYS) : null;
+};
+
+export async function impactTurn(ctx, { id, ask, lens = null }) {
   const { home = homedir(), root, spawn, cfg } = ctx;
   const session = loadSession({ home, id });
   if (!session) {
@@ -715,8 +727,11 @@ export async function impactTurn(ctx, { id, ask }) {
   if (running.has(id)) {
     throw new PlanError(409, 'The impact is being written.');
   }
-  const part = partOf(session, text(ask, 8000));
-  readyFor(session, part);
+  if (lens !== null && !LENSES.includes(lens)) {
+    throw new PlanError(400, `Name a lens: ${LENSES.join(', ')}.`);
+  }
+  const part = partOf(session, text(ask, 8000), lens);
+  readyFor(session);
   running.add(id);
   const { onReads, stop } = noteReads(root, id);
   try {
@@ -736,10 +751,10 @@ export async function impactTurn(ctx, { id, ask }) {
       stories: (facts.stories ?? []).flatMap((s) => s.stories.map((story) => `${s.name}: ${story.name}`)),
       places: [...(facts.places ?? new Map())].map(([pid, name]) => `${pid}: ${name}`),
       ask: text(ask, 8000) || null,
-      last: session.impact && part !== 'code' ? cleanImpact(session.impact) : null,
+      last: lastOf(session, part),
       part,
       scope: session.scope === undefined ? null : session.draft?.body,
-      settled: part === 'code' ? settledDesign(session) : null,
+      settled: part === 'code' && written(session, 'story') ? settledDesign(session) : null,
       mapDiff: facts.mapDiff,
     };
     const facing = behind(part) ? { ...facts, screens: null } : facts;
@@ -801,7 +816,7 @@ export async function impactTurn(ctx, { id, ask }) {
         attach: ctx.attach,
         reply,
         costUsd: cost,
-        parts: lensesOf(next).filter((lens) => part === 'all' || (lens === 'code') === behind(part)),
+        parts: lensesOf(next).filter((one) => part === 'all' || (one === 'code') === behind(part)),
       }),
     });
     return impact;
@@ -879,8 +894,10 @@ export function choose({ home = homedir(), id, decision, option }) {
       if (!found || !found.options.includes(option)) {
         throw new PlanError(400, 'No such decision or option.');
       }
-      const last = lensesOf(session).at(-1);
-      return { choices: { ...session.choices, [decision]: option }, signoff: withoutOld(session.signoff, [last]) };
+      return {
+        choices: { ...session.choices, [decision]: option },
+        signoff: withoutOld(session.signoff, [decidingLens(session)]),
+      };
     },
     revision: (next, was) => {
       const { question } = list(next.impact.decisions).find((d) => d.id === decision);

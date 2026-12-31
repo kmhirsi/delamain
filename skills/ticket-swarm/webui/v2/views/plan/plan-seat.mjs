@@ -87,6 +87,7 @@ function extrasOf(session, fx, part, sections) {
 }
 
 const NEXT = {
+  ui: ['What changes on each screen', 'The screens to draw, and the parts on them.'],
   story: ['What changes for the person using it', 'New places, and new ways to reach them.'],
   code: ['What changes in the code to do that', 'Files, interfaces and assets.'],
 };
