@@ -5,6 +5,8 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { shellTokens } from '../../webui/v2/shell/tokens.mjs';
 import { listenOn, reply } from '../../webui/server/webui-http.mjs';
+import { normalSettings } from '../../webui/pet/pet-providers.mjs';
+import { emptyThread, since } from '../../webui/pet/pet-thread.mjs';
 import { inPlanning, planFacts } from '../../webui/plan/webui-plan-feed.mjs';
 import { planFor } from '../../webui/v2/views/codebase/codebase-layout.mjs';
 import {
@@ -40,6 +42,19 @@ const DEMO_FILES = {
 
 const HELP = `play.mjs: serve a tape as the Web UI, with no agent, no GitHub and no network
   play.mjs <file.tape | folder of a raw tape> [--port <n>] [--scene <name>]`;
+
+function quietChat(url) {
+  const { pathname, searchParams } = new URL(url, 'http://tape');
+  const plan = pathname === THREAD ? searchParams.get('plan') : null;
+  return plan
+    ? {
+        id: `${plan}-${searchParams.get('lens')}`,
+        title: '',
+        settings: normalSettings(),
+        ...since(emptyThread(), -1),
+      }
+    : null;
+}
 
 async function load(file, demo) {
   if (statSync(file).isDirectory()) {
@@ -192,8 +207,7 @@ export async function startTape(file, { port = 0, scene, demo = false } = {}) {
         : `The tape has no answer for ${method} ${pathOf(url)} at the scene "${now.name}".`,
     });
 
-  function holdThread(res, answer, url) {
-    const { id, seq } = valueOf(body(answer.body));
+  function holdThread(res, { id, seq }, url) {
     if (seq === undefined || Number(new URL(url, 'http://tape').searchParams.get('since')) !== seq) {
       return false;
     }
@@ -224,6 +238,14 @@ export async function startTape(file, { port = 0, scene, demo = false } = {}) {
     }
     const drawing = drawingFor(scenes, url);
     const { how, answer } = drawing ? { how: 'exact', answer: drawing } : answerFor(now, askOf(url));
+    const quiet = how === 'exact' ? null : quietChat(url);
+    if (quiet) {
+      asked.push({ method: 'GET', url, how: 'empty', scene: now.name });
+      if (!holdThread(res, quiet, url)) {
+        reply(res, 200, quiet);
+      }
+      return;
+    }
     if (!answer && pathOf(url) === THREADS) {
       asked.push({ method: 'GET', url, how: 'empty', scene: now.name });
       reply(res, 200, { threads: [] });
@@ -234,7 +256,7 @@ export async function startTape(file, { port = 0, scene, demo = false } = {}) {
       missing(res, 'GET', url);
       return;
     }
-    if (pathOf(url) === THREAD && holdThread(res, answer, url)) {
+    if (pathOf(url) === THREAD && holdThread(res, valueOf(body(answer.body)), url)) {
       return;
     }
     send(res, answer, { how, map: pathOf(url) === MAP && answer.status === 200 });

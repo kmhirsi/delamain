@@ -7,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { scene, walkFiles, writeRepo, writeSceneFiles } from '../journeys/demo.mjs';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
 import { startServer } from '../webui/server/webui-server.mjs';
+import { standInClaude } from './claude-bin.mjs';
 import { fakeTracker } from './draft-harness.mjs';
 import { removeLater } from './remove-later.mjs';
 
@@ -402,10 +403,12 @@ export async function planWalk({ paceOf, issueMs = 0, refactor = null, chat = ch
     }
     return tracker.exec(argv);
   };
+  const restoreClaude = standInClaude();
   const server = await startServer({ root, home, port: 0, spawn: agent.spawn, exec });
   await server.loaded?.();
   const close = async () => {
     await server.close();
+    restoreClaude();
     removeLater(home);
   };
   return { ...agent, server, tracker, root, home, close, url: server.url.replace(/\/$/u, '') };

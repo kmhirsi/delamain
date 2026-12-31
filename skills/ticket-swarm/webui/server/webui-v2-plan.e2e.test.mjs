@@ -15,6 +15,7 @@ import { RUBRIC } from '../../runner/ladder/rubric.mjs';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { tierNumber } from '../v2/shell/marks.mjs';
+import { standInClaude } from '../../fixtures/claude-bin.mjs';
 import { gitInit, leanImpact } from '../../fixtures/draft-harness.mjs';
 import { removeLater } from '../../fixtures/remove-later.mjs';
 
@@ -170,15 +171,7 @@ function canStartClaude(t, root) {
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, 'SKILL.md'), '');
   }
-  const saved = process.env.CLAUDE_BIN;
-  process.env.CLAUDE_BIN = process.execPath;
-  t.after(() => {
-    if (saved === undefined) {
-      Reflect.deleteProperty(process.env, 'CLAUDE_BIN');
-    } else {
-      process.env.CLAUDE_BIN = saved;
-    }
-  });
+  t.after(standInClaude());
 }
 
 async function webui(t, extra = [], { tracker, units } = {}) {
