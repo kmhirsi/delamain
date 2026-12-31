@@ -1984,7 +1984,7 @@ img.g-ft {
 
 @container git (width < 760px) {
   .g-cc[data-shut] {
-    padding-right: calc(var(--space-8) * 2.5);
+    padding-right: calc(var(--space-8) * 3);
   }
 
   .g-page .g-refs {

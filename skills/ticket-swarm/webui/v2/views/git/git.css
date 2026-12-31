@@ -379,6 +379,22 @@ p.g-dim {
   padding: var(--space-1) var(--space-2);
   font-family: var(--ui);
 }
+.g-pick .g-pick-rows {
+  padding: 0;
+}
+.g-pick [data-side='mine'] {
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+}
+.g-pick [data-side='theirs'] {
+  background: color-mix(in srgb, var(--purple) 16%, transparent);
+}
+.g-pick [data-side='done'] {
+  background: color-mix(in srgb, var(--green) 13%, transparent);
+}
+.g-page button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .g-empty {
   display: grid;
   flex: 1;

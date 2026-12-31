@@ -114,7 +114,7 @@ const DONE = { mine: 'Yours stays', theirs: 'Theirs stays', both: 'Both stay' };
 
 function choice(part, at, x, lang) {
   const now = picksOf(x)[at];
-  const rows = (list, side) => h('div', { class: 'kb-rows' }, ...rowsOf(list, lang, side));
+  const rows = (list, side) => h('div', { class: 'kb-rows g-pick-rows' }, ...rowsOf(list, lang, side));
   if (now) {
     const got = { mine: part.mine, theirs: part.theirs, both: [...part.mine, ...part.theirs] }[now];
     return h(
