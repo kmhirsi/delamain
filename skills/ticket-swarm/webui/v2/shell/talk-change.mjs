@@ -4,9 +4,13 @@ import { h, icon } from './dom.mjs';
 const ROWS_MAX = 8;
 const ACTS = { add: ['Adds', 'green'], change: ['Changes', 'amber'], drop: ['Drops', 'red'] };
 const WAITS = { accept: 'Accepting…', discard: 'Dropping…', undo: 'Undoing…' };
-const OTHERS = 'The other two views keep their approval';
-
 const list = (value) => (Array.isArray(value) ? value : []);
+const PLANNED = new Set(['name', 'scope', 'ticket']);
+const othersOf = (item) =>
+  list(item.lines).some(({ noun }) => PLANNED.has(noun))
+    ? 'Nothing changes until you accept'
+    : 'The other two views keep their approval';
+
 const plural = (n, noun) => {
   const many = noun.endsWith('y') ? `${noun.slice(0, -1)}ies` : `${noun}s`;
   return `${n} ${n === 1 ? noun : many}`;
@@ -103,7 +107,7 @@ function open(item, onChange, acting) {
       'div',
       { class: 'talk-draft-facts' },
       ...changeFacts(item.lines).map((fact) => h('span', { class: 'chip', 'data-tone': fact.tone }, fact.text)),
-      h('span', { class: 'chip', 'data-tone': 'grey' }, OTHERS),
+      h('span', { class: 'chip', 'data-tone': 'grey' }, othersOf(item)),
     ),
     ...rows(item.lines),
     unreadLine(item.unread),

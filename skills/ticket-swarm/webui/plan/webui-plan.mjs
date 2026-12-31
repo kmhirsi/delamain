@@ -19,12 +19,14 @@ import {
   plannedBy,
   readBoardConfig,
   runTurn,
+  STOPPED,
   TURN_MS,
   unitPrompt,
   withStatus,
 } from './webui-plan-turn.mjs';
 import { repoFlag, run, textRule } from '../../../update-gh-board/board.mjs';
 import { screensFor } from './webui-mockups.mjs';
+import { plannerTurn } from './webui-plan-live.mjs';
 import { plannerFields } from './webui-plan-planner.mjs';
 import { inLine } from './webui-plan-queue.mjs';
 import { targetsPrompt } from './webui-forms.mjs';
@@ -227,9 +229,10 @@ async function turnNow(
 ) {
   const pinned = session.provider ?? getProvider(readBoardConfig(session.root)).id;
   const { onReads, stop } = noteReads(session.root, session.id);
+  const live = plannerTurn({ home, id: session.id, what });
   try {
     const own = (rounds) => (cutting ? rounds.map((round) => ticketsOnly(session, round)) : rounds);
-    const live = (found) => {
+    const showRounds = (found) => {
       const base = keep ? session : { ...session, draft: null, edits: undefined };
       const edited = keep ? { edited: editedIds(session) } : undefined;
       save(home, withMeanwhile(home, merge({ ...base, provider: pinned }, own(found), edited)));
@@ -238,6 +241,7 @@ async function turnNow(
       rounds: said,
       sessionId,
       result,
+      stopped,
     } = await runTurn(
       {
         root: session.root,
@@ -246,7 +250,9 @@ async function turnNow(
         planned: plannedBy(session),
         extra,
         onReads,
-        ...(fixing ? {} : { onRounds: live }),
+        onEvent: live.onEvent,
+        signal: live.signal,
+        ...(fixing ? {} : { onRounds: showRounds }),
       },
       session.claudeSession,
       message,
@@ -261,7 +267,9 @@ async function turnNow(
       merged = merge({ ...session, provider: pinned, draft: null, edits: undefined }, rounds);
     }
     const failed =
-      !result || Boolean(result.is_error || result.status === 'error' || result.status === 'failed' || result.error);
+      Boolean(stopped) ||
+      !result ||
+      Boolean(result.is_error || result.status === 'error' || result.status === 'failed' || result.error);
     const open = merged.decisions.some((d) => d.status !== 'settled');
     const detail =
       (typeof result?.result === 'string' && result.result) ||
@@ -269,7 +277,8 @@ async function turnNow(
       '';
     const provider = getProvider(readBoardConfig(session.root), pinned);
     const who = provider.id === 'claude' ? 'Claude' : provider.displayName;
-    const error = failed ? `${who} gave no result${detail ? `: ${String(detail).slice(0, 300)}` : ''}.` : null;
+    const why = `${who} gave no result${detail ? `: ${String(detail).slice(0, 300)}` : ''}.`;
+    const error = stopped ? STOPPED : failed ? why : null;
     const cost = Number(result?.total_cost_usd) || 0;
     const kept = withMeanwhile(home, merged);
     const next = {
@@ -296,6 +305,7 @@ async function turnNow(
     }
     return save(home, revised);
   } finally {
+    live.end();
     stop();
   }
 }

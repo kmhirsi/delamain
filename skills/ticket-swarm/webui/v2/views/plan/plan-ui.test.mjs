@@ -479,7 +479,7 @@ test('screenFacts: place, size and theme, the tickets that name it, and its chec
 test('the UI agent hears which drawing is open, and at which version', () => {
   const fx = { part: 'ui', focusScreen: 'home' };
   assert.equal(agentPart(session(), fx), 'ui');
-  assert.equal(agentPart(session(), { part: 'spec' }), null);
+  assert.equal(agentPart(session(), { part: 'spec' }), 'plan');
   const sees = agentSees(session(), fx);
   assert.equal(sees.title, 'UI of the plan');
   assert.deepEqual(sees.items[0].lines, ['The drawing "Home with the shelf" (id home) is open, at version 3.']);

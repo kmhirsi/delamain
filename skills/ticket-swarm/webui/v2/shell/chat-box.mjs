@@ -397,7 +397,7 @@ export function chatBox(host) {
 
   async function send() {
     const text = input.value.trim();
-    if (hasDraft() && host.sending()) {
+    if (hasDraft() && (host.sending() || host.queues?.())) {
       state.queued = true;
       draw();
       return;

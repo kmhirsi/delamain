@@ -203,7 +203,7 @@ export function chatLog(log, host) {
     if (error) {
       want.push(kept('error', error, () => noteLine(error, 'bad')));
     }
-    const shown = want.filter(Boolean);
+    const shown = [...(host.before?.() ?? []), ...want, ...(host.after?.() ?? [])].filter(Boolean);
     const atEnd = fresh || log.scrollHeight - log.scrollTop - log.clientHeight < 40;
     sync(log, shown.length > 0 || host.waits() ? shown : [host.empty()].filter(Boolean));
     if (atEnd) {

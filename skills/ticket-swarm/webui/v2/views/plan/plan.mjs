@@ -4,22 +4,22 @@ import { seedIdea } from '../codebase/health-quality.mjs';
 import { index, indexSeen } from './plan-index.mjs';
 import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits } from './plan-ticket.mjs';
-import { agentFoot, agentPart, agentSees, planDock, planFrame } from './plan-frame.mjs';
+import { agentFoot, agentPart, agentSees, planCards, planFrame } from './plan-frame.mjs';
 import { planAgents } from './plan-agents.mjs';
-import { partName } from './plan-rail.mjs';
 import { syncPeek } from './plan-peek.mjs';
 import { approvedNow, defaultShown } from './plan-takes.mjs';
 import { deal, fly, renewFrame, still } from './plan-travel.mjs';
-import { nowOf, STATION_IDS, stationFor, stationsOf, turnAfter } from '../../../plan/plan-stations.mjs';
+import { nowOf, pastScope, STATION_IDS, stationFor, stationsOf, turnAfter } from '../../../plan/plan-stations.mjs';
 import { syncSeat } from './plan-seat.mjs';
 import { parseHash } from '../../shell/router.mjs';
-import { answerText, changeTarget, thinking, ticketName } from './plan-session.mjs';
-import { cardOf, followsOf, freshDeck, keyCard, movesOf } from './plan-ask.mjs';
+import { answerText, thinking } from './plan-session.mjs';
+import { followsOf, freshDeck, keyCard, movesOf } from './plan-ask.mjs';
 import { stationWords } from './plan-track.mjs';
-import { fieldBox, filesOf, plannerBox, seatDock, startBox, startPlanner } from './plan-box.mjs';
+import { fieldBox, filesOf, startBox, startPlanner } from './plan-box.mjs';
 import { answerKeys } from './plan-keys.mjs';
 import { inTextField } from '../../shell/keys.mjs';
 import { sideOf } from '../../shell/side-grip.mjs';
+import { linkNames } from './plan-names.mjs';
 import { planIndexContext, planSessionContext } from './plan-context.mjs';
 import { plansNow, seePlan } from '../../shell/plan-feed.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
@@ -49,7 +49,6 @@ const state = {
   target: null,
   whole: false,
   aims: {},
-  sent: null,
   ticket: null,
   mtab: null,
   screen: null,
@@ -65,7 +64,6 @@ const state = {
   area: null,
   openDiff: null,
   deck: freshDeck(),
-  asks: [],
   shown: {},
   compare: null,
   swipe: 50,
@@ -138,7 +136,6 @@ const waits = () =>
     state.data?.impactRunning ||
     state.data?.cascade?.state === 'running' ||
     (state.data?.decisions && thinking(state.data)) ||
-    state.asks.length > 0 ||
     state.data?.asked?.length > 0 ||
     drawingNow(),
   );
@@ -335,19 +332,6 @@ async function ask(comment, ticket, files = {}) {
   schedule();
   const ok = await state.nav.post('/plan/change', { id: key, comment, ticket, ...files });
   state.sending = false;
-  outdate();
-  redraw();
-  return ok;
-}
-
-async function question(text, { rev = null, about = null, files = {} }) {
-  const { key } = state;
-  const mine = { question: text, rev, about, attach: Object.values(files).flat() };
-  state.asks = [...state.asks, mine];
-  redraw();
-  schedule();
-  const ok = await state.nav.post('/plan/question', { id: key, question: text, rev, about, ...files });
-  state.asks = state.asks.filter((one) => one !== mine);
   outdate();
   redraw();
   return ok;
@@ -865,14 +849,13 @@ export function nextPart() {
 
 const CARD_GAP = 8;
 
-const lastOf = (turns) =>
-  turns?.matches('.pq-thread')
-    ? `${turns.childElementCount} ${turns.querySelector('.pq-card')?.dataset.question}`
-    : (turns?.lastElementChild?.textContent ?? null);
+const logIn = (host) => host?.querySelector('.pf-agent-log > .talk-log') ?? null;
+
+const lastOf = (turns) => turns?.querySelector('.pq-card')?.dataset.question ?? null;
 
 function chatAt(host) {
   const active = document.activeElement;
-  const turns = host?.querySelector('.pf-turns');
+  const turns = logIn(host);
   const kept = active?.id === 'plan-ask';
   const mark = host?.contains(active) && !kept ? active.dataset?.item : null;
   return {
@@ -912,8 +895,8 @@ function followCard(turns) {
 }
 
 function chatBack(host, was) {
-  const turns = host?.querySelector('.pf-turns');
-  if (turns) {
+  const turns = logIn(host);
+  if (turns?.querySelector('.pq-card')) {
     const stays = !was.fresh && (state.deck.changing || was.last === lastOf(turns));
     if (stays) {
       turns.scrollTop = was.top;
@@ -929,8 +912,6 @@ function chatBack(host, was) {
   }
 }
 
-const talks = new Map();
-
 const pickPlanner = async (wanted) => {
   const { key } = state;
   const { reply, error } = await postPlan('/plan/planner', wanted);
@@ -945,21 +926,6 @@ const pickPlanner = async (wanted) => {
   outdate();
   redraw();
 };
-
-function talkNow() {
-  const { key } = state;
-  if (!talks.has(key)) {
-    talks.set(
-      key,
-      plannerBox({
-        planner: () => state.data?.planner,
-        pick: pickPlanner,
-        fail: failed,
-      }),
-    );
-  }
-  return talks.get(key);
-}
 
 const divider = { grid: null, fit: null };
 
@@ -994,7 +960,10 @@ function crewNow() {
           },
           stopDrawing: (screen) => void lensPost('/plan/mockup/stop', { screen }),
           changed: () => void load(),
+          pick: ({ model, effort }) => void pickPlanner({ model, effort }),
         },
+        usage: () => state.model?.planUsage ?? null,
+        dress: (log) => state.data && linkNames(log.parentElement ?? log, state.data),
         stage: () => stationWords(document.querySelector('#view .pf-track'), key),
       }),
     );
@@ -1016,21 +985,19 @@ function seatAgent(host, data, fx, lens) {
     seated = seat;
     crew.open(lens);
   }
-  crew.under(lens, agentSees(data, fx), () => agentFoot(data, fx));
+  crew.under(lens, {
+    sees: agentSees(data, fx),
+    foot: () => agentFoot(data, fx),
+    cards: lens === 'plan' ? planCards(data, fx) : null,
+    contract: pastScope(data),
+  });
 }
 
-const boxNow = () => (seated && crewNow().el.isConnected ? crewNow().box() : talkNow().box);
+const boxNow = () => crewNow().box();
 
 function seatChat(host, data, fx) {
-  const lens = agentPart(data, fx);
-  if (lens) {
-    seatAgent(host, data, fx, lens);
-    syncPeek(data, fx);
-    return;
-  }
-  seated = null;
   const was = chatAt(host);
-  seatDock(host, planDock(data, fx).el, talkNow().box.el);
+  seatAgent(host, data, fx, agentPart(data, fx));
   chatBack(host, was);
   syncPeek(data, fx);
 }
@@ -1059,57 +1026,6 @@ function unaim(part) {
   } else {
     aimTo(part, null);
   }
-}
-
-const aimed = (part, text) => {
-  const about = state.aims[part]?.full;
-  return about ? `About "${about}": ${text}` : text;
-};
-
-function askTurn({ part, selected, from, text, files }, data) {
-  const open = part === 'interview' ? cardOf(ui, data) : null;
-  if (open) {
-    return question(text, { about: open.id, files });
-  }
-  if (part === 'interview' || part === 'idea') {
-    return ask(text, null, files);
-  }
-  if (part === 'history') {
-    return question(text, { rev: selected ?? null, files });
-  }
-  if (part === 'spec') {
-    return ask(aimed('spec', text), null, files);
-  }
-  if (part === 'tickets') {
-    return ask(text, changeTarget(ui, data), files);
-  }
-  if (part === 'ui' && selected) {
-    return designer(text, selected, { from, files });
-  }
-  return impact(`On the ${partName(part)} lens: ${aimed(part, text)}`, files, part);
-}
-
-function sentAbout(part, data) {
-  const ticket = part === 'tickets' ? changeTarget(ui, data) : null;
-  return ticket ? ticketName(data, ticket) : (state.aims[part]?.name ?? null);
-}
-
-const SEE_FILES = 'See the attached files.';
-
-async function askSend(part, selected, from, message) {
-  const { data } = state;
-  const files = filesOf(message);
-  const text = message.text || SEE_FILES;
-  if (!data) {
-    return false;
-  }
-  const aside = part === 'history' || (part === 'interview' && cardOf(ui, data));
-  state.sent = aside ? state.sent : { part, about: sentAbout(part, data), text };
-  const ok = await askTurn({ part, selected, from, text, files }, data);
-  state.sent = aside ? state.sent : null;
-  redraw();
-  dockNow();
-  return ok !== false;
 }
 
 function scrollTo(sub) {
@@ -1208,9 +1124,7 @@ function frameActions(data) {
     side: state.side,
     area: state.area,
     openDiff: state.openDiff,
-    talk: (to) => talkNow().aim(to),
     aims: state.aims,
-    sent: state.sent,
     unaim,
     publishing: state.publishing,
     pressing: state.pressing && { words: state.pressing.words, done: Boolean(state.pressing.done) },
@@ -1240,7 +1154,6 @@ function frameActions(data) {
     histPart: state.histPart,
     histData: state.histData,
     histError: state.histError,
-    asked: [...(data.asked ?? []), ...state.asks].findLast((one) => !one.about) ?? null,
     pick: (part, sub, screen) => {
       const at = screen ? { screen, compare: null, opened: null } : {};
       const picked = { part, sub: sub ?? null, openDiff: null, uiMenu: false, history: false };
@@ -1252,7 +1165,6 @@ function frameActions(data) {
     sideTo: (side) => mine({ side: state.side === side && side !== 'signoff' ? null : side }),
     areaTo: (area) => mine({ area }),
     diffTo: (openDiff) => mine({ openDiff }),
-    askSend: (part, selected, from, message) => askSend(part, selected, from ?? null, message),
     restore: (body) => lensPost('/plan/restore', body),
     cascade: (yes) => lensPost('/plan/cascade', { accept: yes }),
     historyOpen: (rev = null, part = null) => {
@@ -1658,7 +1570,7 @@ export function render(el, model, nav) {
     state.middle,
     [state.mtab, state.screen, state.opened, state.listed, state.adding, state.impacting, state.lensTick],
     [state.part, state.sub, state.side, state.area, state.openDiff],
-    [{ ...state.deck, wants: null, line: null }, state.asks],
+    [{ ...state.deck, wants: null, line: null }],
     [state.shown, state.compare, state.uiMenu],
     [state.takesView, state.foldMenu, state.options && { ...state.options, hints: null }],
     [state.history, state.histRev, state.histPart, state.histData, state.histError],

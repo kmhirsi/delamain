@@ -133,3 +133,37 @@ test('the owner sees the agent at work, steers it and stops it', OPTIONS, async 
   await page.locator('.talk-change[data-state="drawn"]').filter({ hasText: 'version 2' }).waitFor();
   assert.deepEqual(errors, []);
 });
+
+const windowOf = (page, chat) =>
+  page.locator(chat).evaluate((el) => ({
+    head: [...el.querySelectorAll('.talk-acts button')]
+      .filter((one) => one.checkVisibility() && one.title !== 'Close (Esc)')
+      .map((one) => one.getAttribute('aria-label')),
+    status: Boolean(el.querySelector('.talk-status')?.checkVisibility()),
+    sees: Boolean(el.querySelector('.ck-sees')?.checkVisibility()),
+    settings: [...el.querySelectorAll('.ck-pick-text')].filter((one) => one.checkVisibility()).length,
+    placeholder: el.querySelector('.talk-input').placeholder,
+  }));
+
+test('the planner talks in the same chat window as Delamain, and is stopped there', OPTIONS, async (t) => {
+  const { page, errors, say, role, status, chat, id, url } = await onContract(t);
+  await page.locator('[data-item="agent:plan"]').click();
+  assert.match(await role.innerText(), /Planner/u);
+  const steps = page.locator('.pf-agent .talk-log');
+  await steps.getByText('The idea, and the first read of the repo').waitFor();
+  await say('Why these screens?');
+  await steps.locator('.talk-say').filter({ hasText: 'nothing changed' }).waitFor();
+  assert.match(chat.heard.at(-1).role, /Planner/u);
+  await say('wait for it');
+  await status(/Reading app\.js · 0:0/u);
+  await page.locator('.pf-agent [data-item="ask"]').press('Escape');
+  await steps.locator('.talk-note').filter({ hasText: 'Stopped.' }).waitFor();
+  const planners = await windowOf(page, '.pf-agent');
+  await page.goto(`${url}/#codebase`);
+  await page.locator('.pet-orb').click();
+  await page.locator('.pet-panel').waitFor();
+  assert.deepEqual(planners, await windowOf(page, '.pet-panel'));
+  await page.goto(`${url}/#plan/${id}?tab=spec`);
+  await page.locator('.pf-agent .talk-you').filter({ hasText: 'Why these screens?' }).waitFor();
+  assert.deepEqual(errors, []);
+});

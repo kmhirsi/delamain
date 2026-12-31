@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { CHANGE, DRAW, READ_VIEW, toolsOf, VIEWS } from '../../mcp/contract-tools.mjs';
+import { CHANGE, DRAW, LENSES, PLAN, READ_VIEW, toolsOf, VIEWS } from '../../mcp/contract-tools.mjs';
 import { acceptChange, drawingFor, readChange, standOf, viewText } from './webui-contract-change.mjs';
 import {
   ASSET_FIELDS,
@@ -15,6 +15,7 @@ import {
 } from './webui-impact.mjs';
 import { mockupTurn } from './webui-mockups.mjs';
 import { addCost, addScreen, loadSession, PlanError, restore } from './webui-plan.mjs';
+import { acceptPlanChange, planText, readPlanChange } from './webui-plan-offer.mjs';
 import { plannerOf } from './webui-plan-planner.mjs';
 
 const CONTRACT_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'contract-mcp.mjs');
@@ -49,21 +50,44 @@ const ROLE = {
 
 export const chatOf = ({ plan, lens }) => `${plan}-${lens}`;
 
+const ANSWERS = [
+  'HOW TO ANSWER:',
+  '- Lead with the answer. A few plain sentences or a short list. No headings unless asked. Use no em dash.',
+  '- Say only what you read in the repo or in the plan. When you do not know, say so.',
+  '- Name things in the words of the page, not by id.',
+  '- When a message points at something on the page, it is about that.',
+  '',
+  'HOW TO WORK:',
+  '- A question changes nothing: answer it, and offer no change with it.',
+];
+
+const plannerWords = (call) =>
+  [
+    'You are the Planner of one feature that is planned in Delamain, before anyone builds it. The owner talks to you in',
+    'a chat beside the plan. You hold its questions, its scope and its tickets. The contract between the scope and the',
+    'tickets has three views, each with its own agent: UI (the look), UX (the way through the app) and Architecture',
+    '(the code).',
+    '',
+    ...ANSWERS,
+    `- When the owner asks for a change of the scope or of a ticket, call ${call(CHANGE)} with that change alone, then`,
+    '  say in one or two sentences what it does. Do not ask first whether you should: the owner accepts it on the card.',
+    '- The owner answers an open question on its card, not in this chat. Help them choose: say what each answer costs.',
+    '- When a request belongs to a view of the contract, say which one: its agent is a press away, above this chat.',
+    `- Read a view with ${call(READ_VIEW)}. Read files with your file tools, and only what the question needs. You write`,
+    '  no file of the repo: nothing is built yet.',
+  ].join('\n');
+
 export const systemOf = ({ lens }, call) => {
+  if (lens === PLAN) {
+    return plannerWords(call);
+  }
   const { name, owns, fields, more } = ROLE[lens];
   return [
     `You are the ${name} of one feature that is planned in Delamain, before anyone builds it. The owner talks to you in`,
     'a chat beside your view of its contract. The contract has three views, each with its own agent: UI (the look), UX',
     `(the way through the app) and Architecture (the code). Yours is ${lensName[lens]}: ${owns}.`,
     '',
-    'HOW TO ANSWER:',
-    '- Lead with the answer. A few plain sentences or a short list. No headings unless asked. Use no em dash.',
-    '- Say only what you read in the repo or in the contract. When you do not know, say so.',
-    '- Name things in the words of the page, not by id.',
-    '- When a message points at something on the page, it is about that.',
-    '',
-    'HOW TO WORK:',
-    '- A question changes nothing: answer it, and offer no change with it.',
+    ...ANSWERS,
     `- When the owner asks for a change, call ${call(CHANGE)} with that change alone, then say in one or two sentences`,
     '  what it does. Do not ask first whether you should: the owner accepts or discards it on the card.',
     `- When a request belongs to another view, say which one, and change nothing. Read that view with ${call(READ_VIEW)}.`,
@@ -80,7 +104,7 @@ const hash = (value) => createHash('sha256').update(value).digest('hex').slice(0
 const list = (value) => (Array.isArray(value) ? value : []);
 
 function mapOf(root, lens) {
-  if (lens === 'code') {
+  if (lens === 'code' || lens === PLAN) {
     return '';
   }
   const { places, stories } = repoFacts(root);
@@ -102,11 +126,16 @@ function sectionsOf({ root, home, session }, lens) {
     map: mapOf(root, lens),
     scope: [
       `THE FEATURE: ${session.name ?? session.draft?.title ?? ''}`,
-      `THE SCOPE THE OWNER APPROVED:\n${session.draft?.body ?? session.idea ?? ''}`,
+      ...(lens === PLAN
+        ? [`THE IDEA:\n${session.idea ?? `Issue #${session.issue}`}`]
+        : [`THE SCOPE THE OWNER APPROVED:\n${session.draft?.body ?? session.idea ?? ''}`]),
       ...(settled.length > 0 ? [`WHAT THE OWNER DECIDED:\n${settled.join('\n')}`] : []),
     ].join('\n\n'),
-    own: `YOUR VIEW OF THE CONTRACT NOW:\n${viewText({ home, session }, lens)}`,
-    others: `THE OTHER VIEWS:\n${others.join('\n')}`,
+    own:
+      lens === PLAN
+        ? `THE PLAN NOW:\n${planText(session)}`
+        : `YOUR VIEW OF THE CONTRACT NOW:\n${viewText({ home, session }, lens)}`,
+    others: `${lens === PLAN ? 'THE VIEWS OF THE CONTRACT' : 'THE OTHER VIEWS'}:\n${others.join('\n')}`,
   };
 }
 
@@ -126,7 +155,7 @@ export function contextOf({ root, home = homedir() }, { plan, lens }, seen = {})
   const now = Object.fromEntries(Object.entries(sections).map(([key, value]) => [key, hash(value)]));
   const parts = Object.entries(sections)
     .filter(([key, value]) => value && seen[key] !== now[key])
-    .map(([key, value]) => ({ label: LABEL[key], lines: [value] }));
+    .map(([key, value]) => ({ label: key === 'own' && lens === PLAN ? 'The plan now' : LABEL[key], lines: [value] }));
   return { parts, seen: now };
 }
 
@@ -162,18 +191,20 @@ export function viewAgents({ root, home = homedir(), spawn, changed = () => {} }
   };
 
   return {
+    owns: (plan) => loadSession({ home, id: plan })?.root === path.resolve(root),
     roleOf(given) {
       if (!given) {
         return null;
       }
       const { plan, lens } = given;
-      if (!VIEWS.includes(lens)) {
-        throw new PlanError(400, `Name a view of the contract: ${VIEWS.join(', ')}.`);
+      if (!LENSES.includes(lens)) {
+        throw new PlanError(400, `Name an agent of the plan: ${LENSES.join(', ')}.`);
       }
       open(plan);
       return { plan, lens };
     },
-    nameOf: ({ plan, lens }) => `${lensName[lens]} · ${open(plan).name ?? open(plan).draft?.title ?? 'a plan'}`,
+    nameOf: ({ plan, lens }) =>
+      `${lens === PLAN ? 'Planner' : lensName[lens]} · ${open(plan).name ?? open(plan).draft?.title ?? 'a plan'}`,
     settingsOf({ plan }) {
       const { provider, model, effort } = plannerOf({ ...open(plan), root });
       return { provider, model, ...(effort ? { effort } : {}) };
@@ -191,6 +222,10 @@ export function viewAgents({ root, home = homedir(), spawn, changed = () => {} }
       }
     },
     offer({ plan, lens }, input, reads) {
+      if (lens === PLAN) {
+        const { error, title, lines } = readPlanChange(open(plan), input);
+        return error ? { state: 'failed', error } : { state: 'open', title, lines, unread: [] };
+      }
       const read = readChange({ root, session: open(plan), lens, reads }, input);
       if (read.error) {
         return { state: 'failed', error: read.error };
@@ -201,14 +236,19 @@ export function viewAgents({ root, home = homedir(), spawn, changed = () => {} }
       return { state: 'open', title: read.title, lines: read.lines, unread: unread.map((one) => one.path) };
     },
     accept({ plan, lens }, { input, reads, ask }) {
-      const { rev } = acceptChange(ctx, { id: plan, lens, input, reads, ask });
+      const { rev } =
+        lens === PLAN
+          ? acceptPlanChange(ctx, { id: plan, input, ask })
+          : acceptChange(ctx, { id: plan, lens, input, reads, ask });
       changed();
       return { state: 'accepted', planRev: rev };
     },
     undo({ plan, lens }, planRev) {
-      const later = list(open(plan).revisions).some(({ n, parts }) => n > planRev && list(parts).includes(lens));
+      const later = list(open(plan).revisions).some(
+        ({ n, parts }) => n > planRev && list(parts).includes(lens === PLAN ? 'interview' : lens),
+      );
       if (later) {
-        throw new PlanError(409, 'This view changed again after it. Take the plan back from its history instead.');
+        throw new PlanError(409, 'The plan changed again after it. Take the plan back from its history instead.');
       }
       restore({ home, id: plan, undo: planRev });
       changed();

@@ -2171,9 +2171,14 @@ pre.ck-preview {
   opacity: 1;
 }
 
-@container chat (max-width: 26rem) {
-  .ck-path,
+@container chat (max-width: 24rem) {
   .ck-pick-text {
+    display: none;
+  }
+}
+
+@container chat (max-width: 26rem) {
+  .ck-path {
     display: none;
   }
 

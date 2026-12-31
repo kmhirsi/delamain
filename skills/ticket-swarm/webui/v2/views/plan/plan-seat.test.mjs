@@ -45,13 +45,12 @@ test('the stage of a part is one host that stays, with the planner over it until
 });
 
 test('from the first second the plan opens on Questions and says that the planner works', async () => {
-  const { planDock, planFrame } = await import('./plan-frame.mjs');
+  const { planFrame } = await import('./plan-frame.mjs');
   const begun = { id: 'new', idea: 'Remote control', state: 'thinking', decisions: [], outline: [], costUsd: 0 };
   const frame = planFrame(begun, {});
 
   assert.equal(frame.dataset.part, 'interview');
   assert.match(frame.textContent, /reads the code, then asks its first questions/u);
-  assert.match(planDock(begun, {}).el.textContent, /The planner reads the code, then asks its first questions/u);
 });
 
 test('a component that was drawn again after the approval says so, and its drawing is no item of its own', () => {

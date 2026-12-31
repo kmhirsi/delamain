@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { changesLine, clock, compareCards, historyStage, partHistory, questionTurns, revisionsOf, versionsLine } =
+const { changesLine, clock, compareCards, historyStage, partHistory, revisionsOf, versionsLine } =
   await import('./plan-history.mjs');
-const { planDock, planFrame } = await import('./plan-frame.mjs');
-const dockOf = (s, fx) => planDock(s, fx).el;
+const { agentPart, agentSees, planCards, planFrame } = await import('./plan-frame.mjs');
 
 class El {
   constructor(tag) {
@@ -358,48 +357,26 @@ test('historyStage: Diff on a changed part opens what changed between the revisi
   assert.ok(!item(historyStage(session(), { ...fx, openDiff: 'cmp:ui:2' }), 'cmp-lines:ui'));
 });
 
-test('planFrame: the ask bar of the History asks the planner about the revision compared with now', () => {
-  const sent = [];
-  let box = null;
-  const talk = (to) => {
-    box = to;
-  };
-  const fx = { history: true, histRev: 4, talk, askSend: (...args) => sent.push(args) };
-  const open = dockOf(session(), fx);
-  assert.equal(box.words, 'Ask what changed between r4 and now, or what a restore would undo');
-  assert.match(open.textContent, /To the planner@ r4/u);
-  assert.equal(box.label, 'Send to the planner: r4');
-  box.send({ text: 'Why?' });
-  assert.deepEqual(sent, [['history', 4, undefined, { text: 'Why?' }]]);
-  assert.match(dockOf(session(), { history: true }).textContent, /@ History/u);
+test('the planner hears that the history is open, and at which revision', () => {
+  const lines = (given) => agentSees(session(), { history: true, ...given }).items[0].lines;
+  assert.deepEqual(lines({ histRev: 4 }), ['The history is open at revision r4.']);
+  assert.deepEqual(lines({}), ['The history is open.']);
+  assert.equal(agentPart(session(), { history: true }), 'plan');
 });
 
-test('the History ask bar shows the questions and answers, read only with their cost, and the one being answered', () => {
+test('the questions asked before the planner had a chat stay above it, with their cost', () => {
   const questions = [
     { question: 'Old one?', answer: 'Old answer.', rev: 2, costUsd: 0.01 },
     { question: 'What did the order field change?', answer: 'It sorts by room now.', rev: 4, costUsd: 0.03 },
     { question: 'And the whole plan?', answer: 'Three revisions changed the draft.', rev: null, costUsd: 0.02 },
   ];
-  const open = dockOf(session({ questions }), { history: true, histRev: 4 });
-  const turns = item(open, 'questions');
-  assert.ok(turns, 'the dock lists the questions');
-  const lines = all(turns).filter((el) => el.tag === 'li');
+  const [asked] = planCards(session({ questions }), { history: true, histRev: 4 }).before;
+  const lines = all(asked).filter((el) => el.tag === 'li');
   assert.deepEqual(
     lines.map((li) => li.attrs.get('data-item')),
     ['question', 'answer', 'question', 'answer'],
-    'the last two questions, each with its answer',
   );
-  assert.match(lines[1].textContent, /Planner\s*It sorts by room now\.\s*about r4 \$0\.03 · read only, no revision/u);
-  assert.match(lines[3].textContent, /about the History \$0\.02/u);
-  assert.doesNotMatch(turns.textContent, /Old one/u);
-  assert.match(open.textContent, /it changes nothing and does not restore/u);
-
-  const now = questionTurns(session(), { asked: { question: 'Why r3?', rev: 3 } });
-  assert.deepEqual(
-    now.map((li) => li.attrs.get('data-item')),
-    ['question', 'answering'],
-  );
-  assert.match(now[1].textContent, /Reading the history from r3…/u);
-  assert.equal(questionTurns(session()).length, 0);
-  assert.equal(item(dockOf(session(), { history: true }), 'questions'), undefined, 'no list with no question');
+  assert.match(lines[1].textContent, /It sorts by room now\.\s*about r4 \$0\.03 · read only, no revision/u);
+  assert.doesNotMatch(asked.textContent, /Old one/u);
+  assert.deepEqual(planCards(session(), { history: true }).before, []);
 });

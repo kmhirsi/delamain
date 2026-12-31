@@ -2,6 +2,7 @@ import { chatBox, emptyState } from './chat-box.mjs';
 import { ACTS, activityOf, mergeThread, providerOf, seesRows } from './chat-model.mjs';
 import { setChatOptions, setChatRows } from './chat-feed.mjs';
 import { chatLog, keyAnswers } from './chat-log.mjs';
+import { chatMenu, foldRow, menuRow, nameRow } from './chat-menu.mjs';
 import { followChat, petPost } from './chat-poll.mjs';
 import { btn } from './code-block.mjs';
 import { PHONE } from './device.mjs';
@@ -135,8 +136,7 @@ const orbEl = h(
   status,
 );
 
-const menuRow = (label, name, run) => btn(label, [icon(name), h('span', {}, label)], run, { cls: 'ghost' });
-const foldBtn = menuRow('Show every step in full', 'unfold', () => {
+const folds = foldRow(() => {
   state.unfolded = !state.unfolded;
   keep('unfolded', state.unfolded);
   for (const key of Object.keys(state.folds)) {
@@ -157,31 +157,7 @@ const dockBtn = menuRow('Dock to the right', 'dock', () => {
   keep('dock', state.docked);
   draw();
 });
-const moreMenu = h('div', { class: 'pet-more-menu', hidden: true }, historyBtn, foldBtn, dockBtn);
-const moreBtn = btn('More', icon('dots'), () => showMore(moreMenu.hidden), { props: { 'aria-expanded': 'false' } });
-const more = h('div', { class: 'pet-more' }, moreBtn, moreMenu);
-
-function showMore(open) {
-  moreMenu.hidden = !open;
-  moreBtn.setAttribute('aria-expanded', String(open));
-}
-
-moreMenu.addEventListener('click', () => {
-  showMore(false);
-  moreBtn.focus();
-});
-more.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !moreMenu.hidden) {
-    e.stopPropagation();
-    showMore(false);
-    moreBtn.focus();
-  }
-});
-document.addEventListener('pointerdown', (e) => {
-  if (!more.contains(e.target)) {
-    showMore(false);
-  }
-});
+const more = chatMenu(historyBtn, folds.row, dockBtn);
 const closeBtn = btn('Close', icon('close'), () => toggle(false), { title: 'Close (Esc)' });
 const head = talkHead({
   role: viewName(firstView),
@@ -945,23 +921,10 @@ function drawOrb(now = activity()) {
   orbEl.title = [`Agent on ${viewName(state.view)}`, context.text, plan?.text].filter(Boolean).join(' · ');
 }
 
-function nameRow(row, label) {
-  if (row.title !== label) {
-    row.title = label;
-    row.setAttribute('aria-label', label);
-    row.lastElementChild.textContent = label;
-  }
-}
-
 function drawHead(now = activity()) {
   roleEl.textContent = ` · ${viewName(state.view)}`;
   setHead(head, { act: now.act, status: now.act === 'need' ? now.text.split(':')[0] : now.text });
-  const full = state.unfolded;
-  nameRow(foldBtn, full ? 'Fold the steps again' : 'Show every step in full');
-  if (foldBtn.dataset.shows !== String(full)) {
-    foldBtn.dataset.shows = String(full);
-    foldBtn.firstElementChild.replaceWith(icon(full ? 'fold' : 'unfold'));
-  }
+  folds.draw(state.unfolded);
   historyBtn.setAttribute('aria-pressed', String(state.history));
 }
 
@@ -1016,7 +979,7 @@ function openChat(id) {
   const contract = contractOf(id);
   if (contract) {
     state.history = false;
-    location.hash = `#plan/${contract.plan}?tab=${contract.lens}`;
+    location.hash = `#plan/${contract.plan}${contract.lens === 'plan' ? '' : `?tab=${contract.lens}`}`;
     draw();
     return;
   }

@@ -3,6 +3,7 @@ import { chatOptions, chatRowOf, onChatFeed } from '../../shell/chat-feed.mjs';
 import { chatLog, keyAnswers, sinceText } from '../../shell/chat-log.mjs';
 import { ACTS, activityOf, mergeThread } from '../../shell/chat-model.mjs';
 import { followChat, petPost } from '../../shell/chat-poll.mjs';
+import { chatMenu, foldRow } from '../../shell/chat-menu.mjs';
 import { btn } from '../../shell/code-block.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
@@ -13,11 +14,17 @@ import { CONTRACT } from '../../../plan/plan-stations.mjs';
 import { plannerSettings } from './plan-box.mjs';
 
 export const AGENTS = {
+  plan: {
+    name: 'Planner',
+    role: 'Planner',
+    asked: 'planner',
+    about: 'The questions, the scope and the tickets',
+    starters: ['What is the riskiest part of this plan?', 'What did we leave out?'],
+  },
   ui: {
     name: 'UI',
     role: 'UI designer',
     asked: 'UI designer',
-    words: 'Ask, or say what to change on a drawing',
     about: 'What each screen looks like',
     starters: ['What is left to decide on these screens?', 'Which drawing differs most from the app today?'],
   },
@@ -25,7 +32,6 @@ export const AGENTS = {
     name: 'UX',
     role: 'UX',
     asked: 'UX designer',
-    words: 'Ask, or say how a person should get there',
     about: 'How a person gets to it, and through it',
     starters: ['Walk me through it as a new user', 'Where could a person get stuck?'],
   },
@@ -33,13 +39,11 @@ export const AGENTS = {
     name: 'Architecture',
     role: 'Architect',
     asked: 'architect',
-    words: 'Ask, or say what to change in the architecture',
     about: 'Where it goes in the code',
     starters: ['Why does it touch these files?', 'What is the riskiest part to build?'],
   },
 };
 
-const STEERS = 'Steer it, or press Esc to stop it';
 const MODES = [
   {
     id: 'default',
@@ -52,6 +56,8 @@ const MARKS = { need: 'need', work: 'work', fail: 'fail', done: 'done' };
 const ACT = { need: 'need', work: 'think', fail: 'fail', new: 'done', done: 'idle' };
 const SAYS = { need: 'asks you', work: 'working', fail: 'stopped' };
 const TELLS = { need: 'Asks you', work: 'Working', fail: 'Stopped', new: 'New answer', done: 'Read' };
+
+export const PLAN = 'plan';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 
@@ -73,16 +79,19 @@ export function agentWord(plan, lens, now = Date.now()) {
     : [word, row.at === 'fail' ? 'red' : 'amber'];
 }
 
+const outside = (chat) => Boolean(chat.thread?.meta?.outside && chat.thread.meta.busy);
+
 const waitsOn = (thread) =>
   list(thread?.items).some((item) => item.state === 'open' && (item.kind === 'change' || item.kind === 'ask'));
 
-export function planAgents({ plan, planner, act, stage = () => {} }) {
+export function planAgents({ plan, planner, act, stage = () => {}, usage = () => null, dress = () => {} }) {
   const chats = new Map();
   const seen = new Map();
   const kept = { unfolded: false };
   let at = null;
   let foot = null;
   let paused = false;
+  let views = false;
 
   const model = (chat) => chat.thread?.settings?.model ?? planner()?.model;
 
@@ -96,7 +105,8 @@ export function planAgents({ plan, planner, act, stage = () => {} }) {
   const head = talkHead({ role: AGENTS.ui.role, model: planner()?.model, status: 'Ready', slot: true, acts: [] });
   const face = head.querySelector('.talk-face');
   const roleEl = head.querySelector('.talk-role');
-  const chips = h('ul', { class: 'pet-chats', 'aria-label': 'The three chats of the contract' });
+  const chips = h('ul', { class: 'pet-chats', 'aria-label': 'The chats of the plan', hidden: true });
+  const strip = h('div', { class: 'pf-agent-strip' });
   const seat = h('div', { class: 'pf-agent-log' });
   const under = h('div', { class: 'pf-agent-foot' });
   const boxSeat = h('div', { class: 'pf-agent-box' });
@@ -105,6 +115,7 @@ export function planAgents({ plan, planner, act, stage = () => {} }) {
     { class: 'pf-dock pf-agent ck-chat', 'aria-label': 'The agent of this view' },
     head,
     chips,
+    strip,
     seat,
     under,
     boxSeat,
@@ -131,7 +142,8 @@ export function planAgents({ plan, planner, act, stage = () => {} }) {
   }
 
   function drawChips() {
-    const marks = CONTRACT.map((lens) => [lens, markOf(lens)]);
+    chips.hidden = !views;
+    const marks = [PLAN, ...CONTRACT].map((lens) => [lens, markOf(lens)]);
     const key = JSON.stringify([at, marks]);
     if (chips.dataset.key === key) {
       return;
@@ -149,7 +161,7 @@ export function planAgents({ plan, planner, act, stage = () => {} }) {
             () => open(lens, { focus: true }),
             {
               cls: 'ghost pet-chat-open',
-              title: `Talk to the ${asked}. The page stays where it is. Alt+${n + 1} opens its view too.`,
+              title: `Talk to the ${asked}. The page stays where it is.${n > 0 ? ` Alt+${n} opens its view too.` : ''}`,
               props: { 'aria-pressed': String(lens === at), 'data-item': `agent:${lens}` },
             },
           ),
@@ -163,27 +175,34 @@ export function planAgents({ plan, planner, act, stage = () => {} }) {
     const { meta } = chat.thread ?? {};
     const waits = now.act !== 'need' && !meta?.busy && waitsOn(chat.thread);
     roleEl.textContent = ` · ${AGENTS[chat.lens].role}`;
+    const asks = !waits && now.act !== 'need' && !meta?.busy ? (chat.cards?.asks ?? '') : '';
+    const calls = waits || Boolean(asks);
     setHead(head, {
-      act: waits ? 'need' : now.act,
-      status: waits ? 'A change waits for you' : `${text}${sinceText(meta?.busy ? meta.began : 0)}`,
+      act: calls ? 'need' : now.act,
+      status: waits ? 'A change waits for you' : asks || `${text}${sinceText(meta?.busy ? meta.began : 0)}`,
     });
+    folds.draw(kept.unfolded);
     const wears = `${model(chat)}:${chat.lens}`;
     if (faceFor?.key !== wears) {
       faceFor = { key: wears, orb: orb({ model: model(chat), role: 'agent', size: 20, act: 'resting' }) };
       face.replaceChildren(faceFor.orb);
     }
-    setOrb(faceFor.orb, { act: (waits ? ACTS.need : (ACTS[now.act] ?? ACTS.idle)).orb });
+    setOrb(faceFor.orb, { act: (calls ? ACTS.need : (ACTS[now.act] ?? ACTS.idle)).orb });
   }
 
   function drawChat(chat) {
     const now = activityOf(chat.thread, { sending: chat.sending });
     chat.talk.draw(now);
+    dress(chat.log);
     if (chat.lens === at) {
       drawHead(chat, now);
       seen.set(chat.lens, chatRowOf(agentChat(plan, chat.lens))?.updated ?? 0);
     }
     drawChips();
     chat.box.draw();
+    if (chat.box.queued() && !chat.sending && !outside(chat)) {
+      void chat.box.send();
+    }
   }
 
   function told(chat, answer) {
@@ -251,6 +270,9 @@ export function planAgents({ plan, planner, act, stage = () => {} }) {
   }
 
   async function pick(chat, { provider: _provider, ...change }) {
+    if (chat.lens === PLAN && (change.model || change.effort)) {
+      act.pick(change);
+    }
     if (chat.thread) {
       chat.thread = { ...chat.thread, settings: { ...settingsOf(chat), ...change } };
     }
@@ -277,6 +299,8 @@ export function planAgents({ plan, planner, act, stage = () => {} }) {
     );
     return chat.empty;
   };
+
+  const anew = (chat) => void submit(chat, { text: '', skill: 'clear', attach: {} }, { text: '', attach: [] });
 
   function make(lens) {
     const log = talkLog({ tabindex: 0, 'aria-label': `The chat with the ${AGENTS[lens].role}` });
@@ -309,20 +333,21 @@ export function planAgents({ plan, planner, act, stage = () => {} }) {
       reply: (id, choice, answers) => void reply(chat, id, choice, answers),
       change: (what, given) => void onChange(chat, what, given),
       stopTask: (task) => void stopTask(chat, task),
+      before: () => chat.cards?.before ?? [],
+      after: () => chat.cards?.after ?? [],
       empty: () => emptyOf(chat),
       waits: () => !chat.thread && !chat.error,
       tick: () => lens === at && drawHead(chat),
     });
     chat.box = chatBox({
-      without: new Set(['sees']),
       view: () => AGENTS[lens].name,
       options: () => agentOptions(chatOptions(), settingsOf(chat).provider),
       settings: () => settingsOf(chat),
       thread: () => chat.thread,
       busy: () => Boolean(chat.thread?.meta?.busy),
       sending: () => chat.sending,
-      planUsage: () => null,
-      words: () => (chat.thread?.meta?.busy ? STEERS : AGENTS[lens].words),
+      queues: () => outside(chat),
+      planUsage: usage,
       fail: (text) => {
         chat.error = text;
         drawChat(chat);
@@ -330,11 +355,13 @@ export function planAgents({ plan, planner, act, stage = () => {} }) {
       send: (message, shown) => submit(chat, message, shown),
       stop: () => void petPost('/pet/stop', { id: agentChat(plan, lens) }).then((answer) => told(chat, answer)),
       pick: (change) => void pick(chat, change),
-      newChat: () => void submit(chat, { text: '', skill: 'clear', attach: {} }, { text: '', attach: [] }),
+      newChat: () => anew(chat),
       showOutput: (task) => chat.talk.showOutput(task),
       stopTask: (task) => void stopTask(chat, task),
       changed: () => drawChat(chat),
     });
+    chat.box.input.id = lens === PLAN ? 'plan-ask' : `plan-ask-${lens}`;
+    chat.box.el.setAttribute('data-planner', '');
     chat.box.input.setAttribute('data-item', 'ask');
     chat.box.input.setAttribute('aria-label', `Message the ${AGENTS[lens].role}`);
     chat.poll = followChat({
@@ -381,6 +408,7 @@ export function planAgents({ plan, planner, act, stage = () => {} }) {
       seat.replaceChildren(chat.log);
       boxSeat.replaceChildren(chat.box.el);
       el.dataset.lens = lens;
+      el.setAttribute('aria-label', AGENTS[lens].role);
       chat.poll.start({ plan, lens });
       drawChat(chat);
       chat.log.scrollTop = chat.log.scrollHeight;
@@ -391,20 +419,15 @@ export function planAgents({ plan, planner, act, stage = () => {} }) {
     }
   }
 
-  const unfold = btn(
-    'Show every step in full',
-    icon('unfold'),
-    () => {
-      kept.unfolded = !kept.unfolded;
-      unfold.setAttribute('aria-pressed', String(kept.unfolded));
-      for (const chat of chats.values()) {
-        chat.folds = {};
-      }
-      drawChat(chats.get(at));
-    },
-    { props: { 'aria-pressed': 'false' } },
-  );
-  head.querySelector('.talk-acts').append(unfold);
+  const folds = foldRow(() => {
+    kept.unfolded = !kept.unfolded;
+    for (const chat of chats.values()) {
+      chat.folds = {};
+    }
+    drawChat(chats.get(at));
+  });
+  const newBtn = btn('New chat', icon('plus'), () => anew(chats.get(at)));
+  head.querySelector('.talk-acts').append(newBtn, chatMenu(folds.row));
 
   el.addEventListener('keydown', (e) => {
     const chat = chats.get(at);
@@ -433,11 +456,17 @@ export function planAgents({ plan, planner, act, stage = () => {} }) {
     el,
     open,
     lens: () => at,
-    box: () => chats.get(at)?.box ?? null,
-    under(lens, seesNow, draw) {
-      petSees(AGENTS[lens].name, seesNow);
-      foot = () => under.replaceChildren(...(at === lens ? draw() : [away(lens)]).filter(Boolean));
+    box: () => chatOf(at ?? PLAN).box,
+    under(lens, { sees, foot: draw, cards = null, contract = true }) {
+      petSees(AGENTS[lens].name, sees);
+      views = contract;
+      foot = () => {
+        under.replaceChildren(...(at === lens ? draw() : [away(lens)]).filter(Boolean));
+        strip.replaceChildren(...[at === lens ? cards?.strip : null].filter(Boolean));
+      };
       foot();
+      chatOf(lens).cards = cards;
+      drawChat(chatOf(lens));
     },
     wake() {
       if (paused) {
