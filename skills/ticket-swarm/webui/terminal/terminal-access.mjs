@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { renameRetry } from '../../runner/interface-files.mjs';
 import { RefusalError } from '../server/webui-http.mjs';
 import { isRemote, remoteRefusal, trustOf } from '../server/webui-trust.mjs';
 
@@ -46,7 +47,7 @@ function writeOwn(file, text) {
   mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const draft = `${file}.${process.pid}.tmp`;
   writeFileSync(draft, text, { mode: 0o600 });
-  renameSync(draft, file);
+  renameRetry(draft, file);
 }
 
 export function terminalSettings(home) {
