@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { rawRequest } from '../../fixtures/raw-request.mjs';
 import { removeLater } from '../../fixtures/remove-later.mjs';
 import { startLauncher } from './webui-launcher.mjs';
 
@@ -75,4 +76,10 @@ void test('a taken port moves the page to a free one', async (t) => {
   const second = await launch(t, { port });
   assert.notEqual(second.launcher.url, launcher.url);
   assert.equal((await fetch(second.launcher.url)).status, 200);
+});
+
+test('an address that cannot be read is refused, and the launcher lives on', async (t) => {
+  const { at } = await launch(t);
+  assert.equal(await rawRequest(at('/').port, '//'), 400);
+  assert.equal((await fetch(at('/'))).status, 200);
 });

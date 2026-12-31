@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import WebSocket from 'ws';
 import { bindTrust, makeTrust } from '../server/webui-trust.mjs';
 import { terminalRoutes, vendorFiles } from './terminal-routes.mjs';
+import { rawRequest } from '../../fixtures/raw-request.mjs';
 import { SHELL, standInPty } from '../../fixtures/terminal-stand-in.mjs';
 
 const AWAY = { origin: 'https://pc.tail1.ts.net', login: 'me@x' };
@@ -100,6 +101,14 @@ test('the socket refuses a foreign origin, a client with no key, and a phone, an
   const phone = { host: 'pc.tail1.ts.net', origin: AWAY.origin, 'tailscale-user-login': AWAY.login };
   assert.equal((await knock(at, { key, headers: phone })).status, 403);
   assert.equal(at.pty.made.length, 0);
+  assert.equal((await knock(at, { key })).status, 101);
+});
+
+test('a socket address that cannot be read is refused, and the server lives on', async (t) => {
+  const at = await serve(t);
+  const headers = { Connection: 'Upgrade', Upgrade: 'websocket' };
+  assert.equal(await rawRequest(at.port, '//', headers), 404);
+  const key = await pairUp(at);
   assert.equal((await knock(at, { key })).status, 101);
 });
 

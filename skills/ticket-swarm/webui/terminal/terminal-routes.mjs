@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { RefusalError, guard, readBody, reply } from '../server/webui-http.mjs';
+import { RefusalError, addressOfPage, guard, readBody, reply } from '../server/webui-http.mjs';
 import { bindTrust, isRemote, makeTrust } from '../server/webui-trust.mjs';
 import { PROTOCOL, pairing, reachRefusal, socketRefusal, terminalSettings } from './terminal-access.mjs';
 import { terminalHost } from './terminal-host.mjs';
@@ -164,7 +164,7 @@ export function terminalRoutes({ root, home, port, trust, env = process.env, ...
   const upgrade = (req, socket, head) => {
     socket.on('error', () => socket.destroy());
     bindTrust(req, makeTrust({ port: req.socket.localPort, remote: trust }));
-    if (new URL(req.url, 'http://127.0.0.1').pathname !== '/terminal/socket') {
+    if (addressOfPage(req)?.pathname !== '/terminal/socket') {
       refuse(socket, [404, 'There is no socket here.']);
       return;
     }

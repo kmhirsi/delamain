@@ -18,7 +18,7 @@ import { providerChecks, startGate } from '../health/webui-health.mjs';
 import { orchestrators } from '../orchestrators/webui-orch.mjs';
 import { qualityRecords } from '../health/webui-quality.mjs';
 import { readyFor, sourcesOf } from './webui-ready.mjs';
-import { listenOn, reply } from './webui-http.mjs';
+import { BAD_ADDRESS, addressOfPage, listenOn, reply } from './webui-http.mjs';
 import { bindTrust, isRemote, localPage, makeTrust, remoteRefusal } from './webui-trust.mjs';
 import { REMOTE_OFF, remoteRoutes } from './webui-remote-routes.mjs';
 import { dropTrees, sweepTrees } from './webui-tree.mjs';
@@ -434,7 +434,11 @@ function route({ hub, act, chat, remote, trust, terminal }, req, res) {
     reply(res, 403, { error: refusal });
     return;
   }
-  const url = new URL(req.url, `http://${HOST}`);
+  const url = addressOfPage(req);
+  if (url === null) {
+    reply(res, 400, { error: BAD_ADDRESS });
+    return;
+  }
   if (terminal().http({ req, res, url }) || chat(req, res, url)) {
     return;
   }
