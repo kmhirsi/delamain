@@ -201,8 +201,19 @@ async function load() {
     const next = withAnswers(data, state.given);
     state.part = staysAtQuestions(state.data, next, state.part) ? 'interview' : state.part;
     state.data = next;
+    drawNext();
   }
   redraw();
+}
+
+function drawNext() {
+  if (!state.drawsNext || !state.data?.decisions || state.data.impactRunning) {
+    return;
+  }
+  state.drawsNext = false;
+  if (turnAfter(state.data) === 'draw') {
+    void drawUndrawn();
+  }
 }
 
 function redraw() {
@@ -452,7 +463,12 @@ async function press(words, run, doing = 'Approving…') {
 }
 
 const NEXT_TURN = {
-  impact: () => impact(''),
+  impact: async () => {
+    const { key } = state;
+    if ((await impact('', {}, nowOf(state.data))) && state.key === key) {
+      state.drawsNext = true;
+    }
+  },
   draw: () => drawUndrawn(),
   cut: () => cut(),
 };
@@ -498,9 +514,9 @@ async function takeBack(part) {
   }
 }
 
-async function impact(wanted, files = {}) {
+async function impact(wanted, files = {}, lens = null) {
   state.designerText = '';
-  return lensPost('/plan/impact', { ask: wanted, ...files }, 'impacting');
+  return lensPost('/plan/impact', { ask: wanted, ...files, ...(lens && { lens }) }, 'impacting');
 }
 
 async function addScreen(screen) {
@@ -1015,7 +1031,7 @@ function askTurn({ part, selected, from, text, files }, data) {
   if (part === 'ui' && selected) {
     return designer(text, selected, { from, files });
   }
-  return impact(`On the ${partName(part)} lens: ${aimed(part, text)}`, files);
+  return impact(`On the ${partName(part)} lens: ${aimed(part, text)}`, files, part);
 }
 
 function sentAbout(part, data) {
@@ -1524,6 +1540,7 @@ export function render(el, model, nav) {
       impacting: false,
       cutting: false,
       drawingAll: false,
+      drawsNext: false,
       pressing: null,
       flight: null,
     });

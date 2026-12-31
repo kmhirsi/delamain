@@ -2,14 +2,18 @@ export const STATIONS = [
   { id: 'idea', name: 'Idea', done: 'is written' },
   { id: 'interview', name: 'Questions', done: 'are answered' },
   { id: 'spec', name: 'Scope', done: 'is approved' },
-  { id: 'story', name: 'UX', done: 'is approved', contract: true },
   { id: 'ui', name: 'UI', done: 'is approved', contract: true },
+  { id: 'story', name: 'UX', done: 'is approved', contract: true },
   { id: 'code', name: 'Architecture', done: 'is approved', contract: true },
   { id: 'tickets', name: 'Tickets', done: 'are on the board' },
   { id: 'build', name: 'Build', done: 'is started' },
 ];
 
 export const STATION_IDS = STATIONS.map((one) => one.id);
+
+export const CONTRACT = STATIONS.filter((one) => one.contract).map((one) => one.id);
+
+const inContract = (id) => CONTRACT.includes(id);
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -111,6 +115,8 @@ const RULES = {
   build: { done: () => false, has: (s) => Boolean(s.published?.parent), result: () => '' },
 };
 
+const peers = (id, now) => inContract(id) && inContract(STATION_IDS[now]);
+
 const stateOf = (rule, session, at, now) => {
   if (rule.skip?.(session)) {
     return 'skipped';
@@ -121,16 +127,32 @@ const stateOf = (rule, session, at, now) => {
   if (at < now) {
     return 'done';
   }
+  if (peers(STATION_IDS[at], now)) {
+    return rule.done(session) ? 'done' : 'open';
+  }
   return rule.has(session) ? 'held' : 'later';
 };
 
-function whyOf(session, state, before) {
+const names = (all) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]);
+
+function opener(session, now) {
+  if (!inContract(STATION_IDS[now])) {
+    const { id, name, done } = STATIONS[now];
+    return `${id === 'interview' ? 'the questions' : name} ${done}`;
+  }
+  const left = STATIONS.filter(
+    ({ id }) => inContract(id) && !RULES[id].skip?.(session) && !RULES[id].done(session),
+  ).map(({ name }) => name);
+  return `${names(left)} ${left.length > 1 ? 'are' : 'is'} approved`;
+}
+
+function whyOf(session, state, now) {
   if (state === 'skipped') {
     return staysSame(session)
       ? 'Nothing changes on screen. Open Scope to say otherwise.'
       : 'This feature has no screen to draw.';
   }
-  return `Opens when ${before.id === 'interview' ? 'the questions' : before.name} ${before.done}.`;
+  return `Opens when ${opener(session, now)}.`;
 }
 
 export function stationsOf(session) {
@@ -144,7 +166,7 @@ export function stationsOf(session) {
       open: state !== 'skipped' && state !== 'later',
       changed: !done && (rule.changed?.(session) === true || session.signatures?.[station.id]?.changed === true),
       result: done && state !== 'skipped' ? rule.result(session) : '',
-      why: state === 'skipped' || at > now ? whyOf(session, state, STATIONS[now]) : '',
+      why: ['skipped', 'held', 'later'].includes(state) ? whyOf(session, state, now) : '',
     });
   });
 }
@@ -157,10 +179,13 @@ export function stationFor(session, wanted) {
   return found?.open ? found.id : all.find((one) => one.state === 'now').id;
 }
 
+export const worksAt = (session, id) =>
+  stationsOf(session).some((one) => one.id === id && ['now', 'open'].includes(one.state));
+
 export function afterOf(session, id) {
   const all = stationsOf(session);
   const at = all.findIndex((one) => one.id === id);
-  return all.slice(at + 1).filter((one) => one.open);
+  return all.slice(at + 1).filter((one) => one.open && !(inContract(id) && one.contract));
 }
 
 const drawn = (session, { id }) => {
@@ -170,7 +195,12 @@ const drawn = (session, { id }) => {
 
 const TURNS = {
   story: (s) => (waitsFor(s, 'story') && !staysSame(s) ? 'impact' : null),
-  ui: (s) => (list(s.screens).every((one) => drawn(s, one)) ? null : 'draw'),
+  ui: (s) => {
+    if (waitsFor(s, 'ui')) {
+      return 'impact';
+    }
+    return list(s.screens).every((one) => drawn(s, one)) ? null : 'draw';
+  },
   code: (s) => (waitsFor(s, 'code') ? 'impact' : null),
   tickets: (s) => (list(s.draft?.tickets).length > 0 || s.published ? null : 'cut'),
 };

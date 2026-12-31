@@ -6,7 +6,7 @@ import { nextRev, scopeHash, scopeState } from './webui-revisions.mjs';
 
 const SAID = {
   same: 'Said that nothing changes on screen',
-  changes: 'Said that the screens change: UX and UI are open',
+  changes: 'Said that the screens change: UI and UX are open',
 };
 
 function refuse(session, shows) {

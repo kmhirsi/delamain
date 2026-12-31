@@ -2,7 +2,7 @@ import { impactTurn } from './webui-impact.mjs';
 import { change, loadSession, patchSession } from './webui-plan.mjs';
 import { oneLine, staleOf } from './webui-revisions.mjs';
 
-const LENSES = ['code', 'story', 'ui'];
+const LENSES = ['ui', 'story', 'code'];
 const DOWN = ['spec', 'tickets'];
 const ASK_MAX = 7000;
 const NAME = { story: 'UX', code: 'Architecture', ui: 'UI' };

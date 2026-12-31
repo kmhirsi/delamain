@@ -138,7 +138,7 @@ test('gateOf: ready only once every lens is signed and no question is open', () 
 
 test('partOf: a station that is open, else the one the plan stands at; Build shows the tickets', () => {
   assert.equal(partOf(session(), 'spec'), 'spec');
-  assert.equal(partOf(session({ impact: null }), 'code'), 'story');
+  assert.equal(partOf(session({ impact: null, scopeState: 'open' }), 'code'), 'spec');
   assert.equal(partOf(session({ signoff: { story: true } }), null), 'code');
   const published = { parent: 9, complete: true, created: [] };
   assert.equal(partOf(session({ signoff: { story: true, code: true }, published }), null), 'tickets');

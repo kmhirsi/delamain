@@ -4,7 +4,7 @@ import { askedOf, changeLine, diffLines, historyStage, questionTurns } from './p
 import { answersFold, askCard, askStrip, askThread, cardOf } from './plan-ask.mjs';
 import { changeTarget, label, thinking, ticketName } from './plan-session.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
-import { nowOf, stationFor, touchedOf } from '../../../plan/plan-stations.mjs';
+import { CONTRACT, nowOf, stationFor, touchedOf, worksAt } from '../../../plan/plan-stations.mjs';
 import { gateBar, gateFor, stepWorks } from './plan-gate.mjs';
 import { glyph, mark, subRows } from './plan-rail.mjs';
 import { frameHead, shortName } from './plan-shell.mjs';
@@ -39,7 +39,7 @@ export const partOf = (session, picked) => {
 
 const WHOLE = new Set(['spec', 'tickets']);
 
-const LENS = new Set(['code', 'story', 'ui']);
+const LENS = new Set(CONTRACT);
 
 const lensless = (r) => list(r.parts).every((part) => !LENS.has(part));
 
@@ -522,7 +522,7 @@ export function planDock(session, given = {}) {
 function notice(session, fx, lens) {
   const sig = session.signatures?.[lens];
   const changes = list(sig?.changes).length;
-  const gate = nowOf(session) === lens && !fx.history ? gateFor(session, fx) : null;
+  const gate = worksAt(session, lens) && !fx.history ? gateFor(session, fx, lens) : null;
   const fails = gate?.item === 'fix-items';
   if (changes === 0 && !fails) {
     return null;
@@ -626,7 +626,9 @@ const undrawn = (session) => !list(session.mockups).some(({ versions }) => list(
 const emptyAt = (session, part) => (part === 'ui' ? undrawn(session) : LENS.has(part) && lensEmpty(session, part));
 
 const holdsAt = (session, fx, part) =>
-  Boolean(session.views?.hold) && !fx.history && partOf(session, nowOf(session)) === part;
+  Boolean(session.views?.hold) &&
+  !fx.history &&
+  (partOf(session, nowOf(session)) === part || (worksAt(session, part) && emptyAt(session, part)));
 
 function mainOf(session, fx, part, note) {
   if (holdsAt(session, fx, part)) {

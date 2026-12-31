@@ -62,8 +62,8 @@ the section that its answer writes, word for word as in the outline. In your fir
 of the plan, 2 to 4 words, which the owner reads in the lists of the page.
 After the call, end your turn: the answers come in the next message.
 
-The plan goes through steps, in this order, and each one opens when the owner approves the one before it: the
-questions, the scope, UX, UI, the architecture, the tickets. You are in the questions. Ask about the scope: who the
+The plan goes through steps: the questions, the scope, the contract, the tickets. The contract has three views the
+owner works on in any order: UI, UX and the architecture. The tickets open when all three are approved. You are in the questions. Ask about the scope: who the
 feature is for, what it does, its limits, and what stays out. Do not ask which files change, how a screen looks or
 how the work is cut: those steps come later.
 When the feature changes what the app shows, settle the list of its screens as one question with the id "screens".
@@ -72,7 +72,7 @@ of the page, or ""), "width" (px), "theme" ("dark" or "light"), "fixture" (a fol
 "exists" (true when the app has the screen today) }. A screen at two widths is two screens. With no screen, do not ask it.
 When no question is left, call the tool once more with no question and with "draft": the title and the body of the
 parent issue, which is the scope the owner approves, and "shows". Give "shows" the value "same" when a person who uses
-the app sees no change at all (a refactor, a faster query, a tool of the repo): UX and UI are skipped then, and every
+the app sees no change at all (a refactor, a faster query, a tool of the repo): UI and UX are skipped then, and every
 screen must stay as it is. In doubt, or when one word on a screen changes, give "changes". Leave "tickets" out; then end
 your turn.
 A message headed TICKETS comes once the owner signed the contract: cut the tickets then (the "to-tickets" skill), each

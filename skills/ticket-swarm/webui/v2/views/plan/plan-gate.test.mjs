@@ -46,7 +46,8 @@ const says = (session, fx, shown) => {
 test('the gate has one button, and it names the step the plan stands at', () => {
   assert.deepEqual(says(asking), ['wait', 'step-waits', 'Next: the scope']);
   assert.deepEqual(says(scoped), ['go', 'approve-scope', 'Approve the scope']);
-  assert.deepEqual(says(ux), ['go', 'signoff:story', 'Approve UX']);
+  assert.deepEqual(says(ux, {}, 'story'), ['go', 'signoff:story', 'Approve UX'], 'a view of the contract at any time');
+  assert.deepEqual(says(ux, {}, 'code'), ['go', 'estimate-impact', 'Find the files']);
   assert.deepEqual(says(ui), ['go', 'draw-undrawn', 'Draw 1 screen']);
   assert.deepEqual(says(drawn), ['go', 'signoff:ui', 'Approve 1 drawing']);
   assert.deepEqual(says(code), ['go', 'signoff:code', 'Approve Architecture']);
@@ -62,7 +63,8 @@ test('a press answers at once: the gate works before the server does', () => {
 });
 
 test('while an agent works the gate says what it does, and how far it is', () => {
-  assert.equal(gateFor({ ...approved, impactRunning: true }).words, 'Marking the journeys');
+  assert.equal(gateFor({ ...approved, impactRunning: true }).words, 'Listing the screens');
+  assert.equal(gateFor({ ...approved, impactRunning: true }, {}, 'story').words, 'Marking the journeys');
   assert.equal(gateFor({ ...signed, state: 'thinking' }).words, 'Cutting the tickets');
   const two = { ...drawn, screens: [...drawn.screens, { id: 'edit', title: 'Edit' }] };
   two.mockups = [...drawn.mockups, { screen: 'edit', versions: [], running: true }];
@@ -83,7 +85,7 @@ test('a turn that failed says why and offers one press to run it again', () => {
   const tickets = gateFor({ ...signed, error: 'The turn failed.' });
   assert.deepEqual([tickets.words, tickets.lead], ['Cut the tickets', 'The turn failed.']);
   const priced = gateFor({ ...approved, impactCost: { usd: 10.11, ms: 536e3 } });
-  assert.equal(priced.words, 'Mark the journeys');
+  assert.equal(priced.words, 'Start the UI');
   assert.match(priced.text, /about \$10 and 9 min last time/u);
 });
 
@@ -106,17 +108,17 @@ test('a planner that stopped with no question open says so, and one press goes o
 test('what does not check goes to the planner in one press, and a choice holds the approval', () => {
   const asked = [];
   const bad = { ...IMPACT, places: [{ id: 'x', ok: false, why: 'No such place.' }] };
-  const gate = gateFor({ ...ux, impact: bad }, { impact: (text) => asked.push(text) });
+  const gate = gateFor({ ...ux, impact: bad }, { impact: (...sent) => asked.push(sent) }, 'story');
   assert.deepEqual([gate.item, gate.lead], ['fix-items', '1 thing to fix before you approve UX.']);
   gate.act();
-  assert.deepEqual(asked, ['Fix the items that do not check:\n- No such place.']);
+  assert.deepEqual(asked, [['Fix the items that do not check:\n- No such place.', {}, 'story']]);
   const choice = { ...code.impact, decisions: [{ id: 'd', question: 'Left or right?' }] };
   const held = gateFor({ ...code, screens: [], impact: choice });
   assert.deepEqual([held.kind, held.lead, held.text], ['wait', '1 choice to make.', 'Left or right?']);
 });
 
 test('a part that changed after its approval asks for it again', () => {
-  const gate = gateFor({ ...ux, signatures: { story: { changed: true } } });
+  const gate = gateFor({ ...ux, signatures: { story: { changed: true } } }, {}, 'story');
   assert.deepEqual([gate.words, gate.tone], ['Approve UX again', 'amber']);
   assert.equal(gateFor({ ...cut, scopeState: 'changed' }).words, 'Approve the scope again');
 });
@@ -125,7 +127,7 @@ test('looking back at a done station, the button leads back to the step the plan
   const picked = [];
   const gate = gateFor(cut, { pick: (one) => picked.push(one) }, 'story');
   assert.deepEqual([gate.item, gate.words, gate.lead], ['next', 'Back to Tickets', 'UX is approved.']);
-  assert.match(gate.text, /reopens UI, Architecture and Tickets/u);
+  assert.match(gate.text, /still change it here, then approve it again/u);
   gate.act();
   assert.deepEqual(picked, [null]);
   assert.equal(gateFor(cut, {}, 'idea').text, 'Your words, as you typed them.');
@@ -145,7 +147,7 @@ test('a stop before the scope: once every question is answered, the button says 
 test('the same button element takes the act of the next step', () => {
   const calls = [];
   const old = gateBar(gateFor(scoped, { approveScope: () => calls.push('scope') }));
-  const next = gateBar(gateFor(ux, { approvePart: (lens) => calls.push(lens) }));
+  const next = gateBar(gateFor(ux, { approvePart: (lens) => calls.push(lens) }, 'story'));
 
   renewGate(old, next);
   item(old, 'approve-scope').fire('click');
@@ -172,9 +174,9 @@ test('a plan says in a few words what its foot asks, at the station where it sta
   assert.deepEqual(spoken(asking), ['need', 'Q2 asks you', 'Q2 asks you', 1]);
   assert.deepEqual(spoken(three), ['need', 'Q2 asks you · 2 open', 'Q2 asks you', 1]);
   assert.deepEqual(spoken(scoped), ['need', 'Scope to approve', 'Approve the scope', 2]);
-  assert.deepEqual(spoken(ux), ['need', 'UX to approve', 'Approve UX', 3]);
-  assert.deepEqual(spoken({ ...drawn, impact: choice }), ['need', '1 look choice to make', '1 look choice', 4]);
-  assert.deepEqual(spoken(drawn), ['need', '1 drawing to approve', '1 drawing', 4]);
+  assert.deepEqual(spoken({ ...ux, screens: [] }), ['need', 'UX to approve', 'Approve UX', 4]);
+  assert.deepEqual(spoken({ ...drawn, impact: choice }), ['need', '1 look choice to make', '1 look choice', 3]);
+  assert.deepEqual(spoken(drawn), ['need', '1 drawing to approve', '1 drawing', 3]);
   assert.deepEqual(spoken(cut), ['need', '2 tickets to create', '2 tickets', 6]);
   assert.deepEqual(spoken({ ...signed, state: 'thinking' }), ['work', 'Cutting the tickets', 'Cutting the tickets', 6]);
   assert.deepEqual(spoken({ ...scoped, error: 'Usage limit.' }), ['fail', 'Stopped: Usage limit.', 'Stopped', 2]);
