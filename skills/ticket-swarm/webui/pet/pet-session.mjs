@@ -34,6 +34,7 @@ import { answeredInput, checkAnswers, questionsOf } from './pet-questions.mjs';
 import {
   ATTACK_CALL,
   NOTES_CALL,
+  OFFER_CALL,
   draftId,
   emptyThread,
   FINDING_CALLS,
@@ -79,7 +80,16 @@ export function petArgs({ settings, session, allow = [], root = process.cwd() })
     JSON.stringify(
       withGuards(root, {
         permissions: {
-          allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, NOTES_CALL, ...FINDING_CALLS],
+          allow: [
+            ...allow,
+            SHOW_TOOL,
+            PROPOSE_TOOL,
+            REPORT_TOOL,
+            ATTACK_CALL,
+            NOTES_CALL,
+            OFFER_CALL,
+            ...FINDING_CALLS,
+          ],
           deny: [`Edit(${THREAT_DOC})`],
         },
       }),
@@ -568,6 +578,16 @@ export function petSessions({
     return { ok: true };
   }
 
+  function offer({ id, item, state }) {
+    const t = need(id);
+    if (!t.state.items.some((one) => one.kind === 'offered' && one.id === item)) {
+      throw new PetError(404, 'This offer is gone.');
+    }
+    apply(t, { type: 'pet/offer', id: item, state });
+    save(t);
+    return { ok: true };
+  }
+
   function stop({ id }) {
     const t = need(id);
     if (t.state.meta.busy) {
@@ -745,6 +765,7 @@ export function petSessions({
     send,
     preview,
     answer,
+    offer,
     stop,
     set,
     moveTo,

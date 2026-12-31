@@ -3,6 +3,7 @@ import { REPORT } from '../../mcp/audit-tool.mjs';
 import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
 import { NOTES } from '../../mcp/notes-tool.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
+import { OFFER_APP, readApp } from '../../mcp/run-app-tool.mjs';
 import { questionsOf } from './pet-questions.mjs';
 import {
   callOf,
@@ -24,6 +25,7 @@ export const PROPOSE_TOOL = callOf(PROPOSE);
 export const REPORT_TOOL = callOf(REPORT);
 export const ATTACK_CALL = callOf(ATTACK_TOOL);
 export const NOTES_CALL = callOf(NOTES);
+export const OFFER_CALL = callOf(OFFER_APP);
 const HANDED_IN = new Map([
   [REPORT_TOOL, 'audited'],
   [ATTACK_CALL, 'attacked'],
@@ -162,6 +164,13 @@ function addTool(next, block, { root, now }) {
       facts: [],
       state: 'building',
     });
+    return;
+  }
+  if (block.name === OFFER_CALL) {
+    const read = readApp(block.input);
+    if (read.ok) {
+      push(next, { kind: 'offered', id: draftId(block.id), app: read.app, state: 'open' });
+    }
     return;
   }
   if (HANDED_IN.has(block.name)) {
@@ -580,6 +589,13 @@ const OWN = {
     mark(next, item);
     if (event.note) {
       push(next, { kind: 'note', tone: event.tone ?? 'plain', text: event.note });
+    }
+  },
+  'pet/offer': (next, event) => {
+    const item = next.items.find((one) => one.kind === 'offered' && one.id === event.id);
+    if (item) {
+      item.state = event.state;
+      mark(next, item);
     }
   },
   'pet/note': (next, event) => {
