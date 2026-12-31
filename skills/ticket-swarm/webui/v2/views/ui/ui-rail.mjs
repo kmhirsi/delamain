@@ -107,6 +107,12 @@ function onEntered({ target }) {
   }
 }
 
+function onArrived({ target }) {
+  for (const root of target.querySelectorAll('.ui')) {
+    onEntered({ target: root });
+  }
+}
+
 function followSoon({ target } = {}) {
   if (!due && !target?.closest?.('.ui-rail')) {
     due = true;
@@ -131,7 +137,7 @@ function wire() {
   document.addEventListener('load', followSoon, true);
   document.addEventListener('click', onClick);
   document.addEventListener('animationend', onEntered);
-  document.addEventListener('animationcancel', onEntered);
+  document.addEventListener('view-entered', onArrived);
 }
 
 function toPart(root, part, since = performance.now()) {
