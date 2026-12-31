@@ -32,6 +32,7 @@ const VIEWS = [
   'inbox',
   'plan',
   'agents',
+  'git',
   'machines',
   'insights',
   'codebase',

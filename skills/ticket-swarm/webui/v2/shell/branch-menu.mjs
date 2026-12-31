@@ -17,6 +17,7 @@ const VIEW_NAMES = {
   map: 'Execution',
   feature: 'Execution',
   agents: 'Agents',
+  git: 'Git',
   health: 'Health',
   machines: 'Machines',
   insights: 'Insights',
