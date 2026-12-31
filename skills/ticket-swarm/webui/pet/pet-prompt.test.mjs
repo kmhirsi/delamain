@@ -26,6 +26,7 @@ test('the show tool takes a view of the app with a reason, and nothing else; the
       'report_audit',
       'report_attack',
       'report_design_notes',
+      'offer_run_app',
       'findings',
       'accept_findings',
       'reopen_findings',
