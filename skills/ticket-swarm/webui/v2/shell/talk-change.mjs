@@ -17,7 +17,7 @@ const spin = () => h('span', { class: 'spinner' });
 const line = (state, mark, ...words) =>
   h('p', { class: 'talk-answered talk-draft-line', 'data-state': state }, icon(mark), h('span', {}, ...words));
 
-const head = (strong, title, { tone = 'blue', mark = 'pencil' } = {}) =>
+export const cardHead = (strong, title, { tone = 'blue', mark = 'pencil' } = {}) =>
   h(
     'header',
     {},
@@ -98,7 +98,7 @@ function open(item, onChange, acting) {
   return h(
     'div',
     props(item, 'A change to this view'),
-    head('Change', item.title),
+    cardHead('Change', item.title),
     h(
       'div',
       { class: 'talk-draft-facts' },
@@ -117,6 +117,19 @@ function open(item, onChange, acting) {
   );
 }
 
+function accepted(item, onChange, acting) {
+  return h(
+    'div',
+    { class: 'talk-change-done' },
+    line('yes', 'pass', `In the contract: ${item.title}`),
+    btn('Undo', acting === 'undo' ? [spin(), WAITS.undo] : 'Undo', () => onChange?.('undo', item.id), {
+      cls: 'ghost',
+      title: 'Put this view back as it was before this change',
+      props: { 'data-draft': 'undo', disabled: Boolean(acting) },
+    }),
+  );
+}
+
 export function changeCard(item, onChange, ctx) {
   const acting = ctx?.acting?.(item.id) ?? null;
   switch (item.state) {
@@ -124,22 +137,13 @@ export function changeCard(item, onChange, ctx) {
       return h(
         'div',
         props(item, 'The agent prepares a change'),
-        head('Change', item.title),
+        cardHead('Change', item.title),
         h('p', { class: 'ck-meta' }, spin(), ' Checking it…'),
       );
     case 'open':
       return open(item, onChange, acting);
     case 'accepted':
-      return h(
-        'div',
-        { class: 'talk-change-done' },
-        line('yes', 'pass', `In the contract: ${item.title}`),
-        btn('Undo', acting === 'undo' ? [spin(), WAITS.undo] : 'Undo', () => onChange?.('undo', item.id), {
-          cls: 'ghost',
-          title: 'Put this view back as it was before this change',
-          props: { 'data-draft': 'undo', disabled: Boolean(acting) },
-        }),
-      );
+      return accepted(item, onChange, acting);
     case 'undone':
       return line('no', 'back', `Undone: ${item.title}`);
     case 'discarded':
@@ -162,7 +166,7 @@ export function drawingCard(item, onChange) {
       return h(
         'div',
         props(item, 'The designer draws'),
-        head('Drawing', name, { mark: 'layers', tone: 'purple' }),
+        cardHead('Drawing', name, { mark: 'layers', tone: 'purple' }),
         h('p', { class: 'ck-meta' }, spin(), ` ${item.ask}`),
         h(
           'div',
@@ -175,7 +179,7 @@ export function drawingCard(item, onChange) {
       return h(
         'div',
         props(item, 'A new version of a drawing'),
-        head('Drawn', `${name}, version ${item.version}`, { mark: 'layers', tone: 'green' }),
+        cardHead('Drawn', `${name}, version ${item.version}`, { mark: 'layers', tone: 'green' }),
         h(
           'div',
           { class: 'talk-ask-row' },

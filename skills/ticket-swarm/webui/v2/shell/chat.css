@@ -2397,14 +2397,6 @@ pre.ck-preview {
   }
 }
 
-.talk-change-rows {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .talk-change-rows > li {
   display: flex;
   gap: var(--space-2);
@@ -2421,17 +2413,4 @@ pre.ck-preview {
 .talk-change-what {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.talk-change-more > summary {
-  color: var(--muted);
-  font-size: var(--text-small);
-  cursor: pointer;
-}
-
-.talk-change-done {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: space-between;
 }
