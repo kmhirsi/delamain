@@ -25,7 +25,7 @@ The UI table counts 33 repos with runs. 28 of them have a UI and are scored.
 
 ## Instrument, frozen by sha256 (first 16 hex)
 
-`scratchpad/` files are copied byte for byte into [addendum-scripts/](addendum-scripts/).
+`scratchpad/` files are copied into [addendum-scripts/](addendum-scripts/). For the release of 0.6.0, the name of the home folder in their paths became `owner`. Nothing else changed. The hashes are those of the files as they ran, so a file with such a path no longer matches its hash.
 
 | File                                            | sha256             |
 | ----------------------------------------------- | ------------------ |

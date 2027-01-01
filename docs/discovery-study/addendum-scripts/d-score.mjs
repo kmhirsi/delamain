@@ -4,7 +4,7 @@ import { S } from './heldset.mjs';
 
 const D = `${S}/heldD`;
 process.env.DISCOVERY_DATA = D;
-const H = 'file:///C:/Users/Khalil/Documents/repos/delamain/docs/discovery-study/harness';
+const H = 'file:///C:/Users/owner/Documents/repos/delamain/docs/discovery-study/harness';
 const { armScore, repoScore } = await import(`${H}/score.mjs`);
 const T = await import(`${H}/tally.mjs`);
 

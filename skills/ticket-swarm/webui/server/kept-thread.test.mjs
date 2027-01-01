@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { threadId } from 'node:worker_threads';
 import { keptThread } from './kept-thread.mjs';
@@ -75,3 +75,25 @@ test('an idle worker does not keep the process alive', OPTIONS, async () => {
   const { stdout } = await run(process.execPath, ['-e', script], { timeout: 20_000 });
   assert.equal(stdout.trim(), 'answered');
 });
+
+test('a worker that is still loading its module is stopped only after the load', OPTIONS, async () => {
+  const made = keptThread(pathToFileURL(path.join(path.dirname(fileURLToPath(CALLS)), 'slow-load.mjs')));
+  const started = performance.now();
+  const answer = made.call('hello').catch(() => 'stopped');
+  await made.close();
+  assert.ok(performance.now() - started >= 390, 'Node crashes when a module that loads is stopped');
+  assert.match(await answer, /hello|stopped/u);
+  await keptThread(CALLS).close();
+});
+
+test(
+  'no module of the server waits at its top level, for a worker stopped on it takes Node down',
+  OPTIONS,
+  async () => {
+    const server = fileURLToPath(new URL('webui-server.mjs', import.meta.url));
+    const script = `require(${JSON.stringify(server)}); console.log('loaded'); process.exit();`;
+    const run = promisify(execFile);
+    const { stdout } = await run(process.execPath, ['--input-type=commonjs', '-e', script], { timeout: 25_000 });
+    assert.equal(stdout.trim(), 'loaded');
+  },
+);

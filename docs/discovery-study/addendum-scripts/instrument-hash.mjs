@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const R = 'C:/Users/Khalil/Documents/repos/delamain';
-const S = 'C:/Users/Khalil/AppData/Local/Temp/claude/s/483015285556/scratchpad';
+const R = 'C:/Users/owner/Documents/repos/delamain';
+const S = 'C:/Users/owner/AppData/Local/Temp/claude/s/483015285556/scratchpad';
 const files = [
   `${R}/docs/discovery-study/codebook.md`,
   `${R}/docs/discovery-study/addendum-swarm.md`,
