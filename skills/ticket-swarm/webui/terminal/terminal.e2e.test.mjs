@@ -114,6 +114,13 @@ test('the page: pairing by the link, a command, Tab, a split, and the same termi
   browser ??= await launchBrowser();
   const page = await browser.newPage();
   t.after(() => page.close());
+  let prompts = 0;
+  page.on('websocket', (socket) =>
+    socket.on('framereceived', ({ payload }) => {
+      const message = JSON.parse(String(payload));
+      prompts += message.t === 'state' && message.terminal.phase === 'prompt' ? 1 : 0;
+    }),
+  );
   await page.goto(server.url);
   await page.locator('#terminal-open').click();
   await page.getByText('Allow this browser once').waitFor();
@@ -130,7 +137,9 @@ test('the page: pairing by the link, a command, Tab, a split, and the same termi
   await page.waitForFunction(() => !document.querySelector('.tm-body[data-asking]'));
   await page.waitForTimeout(1500);
   await page.keyboard.press('Escape');
+  const before = prompts;
   await page.keyboard.press('Control+c');
+  await until(() => prompts > before, 'The prompt after the stopped line');
   await type('git --version');
   await page.keyboard.press('Enter');
   await ended(page);
