@@ -30,6 +30,20 @@ export function standInPty() {
   return { spawn, made };
 }
 
+export function promptingPty() {
+  const { spawn, made } = standInPty();
+  const prompting = (...given) => {
+    const child = spawn(...given);
+    setImmediate(() => {
+      child.mark('A');
+      child.say('> ');
+      child.mark('B');
+    });
+    return child;
+  };
+  return { spawn: prompting, made };
+}
+
 export const SHELL = {
   id: 'cmd',
   name: 'Command Prompt',

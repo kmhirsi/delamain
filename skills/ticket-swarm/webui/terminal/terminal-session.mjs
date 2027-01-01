@@ -72,6 +72,7 @@ export function terminalSession({
   pty,
   tell,
   version,
+  first = null,
   task = null,
   name = null,
   now = Date.now,
@@ -109,6 +110,7 @@ export function terminalSession({
   let backlog = 0;
   let paused = false;
   let asking = null;
+  let toType = first;
   let interruptedAt = -Infinity;
 
   const brief = () => ({
@@ -182,6 +184,13 @@ export function terminalSession({
     current = null;
     lastTyped = null;
   };
+  const typeFirst = () => {
+    if (toType !== null) {
+      const line = toType;
+      toType = null;
+      write(`${line}\r`);
+    }
+  };
   const ON = {
     prompt: () => {
       prompted = term.registerMarker(0);
@@ -190,6 +199,7 @@ export function terminalSession({
       input = { marker: term.registerMarker(0), x: term.buffer.active.cursorX };
       state.phase = 'prompt';
       changed();
+      typeFirst();
     },
     run: (value) => {
       const text = value ? fromBase64(value) : readInput();
@@ -238,6 +248,9 @@ export function terminalSession({
     }
     term.write(data, () => {
       backlog -= data.length;
+      if (profile.kind === 'plain') {
+        typeFirst();
+      }
       if (paused && backlog < RESUME_AT) {
         paused = false;
         child.resume();

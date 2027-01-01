@@ -10,6 +10,8 @@ import { loadPty, sizeOf, terminalSession } from './terminal-session.mjs';
 
 const TERMINALS_MAX = 24;
 const EARLY_MS = 120;
+const AGENTS = { claude: 'claude', antigravity: 'agy' };
+const NO_PART = 'The terminal part of Delamain is not installed for this system.';
 const INPUT_MAX = 512 * 1024;
 
 const newId = () => randomBytes(4).toString('hex');
@@ -101,7 +103,7 @@ export function terminalHost({
   };
   const refused = () => {
     if (pty === null) {
-      return 'The terminal part of Delamain is not installed for this system.';
+      return NO_PART;
     }
     return sessions.size >= TERMINALS_MAX ? `${TERMINALS_MAX} terminals are open. Close one first.` : null;
   };
@@ -148,7 +150,11 @@ export function terminalHost({
         client.send(recalled(session));
       }
     },
-    open: async (client, { profile: asked, beside, group, size, ask }) => {
+    open: async (client, { profile: asked, beside, group, size, ask, agent = null }) => {
+      if (agent !== null && !Object.hasOwn(AGENTS, agent)) {
+        client.send({ t: 'error', ask, text: 'Delamain does not know this agent.' });
+        return;
+      }
       const problem = refused();
       if (problem) {
         client.send({ t: 'error', ask, text: problem });
@@ -161,9 +167,10 @@ export function terminalHost({
         return;
       }
       const from = near?.folder().host;
-      const cwd = isFolder(from) ? from : root;
+      const cwd = agent === null && isFolder(from) ? from : root;
+      const command = AGENTS[agent] ?? null;
       try {
-        tell(recalled(start({ client, ask, profile, cwd, group, size })));
+        tell(recalled(start({ client, ask, profile, cwd, group, size, first: command, name: command })));
       } catch (error) {
         client.send({ t: 'error', ask, text: `${profile.name} did not start: ${error.message}` });
       }
@@ -266,5 +273,5 @@ export function terminalHost({
     }
     sessions.clear();
   };
-  return { take, join, close, count: () => sessions.size };
+  return { missing: pty === null ? NO_PART : null, take, join, close, count: () => sessions.size };
 }

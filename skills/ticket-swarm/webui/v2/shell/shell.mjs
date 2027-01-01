@@ -19,7 +19,9 @@ import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
 import { VIEWS, parseHash } from './router.mjs';
 import { leave } from './transition.mjs';
-import { petDraft, petModel, petUpdate } from './pet.mjs';
+import { petDraft, petFold, petModel, petNew, petUpdate } from './pet.mjs';
+import { chatChooser, opensChooser } from './chat-chooser.mjs';
+import { foldPlain, newPlain, plainUpdate } from './plain-chats.mjs';
 import { orbitPlans, orbitRoute, orbitTakes, orbitUpdate } from './orbit.mjs';
 import { onPlans, takePlans } from './plan-feed.mjs';
 import { redrawHead, redrawList } from './plan-orbs.mjs';
@@ -46,8 +48,8 @@ import { lostNote } from './lost-note.mjs';
 import { loseStreams, pageStream, refuseStreams, tryStreams } from './stream.mjs';
 import { takenWords } from './toast.mjs';
 import { applyTheme } from './theme.mjs';
+import { terminalRefusal, terminalSeat } from './terminal-seat.mjs';
 import { seatEditor } from './editor-seat.mjs';
-import { terminalSeat } from './terminal-seat.mjs';
 import { runApp } from './run-app.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
@@ -394,6 +396,7 @@ const app = {
   chooseApp: () => running.choose(),
   repos: () => byId('repo-menu').showPopover(),
   branches: () => byId('branch-menu').showPopover(),
+  chat: newPlain,
   post: (path, body) => post(path, body),
   delegate: (parent) => openDelegate(parent, { model: () => state.model }),
   open: (url) => {
@@ -414,6 +417,14 @@ const terminal = terminalSeat({
   runs: () => running,
 });
 
+async function startInTerminal(agent) {
+  await terminal.startAgent(agent);
+  if (byId('terminal').hasAttribute('data-whole')) {
+    foldPlain();
+    petFold();
+  }
+}
+
 const running = runApp({
   host: byId('run-app'),
   menu: byId('run-menu'),
@@ -428,6 +439,12 @@ terminal.start();
 function listenCommands() {
   const box = commandBox(() => state.model, app);
   byId('command').addEventListener('click', () => box.open());
+  opensChooser(byId('chat-new'));
+  chatChooser(byId('chat-menu'), {
+    plain: newPlain,
+    delamain: petNew,
+    terminal: { start: (agent) => void startInTerminal(agent), refusal: terminalRefusal },
+  });
   repoMenu(byId('repo-menu'));
   sheet = hereSheet({ app });
   byId('brand-open').addEventListener('click', () => sheet.open());
@@ -516,6 +533,7 @@ function takeModel(text) {
   renderBars();
   renderPanel();
   petUpdate(state.model);
+  plainUpdate(state.model);
   orbitUpdate(state.model, navigation());
   popQuestions(state.model, post, state.route, orbitTakes);
   void renderView();

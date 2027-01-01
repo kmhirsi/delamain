@@ -50,6 +50,7 @@
     <link rel="stylesheet" href="/v2/shell/talk.css" />
     <link rel="stylesheet" href="/v2/shell/chat.css" />
     <link rel="stylesheet" href="/v2/shell/pet.css" />
+    <link rel="stylesheet" href="/v2/shell/plain-chat.css" />
     <link rel="stylesheet" href="/v2/shell/orbit.css" />
     <link rel="stylesheet" href="/v2/shell/plan-orbs.css" />
     <link rel="stylesheet" href="/v2/shell/remote.css" />
@@ -102,6 +103,17 @@
             <path d="M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.25 10.25 13.5 13.5" />
           </svg>
           <span>Go to a ticket or run a command</span><kbd>Ctrl K</kbd>
+        </button>
+        <button
+          type="button"
+          class="ghost tool chat-new"
+          id="chat-new"
+          aria-label="New chat with an agent"
+          title="New chat with an agent"
+        >
+          <img src="/v2/shell/logos/claude.png" alt="" aria-hidden="true" />
+          <span>Chat</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
         </button>
         <button class="ghost tool" id="refresh" aria-label="Read GitHub and git again">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" /></svg>
@@ -261,6 +273,7 @@
       <div id="inbox-tray" class="popover" popover aria-label="Inbox"></div>
       <div id="repo-menu" class="popover" popover aria-label="Repos"></div>
       <div id="branch-menu" class="popover" popover aria-label="Branches"></div>
+      <div id="chat-menu" class="popover" popover role="listbox" aria-label="New chat"></div>
       <div id="run-menu" class="popover" popover tabindex="-1" role="dialog" aria-label="Run app"></div>
     </div>
   </body>

@@ -305,6 +305,10 @@
     height: 2px;
   }
 
+  .chat-new > svg {
+    display: none;
+  }
+
   .run-app {
     border: 0;
     background: none;
@@ -325,6 +329,7 @@
     display: inline-flex;
   }
 
+  #chat-menu,
   #run-menu,
   #repo-menu,
   #branch-menu {
@@ -416,10 +421,16 @@
   }
 }
 
-@media (width < 480px) {
-  .titlebar .brand-name,
+@media (width < 1280px) {
+  .chat-new > span,
   #refresh-time,
   .titlebar .primary > span {
+    display: none;
+  }
+}
+
+@media (width < 480px) {
+  .titlebar .brand-name {
     display: none;
   }
 }

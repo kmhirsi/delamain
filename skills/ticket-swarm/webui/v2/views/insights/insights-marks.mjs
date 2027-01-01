@@ -13,6 +13,7 @@ const ROLES = {
   'ui-reviewer': ['UI reviewer', 'Checks the UI against its mockup'],
   health: ['Health probe', 'Model checks of Health'],
   delamain: ['Delamain chat', 'The chat on every view'],
+  chat: ['Plain chat', 'A chat with only the repo'],
   planner: ['Planner', 'Plan sessions and their questions'],
   designer: ['Designer', 'Mockups and UI checks of a plan'],
   lens: ['Impact lens', 'Architecture, UX and UI lenses of a plan'],

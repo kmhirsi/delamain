@@ -46,6 +46,7 @@ function messageOf(root, body, uploads) {
   return {
     id: body?.id || null,
     role: roleIn(body?.role),
+    plain: body?.plain === true,
     text: said,
     attach: checkAttach(body?.attach),
     settings: defined(settingsOf(body?.settings)),

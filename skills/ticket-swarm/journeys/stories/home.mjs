@@ -103,7 +103,17 @@ export default {
       action: 'presses New chat',
       trigger: 'main button[aria-label="New chat"]',
       go: ({ tap }) => tap('main button[aria-label="New chat"]'),
-      caption: 'New chat forgets the talk and starts again.',
+      settle: '#chat-menu:popover-open',
+      caption: 'New chat asks which kind: a plain chat with only the repo, or one with Delamain, which sees the page.',
+      anchors: { menu: '#chat-menu' },
+      notes: [{ on: 'menu', text: 'The same choice as the Chat button of the title bar. No running chat stops.' }],
+    },
+    {
+      id: 'new-delamain',
+      action: 'picks Delamain',
+      trigger: '#chat-menu .ck-opt:last-child',
+      go: ({ tap }) => tap('#chat-menu .ck-opt:last-child'),
+      caption: 'A new chat with Delamain starts empty. The talk before it stays under Earlier chats.',
     },
     {
       id: 'starter',

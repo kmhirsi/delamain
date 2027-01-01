@@ -52,7 +52,7 @@ export function jobsFrom(env, cpus) {
 
 export const BUSY_TARGET = 0.95;
 export const BROWSER_JOBS = 4;
-const BROWSER = /fixtures\/browser\.mjs|launchBrowser|playwright/u;
+const BROWSER = /fixtures\/browser\.mjs|launchBrowser|playwright|phone-walk\.mjs/u;
 
 export function browserJobsFrom(env) {
   const raw = String(env?.SWARM_TEST_BROWSERS ?? '').trim();
@@ -106,6 +106,16 @@ export const fastestFirst = (files, expectedOf, priority = []) => {
   const key = (file) => (rank.has(file) ? 0 : 1);
   return files.toSorted((a, b) => key(a) - key(b) || expectedOf(a) - expectedOf(b));
 };
+
+export function shareOf(files, share, kindOf = () => 0) {
+  const [, part, parts] = /^([1-9]\d*)\/([1-9]\d*)$/u.exec(share) ?? [];
+  if (!part || Number(part) > Number(parts)) {
+    throw new Error(`--share takes a part and a count, as in 1/4, not ${share}`);
+  }
+  return files
+    .toSorted((a, b) => kindOf(a) - kindOf(b) || (a < b ? -1 : 1))
+    .filter((_, i) => i % Number(parts) === Number(part) - 1);
+}
 
 export const allFiles = (tracked) => [...new Set(tracked.map(slashed).filter((f) => TEST.test(f)))];
 
@@ -304,8 +314,16 @@ export function budgetOf(args) {
   return { rest, first, budgetMs: seconds > 0 ? seconds * 1000 : Infinity };
 }
 
+const withBrowser = (f) => existsSync(f) && launchesBrowser(readFileSync(f, 'utf8'));
+
 async function main(given) {
-  const { rest: args, budgetMs, first: priority } = budgetOf(given);
+  const at = given.indexOf('--share');
+  const share = at < 0 ? null : given[at + 1];
+  const {
+    rest: args,
+    budgetMs,
+    first: priority,
+  } = budgetOf(at < 0 ? given : given.filter((_, i) => i !== at && i !== at + 1));
   const root = path.resolve(import.meta.dirname, '..');
   process.chdir(root);
   const only = args[0] === '--only';
@@ -320,14 +338,15 @@ async function main(given) {
     : execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
         .split('\0')
         .filter((f) => f && existsSync(f));
-  const files = (all ? allFiles(tracked) : unitFiles(tracked, extra)).map((f) =>
+  const every = (all ? allFiles(tracked) : unitFiles(tracked, extra)).map((f) =>
     slashed(path.relative(root, path.resolve(root, f))),
   );
+  const files = share ? shareOf(every, share, (f) => (withBrowser(f) ? 0 : E2E.test(f) ? 1 : 2)) : every;
   const store = timesFile(root);
   const times = readJson(store) ?? {};
   const hashes = new Map(files.map((f) => [f, existsSync(f) ? contentHash(readFileSync(f, 'utf8')) : undefined]));
   const concurrency = jobsFrom(process.env, availableParallelism());
-  const heavy = new Set(files.filter((f) => existsSync(f) && launchesBrowser(readFileSync(f, 'utf8'))));
+  const heavy = new Set(files.filter(withBrowser));
   const first = firstCap(concurrency, true);
   const { failed, slow, results, peak, lowest, again, unfinished } = await runFiles(files, {
     root,

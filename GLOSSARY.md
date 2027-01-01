@@ -40,6 +40,10 @@ _Avoid_: Lens agent, planner
 The lasting agent of a plan outside its contract: it asks the questions, writes the scope and cuts the tickets, and talks in one chat. It changes the scope or a ticket only once the owner accepts.
 _Avoid_: Plan bot, designer
 
+**Plain chat**:
+A chat with Claude Code or Antigravity that gets the words of the owner and the files of the repo, and no instructions, tools or page from Delamain.
+_Avoid_: Raw chat, vanilla chat, direct chat
+
 **Scope**:
 What the feature is and is not, written from the owner's answers and approved before any UI, UX or architecture. On GitHub it is the text of the parent issue.
 _Avoid_: PRD, spec outline

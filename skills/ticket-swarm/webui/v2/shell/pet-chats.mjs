@@ -1,5 +1,6 @@
 import { btn } from './code-block.mjs';
 import { h, icon } from './dom.mjs';
+import { whenText } from './pet-model.mjs';
 
 const RECENT_MS = 8 * 60 * 60e3;
 const WORDS = { need: 'Asks you', work: 'Working', fail: 'Stopped', new: 'New answer', done: 'Read' };
@@ -75,6 +76,26 @@ const fresh = (acts) =>
       cls: 'ghost pet-chat-open',
     }),
   );
+
+export function pastRow(past, { current, onOpen }) {
+  const row = btn(
+    past.title || 'Untitled chat',
+    [
+      icon(`provider-${past.provider === 'antigravity' ? 'antigravity' : 'claude'}`),
+      h('span', { class: 'pet-past-title' }, past.title || 'Untitled chat'),
+      past.busy ? h('span', { class: 'spinner' }) : null,
+      h(
+        'time',
+        { class: 'muted', datetime: Number.isFinite(past.updated) ? new Date(past.updated).toISOString() : null },
+        whenText(past.updated),
+      ),
+    ],
+    () => onOpen(past.id),
+    { cls: 'ghost pet-past' },
+  );
+  row.setAttribute('aria-current', String(past.id === current));
+  return row;
+}
 
 export function chatRow(chats, acts) {
   return [...chats.map((chat) => chip(chat, acts)), acts.current ? null : fresh(acts)].filter(Boolean);

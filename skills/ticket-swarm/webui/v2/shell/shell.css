@@ -509,9 +509,8 @@ pre {
   margin-left: var(--space-1);
 }
 
-.titlebar .branch svg {
-  width: 0.875rem;
-  height: 0.875rem;
+.titlebar .branch {
+  min-width: 3.5rem;
 }
 
 .branch-note {
@@ -654,6 +653,7 @@ pre {
   line-height: 1.75;
 }
 
+.titlebar .branch svg,
 .branch-note > svg,
 .g-ft {
   flex: none;
@@ -969,7 +969,8 @@ pre {
 }
 
 .cmd {
-  flex: 0 1 30rem;
+  flex: 0 5 30rem;
+  min-width: 2.75rem;
   justify-content: space-between;
   overflow: hidden;
   margin: 0 auto;

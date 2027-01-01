@@ -1761,6 +1761,7 @@ details[open] > summary > .ck-chev {
   margin-right: var(--space-half);
 }
 
+#chat-menu hr,
 :is(.ck-pop, .ed-menu) hr {
   width: 100%;
   margin: var(--space-1) 0;
