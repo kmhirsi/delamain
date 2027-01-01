@@ -1,4 +1,4 @@
-import { chatRowOf, onChatFeed } from './chat-feed.mjs';
+import { chatRowOf, chatsKnown, onChatFeed } from './chat-feed.mjs';
 import { place } from './drag.mjs';
 import { petRect } from './pet-ask.mjs';
 import { clampBox } from './pet-model.mjs';
@@ -159,7 +159,7 @@ export function plainUpdate(next) {
 let restored = false;
 
 onChatFeed(() => {
-  if (!restored) {
+  if (!restored && chatsKnown()) {
     restored = true;
     for (const id of readOpen().filter(isPlain)) {
       openPlain(id, { focus: false });
