@@ -183,9 +183,15 @@ function handsOf(page, root) {
     page,
     keys: (...keys) => keysOn(page, keys),
     show: (selector) => page.locator(selector).first().scrollIntoViewIfNeeded(),
-    tap: async (selector) => {
+    tap: async (selector, { moves = false } = {}) => {
       await ringOn(page, selector);
-      await page.locator(selector).first().click();
+      const target = page.locator(selector).first();
+      if (!moves) {
+        await target.click();
+        return;
+      }
+      const box = await target.boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     },
     press: (selector) => ringOn(page, selector),
     type: (selector, text) => page.locator(selector).first().pressSequentially(text, { delay: 35 }),

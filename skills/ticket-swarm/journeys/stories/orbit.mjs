@@ -42,7 +42,7 @@ export default {
       trigger: '.orbit-mini',
       go: async ({ page, tap }) => {
         await page.locator('.orbit-mini').first().focus();
-        await tap('.orbit-mini');
+        await tap('.orbit-mini', { moves: true });
       },
       settle: '.orbit-peek[data-kind="crew"]',
       clip: true,
@@ -61,7 +61,7 @@ export default {
           const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
           return top !== el && !el.contains(top);
         }, orb);
-        await tap(covered ? '.orbit-peek-acts button' : orb);
+        await tap(covered ? '.orbit-peek-acts button' : orb, { moves: !covered });
       },
       settle: `${win} .orch-feed`,
       clip: true,
