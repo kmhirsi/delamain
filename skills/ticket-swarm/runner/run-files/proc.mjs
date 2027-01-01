@@ -7,6 +7,7 @@ import { run } from '../../../update-gh-board/board.mjs';
 import { ownCommandEnv } from '../../../update-gh-board/path-only.mjs';
 import { StopError } from '../loop/errors.mjs';
 import { hostFreeEnv } from './hidden.mjs';
+import { letGoHere } from './let-go.mjs';
 import { RUN_ENV, killLeftovers } from '../worktrees/leftovers.mjs';
 import { OptimizeSignalError } from '../loop/signal.mjs';
 import { PROBE_ARGS, parseUsageText, usageText } from '../../agent-streams/usage/usage.mjs';
@@ -121,6 +122,7 @@ export function sh(
   const childEnv = runId ? { ...base, [RUN_ENV]: runId } : base;
   const p = spawn(cmd, args, { cwd, shell, windowsHide: true, env: shell ? ownCommandEnv(childEnv) : childEnv });
   live.add(p);
+  letGoHere(p);
   const mark = { cut: false };
   if (cuttable) {
     cuttableRuns.set(p, mark);

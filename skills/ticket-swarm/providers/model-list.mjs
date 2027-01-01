@@ -3,9 +3,11 @@ import { TIERS, tierTitle } from '../../update-gh-board/tiers.mjs';
 export const TIER_LABELS = Object.fromEntries(TIERS.map((tier) => [tier, tierTitle(tier)]));
 
 const TTL_MS = 10 * 60e3;
+const FAILED_MS = 60e3;
 
 const entries = new Map();
 const refreshing = new Set();
+const failed = new Map();
 
 function keyOf(adapter, cfg) {
   return JSON.stringify([adapter.id, cfg?.swarm?.claudeBin, process.env.CLAUDE_BIN, process.env.PATH]);
@@ -25,7 +27,8 @@ export function cachedModels(adapter, cfg, { now = Date.now, exec, list = (a, c)
   }
   const key = keyOf(adapter, cfg);
   const entry = entries.get(key);
-  if ((!entry || now() - entry.at > TTL_MS) && !refreshing.has(key)) {
+  const rests = now() - (failed.get(key) ?? -Infinity) < FAILED_MS;
+  if ((!entry || now() - entry.at > TTL_MS) && !rests && !refreshing.has(key)) {
     refreshing.add(key);
     const done = () => refreshing.delete(key);
     let started;
@@ -38,9 +41,12 @@ export function cachedModels(adapter, cfg, { now = Date.now, exec, list = (a, c)
       .then((models) => {
         if (Array.isArray(models)) {
           entries.set(key, { models, at: now() });
+          failed.delete(key);
+        } else {
+          failed.set(key, now());
         }
       })
-      .catch(() => {})
+      .catch(() => failed.set(key, now()))
       .finally(done);
   }
   return entry ? { models: entry.models, at: entry.at } : { models: null, at: null };
