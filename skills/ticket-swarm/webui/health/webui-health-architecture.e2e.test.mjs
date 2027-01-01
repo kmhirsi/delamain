@@ -31,6 +31,16 @@ function healthOf(t, read) {
   return { root: repo.root, source };
 }
 
+function stallAfterEachTimer(t) {
+  const real = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (...args) => {
+    const timer = real(...args);
+    const end = Date.now() + 20;
+    while (Date.now() < end);
+    return timer;
+  });
+}
+
 async function recordOf(root) {
   const end = Date.now() + RECORD_MS;
   for await (const _ of loopWhile(() => !lastQualityRecord(root))) {
@@ -94,6 +104,7 @@ test('a server that closes does not wait for a read that hangs', OPTIONS, async 
   await source.health();
   await asked.promise;
   const start = Date.now();
+  stallAfterEachTimer(t);
   await source.close();
   assert.ok(Date.now() - start < 30e3);
 });
