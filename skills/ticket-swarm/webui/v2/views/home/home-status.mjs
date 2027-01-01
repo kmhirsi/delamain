@@ -12,6 +12,7 @@ export const AXES = [
   { view: 'plan', name: 'Planning', group: 'build' },
   { view: 'map', name: 'Execution', group: 'build' },
   { view: 'agents', name: 'Agents', group: 'build' },
+  { view: 'git', name: 'Git', group: 'build' },
   { view: 'health', name: 'Health', group: 'watch' },
   { view: 'machines', name: 'Machines', group: 'watch' },
   { view: 'insights', name: 'Insights', group: 'watch' },
@@ -61,6 +62,7 @@ const LINES = {
       ? { line: `${agents} at work`, tone: 'blue' }
       : { line: free > 0 ? `Idle · ${plural(free, 'free slot')}` : 'Idle', tone: 'grey' };
   },
+  git: () => ({ line: 'Changes, branches, worktrees', tone: 'grey' }),
   health: (model) => {
     const mark = healthMark(model);
     if (!mark) {

@@ -33,7 +33,7 @@ export function readRuns(dir) {
 export const unknownHeldRun = (dir) =>
   stateFiles(dir).some((f) => !readJson(path.join(dir, f))?.tickets && runnerHeld(aliveOf(dir, f)));
 
-function busyTickets(dir, runs) {
+export function busyTickets(dir, runs) {
   const busy = new Set();
   for (const run of runs.filter((r) => r.held)) {
     for (const [n, T] of Object.entries(run.tickets)) {

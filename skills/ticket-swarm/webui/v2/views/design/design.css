@@ -886,7 +886,8 @@
 }
 
 .stage,
-.dz-world {
+.dz-world,
+.g-bd-in {
   position: absolute;
   top: 0;
   left: 0;

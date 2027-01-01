@@ -20,6 +20,7 @@ export const SHOWN = [
   'plan',
   'map',
   'agents',
+  'git',
   'health',
   'machines',
   'insights',

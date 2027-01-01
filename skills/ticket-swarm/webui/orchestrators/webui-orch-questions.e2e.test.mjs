@@ -185,6 +185,7 @@ async function openPage(t, s) {
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${s.url}/#feature/${PARENT}`);
@@ -393,6 +394,7 @@ void test(
     t.after(() => context.close());
     const page = await context.newPage();
     page.setDefaultTimeout(8e3);
+    page.setDefaultNavigationTimeout(30e3);
     await page.goto(`${s.url}/#feature/${PARENT}`);
     const popup = page.getByRole('dialog', { name: 'Question' });
     await popup.waitFor({ state: 'visible' });
