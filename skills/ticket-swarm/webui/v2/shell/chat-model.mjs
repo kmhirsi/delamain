@@ -108,6 +108,7 @@ const clip = (text, max = 48) => {
 const DOING = {
   think: () => 'Thinking',
   read: (step) => `Reading ${baseName(step.file) || 'a file'}`,
+  look: (step) => `Looking at ${clip(step.title.replace(/^Looked at /u, ''), 40)}`,
   search: (step) => (step.query ? `Searching for “${clip(step.query, 32)}”` : 'Searching'),
   web: () => 'Looking at the web',
   edit: (step) => `${step.tool === 'Write' ? 'Writing' : 'Editing'} ${baseName(step.file) || 'a file'}`,

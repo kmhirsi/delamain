@@ -13,7 +13,8 @@ const REPORT_MAX = 6000;
 const TASK_MAX = 600;
 
 const READS = new Set(['Read', 'NotebookRead', 'LS']);
-const SEARCHES = new Set(['Glob', 'Grep', 'ToolSearch']);
+const SEARCHES = new Set(['Glob', 'Grep']);
+export const OWN_BUSINESS = new Set(['ToolSearch']);
 const EDITS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 const WEB = new Set(['WebFetch', 'WebSearch']);
 const SHELLS = { Bash: 'sh', PowerShell: 'ps' };
