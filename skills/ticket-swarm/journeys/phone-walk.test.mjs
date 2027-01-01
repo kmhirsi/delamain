@@ -41,3 +41,8 @@ test('each story is in one phone walk, so none is left out', () => {
   const walked = Object.values(WALKS).flatMap((walk) => walk.stories);
   assert.deepEqual(walked.toSorted(), storyIds().toSorted());
 });
+
+test('one walk films its steps, and the others take shots only', () => {
+  const filmed = Object.values(WALKS).filter((walk) => walk.films);
+  assert.equal(filmed.length, 1);
+});

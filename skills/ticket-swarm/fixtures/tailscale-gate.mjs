@@ -59,7 +59,13 @@ export function tailscaleGate({ host, targetOf, keepHost, caller }) {
   const outside = createServer((req, res) => {
     res.writeHead(403).end();
   });
+  const keep = (one) => {
+    sockets.add(one);
+    one.on('error', () => one.destroy());
+    one.on('close', () => sockets.delete(one));
+  };
   outside.on('connect', (req, socket, head) => {
+    keep(socket);
     const [name, port] = req.url.split(':');
     if (name !== host || !targetOf(Number(port))) {
       socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
@@ -70,15 +76,9 @@ export function tailscaleGate({ host, targetOf, keepHost, caller }) {
       tunnel.write(head);
       tunnel.pipe(socket).pipe(tunnel);
     });
-    for (const one of [socket, tunnel]) {
-      sockets.add(one);
-      one.on('error', () => one.destroy());
-      one.on('close', () => {
-        sockets.delete(one);
-        socket.destroy();
-        tunnel.destroy();
-      });
-    }
+    keep(tunnel);
+    socket.on('close', () => tunnel.destroy());
+    tunnel.on('close', () => socket.destroy());
   });
 
   const ready = Promise.all([listening(inside), listening(outside)]).then(([, port]) => `http://${LOCAL}:${port}`);
