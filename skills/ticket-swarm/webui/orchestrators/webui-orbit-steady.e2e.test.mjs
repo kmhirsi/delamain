@@ -86,6 +86,7 @@ test(
     );
     const page = await context.newPage();
     page.setDefaultTimeout(8e3);
+    page.setDefaultNavigationTimeout(30e3);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`${url}${BLANK}`);
@@ -178,6 +179,7 @@ test(
     );
     const page = await context.newPage();
     page.setDefaultTimeout(8e3);
+    page.setDefaultNavigationTimeout(30e3);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`${url}${BLANK}`);

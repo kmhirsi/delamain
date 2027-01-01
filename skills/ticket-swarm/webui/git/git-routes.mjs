@@ -104,7 +104,10 @@ export function gitRoutes({ root, home, changed = () => {} }) {
       '/git/look': post(look),
     },
     close: async () => {
-      await Promise.race([Promise.allSettled(acting), sleep(CLOSE_MS, null, { ref: false })]);
+      const limit = new AbortController();
+      const late = sleep(CLOSE_MS, null, { signal: limit.signal }).catch(() => {});
+      await Promise.race([Promise.allSettled(acting), late]);
+      limit.abort();
       await Promise.all([reader.close(), worker.close(), sizes.close()]);
     },
   };
