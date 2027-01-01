@@ -1,10 +1,11 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
-import { availableParallelism, cpus as cpuList } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism, cpus as cpuList, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { readJson, writeAtomic, commonDir } from '../skills/ticket-swarm/runner/interface-files.mjs';
+import { stripVTControlCharacters } from 'node:util';
+import { readJson, writeAtomic, commonDir, processAlive } from '../skills/ticket-swarm/runner/interface-files.mjs';
 import { killTree } from '../skills/ticket-swarm/runner/interface-processes.mjs';
 
 const TEST = /^(?:bin|skills)\/.*\.test\.mjs$/u;
@@ -99,6 +100,18 @@ export const firstCap = (max, full = false) => Math.max(1, full ? max : Math.cei
 
 export const nextCap = ({ cap, max, over }) => (over ? Math.max(1, Math.floor(cap / 2)) : Math.min(max, cap + 1));
 
+export const capShare = (cap, runs) => Math.max(1, Math.ceil(cap / Math.max(1, runs)));
+
+export function joinRuns(dir = path.join(tmpdir(), 'delamain-test-runs'), pid = process.pid) {
+  mkdirSync(dir, { recursive: true });
+  const mine = path.join(dir, String(pid));
+  writeFileSync(mine, '');
+  return {
+    count: () => readdirSync(dir).filter((name) => /^\d+$/u.test(name) && processAlive(Number(name))).length,
+    leave: () => rmSync(mine, { force: true }),
+  };
+}
+
 export const slowestFirst = (files, expectedOf) => files.toSorted((a, b) => expectedOf(b) - expectedOf(a));
 
 export const fastestFirst = (files, expectedOf, priority = []) => {
@@ -150,6 +163,26 @@ export function recordTimes(times, results, hashOf) {
 
 const timesFile = (root) => path.join(path.dirname(commonDir(root)), '.claude', 'swarm', 'test-times.json');
 
+const SUMS = ['tests', 'pass', 'fail', 'skipped'];
+
+export const testCounts = (text) =>
+  Object.fromEntries(
+    SUMS.map((name) => [
+      name,
+      Number(new RegExp(`^ℹ ${name} (\\d+)`, 'mu').exec(stripVTControlCharacters(text))?.[1] ?? 0),
+    ]),
+  );
+
+export const summaryLine = (results, ms) => {
+  const total = (name) => results.reduce((sum, r) => sum + (r.counts?.[name] ?? 0), 0);
+  const passed = results.filter((r) => r.passed).length;
+  return (
+    `# files ${results.length}, passed ${passed}, failed ${results.length - passed}; ` +
+    `tests ${total('tests')}, passed ${total('pass')}, failed ${total('fail')}, skipped ${total('skipped')}; ` +
+    `${(ms / 1000).toFixed(1)}s`
+  );
+};
+
 export async function runFiles(
   files,
   {
@@ -164,6 +197,8 @@ export async function runFiles(
     browser = { is: () => false, cap: Infinity },
     budgetMs = Infinity,
     priority = [],
+    brief = false,
+    runs = () => 1,
   },
 ) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'NODE_TEST_CONTEXT'));
@@ -223,14 +258,18 @@ export async function runFiles(
           resolve({ ms, expected, over });
           return;
         }
-        let report = `▶ ${slashed(file)}\n${Buffer.concat(chunks).toString('utf8')}`;
+        const said = Buffer.concat(chunks).toString('utf8');
+        let report = `▶ ${slashed(file)}\n${said}`;
         if (over) {
           report +=
             `test at ${slashed(file)}:1:1\n` +
             `✖ ${slashed(file)} timed out again after ${Math.round(limit / 1000)}s, alone; it was stopped\n`;
         }
-        out.write(report.endsWith('\n') ? report : `${report}\n`);
-        results.push(alone ? { file, ms, passed, alone } : { file, ms, passed });
+        if (!brief || !passed) {
+          out.write(report.endsWith('\n') ? report : `${report}\n`);
+        }
+        const result = alone ? { file, ms, passed, alone } : { file, ms, passed };
+        results.push(brief ? { ...result, counts: testCounts(said) } : result);
         doneMs += expected;
         out.write(`${progressLine({ done: results.length, doneMs, file: slashed(file), ok: passed })}\n`);
         resolve({ ms, expected, over });
@@ -264,7 +303,7 @@ export async function runFiles(
       }
     };
     const fill = () => {
-      while (queue.length > 0 && admits({ running, cap, busy })) {
+      while (queue.length > 0 && admits({ running, cap: capShare(cap, runs()), busy })) {
         const at = queue.findIndex((f) => browsers < browser.cap || !browser.is(f));
         if (at < 0) {
           break;
@@ -348,6 +387,9 @@ async function main(given) {
   const concurrency = jobsFrom(process.env, availableParallelism());
   const heavy = new Set(files.filter(withBrowser));
   const first = firstCap(concurrency, true);
+  const from = Date.now();
+  const peers = only ? undefined : joinRuns();
+  process.on('exit', () => peers?.leave());
   const { failed, slow, results, peak, lowest, again, unfinished } = await runFiles(files, {
     root,
     out: process.stdout,
@@ -355,6 +397,8 @@ async function main(given) {
     first,
     budgetMs,
     priority,
+    brief: true,
+    runs: peers?.count,
     browser: { is: (file) => heavy.has(file), cap: browserJobsFrom(process.env) },
     expectedOf: (file) => expectedMs(file, times, hashes.get(file)),
   });
@@ -363,8 +407,7 @@ async function main(given) {
     const next = recordTimes(readJson(store) ?? {}, results, (file) => hashes.get(file));
     writeAtomic(store, `${JSON.stringify(next, null, 2)}\n`);
   }
-  const passed = results.filter((r) => r.passed).length;
-  console.log(`# files ${results.length}, passed ${passed}, failed ${results.length - passed}`);
+  console.log(summaryLine(results, Date.now() - from));
   console.log(
     `# at most ${peak} of ${concurrency} files at once (the cap starts at ${first}, fell to ${lowest}); ` +
       `${again} timed out and ran again alone; no more than ${browserJobsFrom(process.env)} files with a browser run together; no file starts while the CPUs are over ${BUSY_TARGET * 100}% busy`,

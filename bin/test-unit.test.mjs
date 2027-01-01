@@ -36,6 +36,10 @@ import {
   marginMs,
   recordTimes,
   runFiles,
+  summaryLine,
+  capShare,
+  joinRuns,
+  testCounts,
   unitFiles,
 } from './test-unit.mjs';
 
@@ -186,7 +190,7 @@ void test('runFiles stops a file that runs over its time limit, fails, and names
   const { failed, results } = await runFiles(['hung.test.mjs', 'fine.test.mjs'], {
     root: dir,
     out,
-    expectedOf: () => 100,
+    expectedOf: (file) => (file === 'hung.test.mjs' ? 100 : 10e3),
     margin: 1000,
   });
   assert.ok(Date.now() - start < 30e3, `it took ${Date.now() - start} ms`);
@@ -732,4 +736,43 @@ void test('runFiles starts no second file while the CPUs are busy', async (t) =>
   });
   assert.equal(failed, false);
   assert.equal(peak, 1);
+});
+
+void test('a brief run prints nothing of a file that passes, and the whole report of a file that fails', async (t) => {
+  const dir = tempDir(t);
+  const head = "import { test } from 'node:test';\n";
+  writeFileSync(path.join(dir, 'good.test.mjs'), `${head}test('quiet one', () => {});\n`);
+  writeFileSync(path.join(dir, 'bad.test.mjs'), `${head}test('loud one', () => { throw new Error('boom'); });\n`);
+  let report = '';
+  const { results } = await runFiles(['good.test.mjs', 'bad.test.mjs'], {
+    root: dir,
+    out: { write: (text) => (report += text) },
+    expectedOf: () => 20e3,
+    brief: true,
+  });
+  assert.doesNotMatch(report, /quiet one|▶ good\.test\.mjs/u);
+  assert.match(report, /loud one/u);
+  assert.match(report, /boom/u);
+  assert.match(report, /bad\.test\.mjs:2:1/u);
+  assert.match(
+    summaryLine(results, 2000),
+    /^# files 2, passed 1, failed 1; tests 2, passed 1, failed 1, skipped 0; 2\.0s$/u,
+  );
+});
+
+void test('testCounts reads the counts of a report, in colour too', () => {
+  const text = '\u001B[34mℹ tests 3\u001B[39m\nℹ pass 2\nℹ fail 0\nℹ skipped 1\n';
+  assert.deepEqual(testCounts(text), { tests: 3, pass: 2, fail: 0, skipped: 1 });
+});
+
+void test('runs at once share the cap, and a run that ended or died gives its share back', (t) => {
+  const dir = tempDir(t);
+  const one = joinRuns(dir);
+  assert.equal(one.count(), 1);
+  const two = joinRuns(dir, process.ppid);
+  assert.equal(one.count(), 2);
+  two.leave();
+  joinRuns(dir, 2 ** 30);
+  assert.equal(one.count(), 1);
+  assert.deepEqual([capShare(48, 1), capShare(48, 2), capShare(3, 2), capShare(1, 5)], [48, 24, 2, 1]);
 });
