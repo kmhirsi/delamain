@@ -70,6 +70,10 @@ test('two plain chats stand side by side, each with its own agent and only the r
     [true, true],
   );
 
+  await page.route('**/pet/threads', async (route) => {
+    await page.waitForResponse('**/pet/options');
+    await route.continue();
+  });
   await page.reload();
   await claude.getByText('draws every page').waitFor();
   await agy.locator('.talk-say').waitFor();
