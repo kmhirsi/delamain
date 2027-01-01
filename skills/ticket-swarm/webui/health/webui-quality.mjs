@@ -52,13 +52,17 @@ function parse(text) {
 
 export function qualityRecords(root) {
   const file = path.join(root, '.claude', 'swarm', 'quality.jsonl');
-  const stat = statSync(file, { throwIfNoEntry: false });
-  if (!stat) {
-    return [];
-  }
-  const stamp = `${stat.mtimeMs}:${stat.size}`;
-  if (cache.get(file)?.stamp !== stamp) {
-    cache.set(file, { stamp, records: parse(readFileSync(file, 'utf8')) });
+  try {
+    const stat = statSync(file, { throwIfNoEntry: false });
+    if (!stat) {
+      return [];
+    }
+    const stamp = `${stat.mtimeMs}:${stat.size}`;
+    if (cache.get(file)?.stamp !== stamp) {
+      cache.set(file, { stamp, records: parse(readFileSync(file, 'utf8')) });
+    }
+  } catch {
+    return cache.get(file)?.records ?? [];
   }
   return cache.get(file).records;
 }

@@ -183,6 +183,17 @@ export function buildMessages(clients, build) {
   return texts;
 }
 
+export function pushTo(clients, { build, send }) {
+  try {
+    const texts = buildMessages(clients, build);
+    for (const client of clients) {
+      send(client, texts);
+    }
+  } catch (error) {
+    console.error(`The page was not updated this time: ${error.message}`);
+  }
+}
+
 function sendChat(orch, client) {
   if (!client.chat || !orch.chats()) {
     client.chatSent = '';
@@ -288,10 +299,7 @@ function streams(root, makeCache, orch, { clock, side, home }) {
   const flush = () => {
     timer = null;
     last = Date.now();
-    const texts = buildMessages(clients, build);
-    for (const client of clients) {
-      send(client, texts);
-    }
+    pushTo(clients, { build, send });
   };
   const tick = () => {
     if (closed) {

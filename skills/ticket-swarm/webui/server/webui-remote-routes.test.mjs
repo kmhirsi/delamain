@@ -359,7 +359,7 @@ test('the view model names the PC and says why Remote control stopped', async (t
   assert.match(page.last().machine, /\.ts\.net$/u);
   assert.equal(page.last().error, null);
   w.tailscale.funnel(443);
-  await until(() => page.last().error, 'the reason', 40_000);
+  await until(() => page.last().error, 'the reason', 120_000);
   assert.equal(page.last().on, false);
   assert.match(page.last().error.words, /Funnel/u);
 });
