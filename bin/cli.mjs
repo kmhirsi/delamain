@@ -201,7 +201,9 @@ function updateUserSkills() {
 const [asked, ...rest] = process.argv.slice(2);
 const cmd = asked ?? (process.stdout.isTTY ? 'webui' : undefined);
 
-if (UPDATES_SKILLS.has(cmd)) {
+const asksHelp = rest.some((one) => one === '--help' || one === '-h');
+
+if (UPDATES_SKILLS.has(cmd) && !asksHelp) {
   updateUserSkills();
 }
 

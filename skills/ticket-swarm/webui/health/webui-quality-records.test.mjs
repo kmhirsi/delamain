@@ -43,3 +43,10 @@ test('an older line with no architecture counts still reads beside a newer one',
   );
   assert.equal(records[0].grade, 'B');
 });
+
+test('a file that cannot be read gives no records, and no error', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'qrec-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(path.join(root, '.claude', 'swarm', 'quality.jsonl'), { recursive: true });
+  assert.deepEqual(qualityRecords(root), []);
+});

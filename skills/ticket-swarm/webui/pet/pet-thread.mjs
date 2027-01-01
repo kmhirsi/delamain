@@ -9,6 +9,7 @@ import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
 import { OFFER_APP, readApp } from '../../mcp/run-app-tool.mjs';
 import { questionsOf } from './pet-questions.mjs';
 import {
+  OWN_BUSINESS,
   callOf,
   clip,
   finishStep,
@@ -193,6 +194,9 @@ function addAct(next, block) {
 }
 
 function addTool(next, block, { root, now }) {
+  if (OWN_BUSINESS.has(block.name)) {
+    return;
+  }
   if (block.name === CHANGE_CALL || block.name === DRAW_CALL) {
     addContract(next, block);
     return;
@@ -289,7 +293,7 @@ function onHelperSays(next, event, { root, now }) {
       helper.now = clip(block.text, 160);
       helper.said = block.text.trim().slice(0, REPORT_MAX);
     }
-    if (block.type === 'tool_use') {
+    if (block.type === 'tool_use' && !OWN_BUSINESS.has(block.name)) {
       const step = stepOf(block, { root, now });
       helper.steps = [...helper.steps, step].slice(-HELPER_STEPS);
       helper.tools = Math.max(helper.tools + 1, helper.steps.length);

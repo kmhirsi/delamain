@@ -68,6 +68,14 @@ void test('a skill the user changed is kept and named', (t) => {
   assert.deepEqual(refresh('0.4.0').edited, ['.claude/skills/two']);
 });
 
+void test('an update that was cut off half way is finished by the next one, and never taken for a change of the user', (t) => {
+  const { read, refresh, home } = setup(t);
+  write(home, { '.claude/skills/one/SKILL.md': 'one v2', '.claude/.delamain-incoming/new/SKILL.md': 'half' });
+  assert.deepEqual(refresh('0.3.0'), { updated: 3, edited: [] });
+  assert.equal(read('.claude/skills/two/SKILL.md'), 'two v2');
+  assert.equal(existsSync(path.join(home, '.claude/.delamain-incoming')), false);
+});
+
 void test('a removed skill stays removed, and an older Delamain changes nothing', (t) => {
   const { read, refresh, home } = setup(t);
   assert.equal(refresh('0.2.8'), null);

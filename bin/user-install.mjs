@@ -1,5 +1,15 @@
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
@@ -75,18 +85,42 @@ function isNewer(version, than) {
 
 const sourceOf = (item, pkgRoot) => path.join(pkgRoot, item.replace(/^\.(?:claude|agents)\//u, ''));
 
+function putWhole({ source, home, item }) {
+  const dest = path.join(home, item);
+  const room = path.join(home, item.split('/')[0], '.delamain-incoming');
+  const [fresh, old] = [path.join(room, 'new'), path.join(room, 'old')];
+  rmSync(room, { recursive: true, force: true });
+  cpSync(source, fresh, { recursive: true });
+  const had = existsSync(dest);
+  if (had) {
+    renameSync(dest, old);
+  }
+  try {
+    renameSync(fresh, dest);
+  } catch (error) {
+    if (had) {
+      renameSync(old, dest);
+    }
+    throw error;
+  }
+  rmSync(room, { recursive: true, force: true });
+  return digest(dest);
+}
+
 function updateItem({ item, hash, home, pkgRoot }) {
   const dest = path.join(home, item);
   const source = sourceOf(item, pkgRoot);
   if (!existsSync(source) || !existsSync(dest)) {
     return { state: 'gone' };
   }
-  if (digest(dest) !== hash) {
+  const now = digest(dest);
+  if (now !== null && now === digest(source)) {
+    return { state: 'updated', hash: now };
+  }
+  if (now !== hash) {
     return { state: 'edited' };
   }
-  rmSync(dest, { recursive: true, force: true });
-  cpSync(source, dest, { recursive: true });
-  return { state: 'updated', hash: digest(dest) };
+  return { state: 'updated', hash: putWhole({ source, home, item }) };
 }
 
 const SHIPPED = [
@@ -104,8 +138,7 @@ function addShipped({ items, home, pkgRoot }) {
       const item = `${folder}/${name}`;
       const dest = path.join(home, item);
       if (!Object.hasOwn(items, item) && !existsSync(dest)) {
-        cpSync(path.join(source, name), dest, { recursive: true });
-        added[item] = digest(dest);
+        added[item] = putWhole({ source: path.join(source, name), home, item });
       }
     }
   }
@@ -126,6 +159,9 @@ export function refreshUserInstall({ version, home = homedir(), pkgRoot = PKG_RO
     }
     if (done.state !== 'gone') {
       items[item] = done.hash ?? hash;
+    }
+    if (done.hash && done.hash !== hash) {
+      writeRecord(home, { version: record.version, items: { ...record.items, ...items } });
     }
   }
   writeRecord(home, { version, items });

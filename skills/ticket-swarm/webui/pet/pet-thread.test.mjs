@@ -76,6 +76,18 @@ describe('the thread', () => {
     );
   });
 
+  it('shows no step when the agent only loads its own tools', () => {
+    const s = run([
+      tool('t1', 'ToolSearch', { query: 'select:look' }),
+      result('t1', ''),
+      tool('t2', 'Read', { file_path: 'a' }),
+    ]);
+    assert.deepEqual(
+      s.items.flatMap((item) => item.steps.map((step) => step.title)),
+      ['Read a'],
+    );
+  });
+
   it('turns the show tool into a card, not a step', () => {
     const s = run([tool('t1', SHOW_TOOL, { view: 'codebase', why: 'The map.' })]);
     assert.deepEqual(s.items, [{ kind: 'shown', view: 'codebase', why: 'The map.', rev: 1 }]);

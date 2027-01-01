@@ -36,6 +36,13 @@ const waits = (id) => id === '3';
 const at = (step) => activityOf(thread([work(step)], { busy: true }));
 
 describe('what the agent does, as one colour', () => {
+  it('says in words what a running step of every kind does', () => {
+    for (const kind of Object.keys(KINDS)) {
+      assert.match(doing({ kind, title: 'Looked at a file' }), /^\S/u, kind);
+    }
+    assert.equal(doing({ kind: 'look', title: 'Looked at terminal-host.mjs' }), 'Looking at terminal-host.mjs');
+  });
+
   it('gives every kind of step an act that has a colour', () => {
     for (const [kind, look] of Object.entries(KINDS)) {
       assert.ok(Object.hasOwn(ACTS, look.act), `${kind} has the act ${look.act}`);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildMessages } from './webui-server.mjs';
+import { buildMessages, pushTo } from './webui-server.mjs';
 import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const clientsOn = (...keys) => new Set(keys.map((key) => ({ key, sent: '' })));
@@ -134,4 +134,19 @@ void test('every open stream gets a beat each 15 s', async (t) => {
   t.mock.timers.tick(15e3);
   assert.equal(await beats(), true);
   await reader.cancel();
+});
+
+const locked = () => {
+  throw new Error('EPERM: operation not permitted');
+};
+
+test('a push that cannot read a file leaves the server up, and the next one goes out', (t) => {
+  const said = t.mock.method(console, 'error', () => {});
+  const sent = [];
+  const send = (client, texts) => sent.push(texts.get(client.key));
+  pushTo(clientsOn('a'), { build: locked, send });
+  assert.deepEqual(sent, []);
+  assert.match(said.mock.calls[0].arguments[0], /EPERM/u);
+  pushTo(clientsOn('a'), { build: (key) => ({ key }), send });
+  assert.deepEqual(sent, ['{"key":"a"}']);
 });
