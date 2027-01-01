@@ -36,7 +36,7 @@ That is all. It opens the app and walks you through the setup, one step at a tim
 
 ### 1. It reads your code, then asks
 
-Press **New feature** and write one sentence. An agent reads the repo and comes back with only what it cannot decide alone, one question at a time. Each has a recommended answer. Accept it with a key, or overrule it in your own words. The scope writes itself beside you.
+Press **Chat**, then **New feature**, and write one sentence. An agent reads the repo and comes back with only what it cannot decide alone, one question at a time. Each has a recommended answer. Accept it with a key, or overrule it in your own words. The scope writes itself beside you.
 
 ![Answering questions while the scope fills in](docs/reels/questions.webp)
 

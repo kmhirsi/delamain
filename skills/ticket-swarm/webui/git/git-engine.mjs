@@ -22,6 +22,7 @@ import {
   goBack,
   lookCheckout,
   lookDelete,
+  lookHere,
   lookMerge,
   lookPush,
   merge,
@@ -70,7 +71,14 @@ const ACTS = {
   clean,
   restore,
 };
-const LOOKS = { checkout: lookCheckout, delete: lookDelete, merge: lookMerge, push: lookPush, clean: lookClean };
+const LOOKS = {
+  here: lookHere,
+  checkout: lookCheckout,
+  delete: lookDelete,
+  merge: lookMerge,
+  push: lookPush,
+  clean: lookClean,
+};
 const ANYWHERE = new Set([
   'fetch',
   'clean',

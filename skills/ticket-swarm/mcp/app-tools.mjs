@@ -1,26 +1,27 @@
-import { recordArchitecture } from '../health/architecture-record.mjs';
-import { checkoutOf } from '../health/architecture/checkout.mjs';
-import { ABOUT_MAX, findPlace, LOOKED } from './app-places.mjs';
+import { spawnSync } from 'node:child_process';
+const WAIT_MS = 120e3;
 
+export const LOOKED = ['codebase', 'design', 'ui', 'map'];
+export const ABOUT_MAX = 200;
 export const LOOK = 'look';
 export const GO = 'go';
 export const APP_TOOLS = [LOOK, GO];
 
 const VIEW = {
   enum: LOOKED,
-  description: 'codebase is Architecture, design is UX, ui is UI.',
+  description: 'codebase is Architecture, design is UX, ui is UI, map is Execution.',
 };
 const ABOUT = {
   type: 'string',
   description:
-    'One name. On codebase: a file ("terminal-host.mjs" or its path), an area, a part, or the id of a finding. On design: the name of a story. On ui: a section, such as "Colour".',
+    'One name. On codebase: a file ("terminal-host.mjs" or its path), an area, a part, or the id of a finding. On design: the name of a story. On ui: a section, such as "Colour". On map: the number of a ticket or a feature, such as "#412".',
 };
 
 export const APP_SPECS = [
   {
     name: LOOK,
     description:
-      'Ask one view of the Web UI about one thing, in place of reading its files. A file: what it does, what uses it, what it uses and its findings. An area or a part: its files, its links and its findings. A story: its steps. A few hundred tokens at most.',
+      'Ask one view of the Web UI about one thing, in place of reading its files. A file: what it does, what uses it, what it uses and its findings. An area or a part: its files, its links and its findings. A story: its steps. A ticket: its state, what it waits for and the findings of its last round. A few hundred tokens at most.',
     inputSchema: { type: 'object', required: ['view', 'about'], properties: { view: VIEW, about: ABOUT } },
   },
   {
@@ -42,20 +43,31 @@ export const APP_SPECS = [
   },
 ];
 
-const given = (args) => ({ view: args?.view, about: args?.about });
+const NOT_READ = 'The view could not be read. Read the files instead.';
 
-const mapNow = async (root) => recordArchitecture({ root, checkout: await checkoutOf(root) });
-
-export const lookUp = async (root, args, read = mapNow) =>
-  findPlace({ root, record: args?.view === 'ui' ? null : await read(root) }, given(args));
-
-export async function runApp(tool, args, root, read = mapNow) {
-  const found = await lookUp(root, args, read);
-  if (!found.ok) {
-    return { isError: true, text: found.text };
+function askCommand(args, { argv, spawn }) {
+  const [root, , command] = argv;
+  if (!command) {
+    return { ok: false, text: NOT_READ };
   }
-  if (tool === LOOK) {
-    return { isError: false, text: found.text };
+  const run = spawn(process.execPath, [command, `--root=${root}`], {
+    cwd: root,
+    encoding: 'utf8',
+    input: JSON.stringify({ view: args?.view, about: args?.about }),
+    timeout: WAIT_MS,
+    windowsHide: true,
+  });
+  try {
+    return JSON.parse(run.stdout);
+  } catch {
+    return { ok: false, text: NOT_READ };
+  }
+}
+
+export function runApp(tool, args, { argv = process.argv.slice(2), spawn = spawnSync } = {}) {
+  const found = askCommand(args, { argv, spawn });
+  if (!found.ok || tool === LOOK) {
+    return { isError: !found.ok, text: found.text };
   }
   const where = found.place.trail.join(' › ');
   return {
@@ -66,5 +78,3 @@ export async function runApp(tool, args, root, read = mapNow) {
         : `The owner gets a card that opens ${found.place.name} (${where}). Go on with your answer.`,
   };
 }
-
-export { ABOUT_MAX };

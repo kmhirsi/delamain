@@ -1,3 +1,4 @@
+import { actCard, featureCard } from './act-cards.mjs';
 import { ACTS, PAGE_PARTS, fileRef, sentLine } from './chat-model.mjs';
 import { counts, fileLink, stepCtx, trail } from './chat-steps.mjs';
 import { btn, codeBlock, diffBlock, termBlock } from './code-block.mjs';
@@ -514,7 +515,10 @@ export function auditCard(item) {
   );
 }
 
-export function talkItem(item, { key, open, onReply, onDraft, onChange, onOffer, onGo, ctx = open } = {}) {
+export function talkItem(
+  item,
+  { key, open, onReply, onDraft, onChange, onOffer, onGo, onAct, onFeature, ctx = open } = {},
+) {
   switch (item.kind) {
     case 'you':
       return youBubble(item, ctx);
@@ -528,6 +532,10 @@ export function talkItem(item, { key, open, onReply, onDraft, onChange, onOffer,
       return shownLink(item);
     case 'going':
       return goCard(item, onGo);
+    case 'acting':
+      return actCard(item, onAct);
+    case 'feature':
+      return featureCard(item, onFeature);
     case 'proposed':
       return draftCard(item, onDraft, ctx);
     case 'offered':

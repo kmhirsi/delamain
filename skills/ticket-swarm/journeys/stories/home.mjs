@@ -111,8 +111,8 @@ export default {
     {
       id: 'new-delamain',
       action: 'picks Delamain',
-      trigger: '#chat-menu .ck-opt:last-child',
-      go: ({ tap }) => tap('#chat-menu .ck-opt:last-child'),
+      trigger: '#chat-menu [data-row="delamain"]',
+      go: ({ tap }) => tap('#chat-menu [data-row="delamain"]'),
       caption: 'A new chat with Delamain starts empty. The talk before it stays under Earlier chats.',
     },
     {

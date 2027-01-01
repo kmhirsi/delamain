@@ -26,7 +26,7 @@ export const COVERAGE = [
       ),
       shown('Inbox bell and its count', 'answer/asked'),
       shown('Inbox tray under the bell', 'answer/tray'),
-      shown('New feature button', 'tour/plan'),
+      shown('Chat button and its menu: Delamain, New feature, the plain chats', 'tour/plan'),
       shown('Status bar: what needs the owner, runs, agents, spend, last event', 'tour/map'),
       shown('Status bar: the default Provider and its plan usage', 'steer/provider'),
       shown('Health count on every view', 'health/badge'),

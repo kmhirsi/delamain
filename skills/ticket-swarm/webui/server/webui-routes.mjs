@@ -415,12 +415,6 @@ export function pageRoutes(options) {
   const plans = planRoutes({ root, home, exec, spawn, changed: planned, saved });
   const proofs = proofRoutes({ root, spawn, changed });
   const design = designSpecRoutes({ root });
-  const pet = petRoutes({ root, home, spawn, onEdit: edited, onPlan: planned, onAsks: changed });
-  const editor = editorRoutes({ root, home: home ?? homedir(), spawn });
-  const repoActs = repoActRoutes({ root, onChange: edited });
-  const mine = privateRoutes({ root, run: privateRun, changed });
-  const publish = publishRoutes({ root, publishing, changed });
-  const setup = setupRoutes({ root, changed, saved, run: privateRun, health: healthNow });
   const git = gitRoutes({
     root,
     home: home ?? homedir(),
@@ -429,6 +423,12 @@ export function pageRoutes(options) {
       changed();
     },
   });
+  const pet = petRoutes({ root, home, spawn, git, boards, onEdit: edited, onPlan: planned, onAsks: changed });
+  const editor = editorRoutes({ root, home: home ?? homedir(), spawn });
+  const repoActs = repoActRoutes({ root, onChange: edited });
+  const mine = privateRoutes({ root, run: privateRun, changed });
+  const publish = publishRoutes({ root, publishing, changed });
+  const setup = setupRoutes({ root, changed, saved, run: privateRun, health: healthNow });
   const machines = machinesRoutes({ root, home: home ?? homedir(), spawn });
   const journeys = journeyRoutes({
     root,

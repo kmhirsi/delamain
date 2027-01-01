@@ -100,6 +100,14 @@ export function runApp({ host, menu, wire, dock, draft, say, away }) {
       }
     });
   const choose = () => allowed(() => showMenu('list'));
+  const startPicked = () =>
+    allowed(() => {
+      if (!state.pick) {
+        showMenu('list');
+      } else if (!isLive(runOf(keyOf(state.pick)))) {
+        start(state.pick);
+      }
+    });
 
   function drawFace() {
     const face = faceOf({ open: open(), pick: state.pick, runs: state.runs });
@@ -478,6 +486,7 @@ export function runApp({ host, menu, wire, dock, draft, say, away }) {
   return {
     go,
     choose,
+    startPicked,
     stop,
     again,
     runOf,

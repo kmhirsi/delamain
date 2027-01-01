@@ -280,10 +280,10 @@ export default {
       settle: shipped,
       clip: true,
       caption: 'The feature is on main, under Shipped.',
-      anchors: { shipped, start: 'text=New feature' },
+      anchors: { shipped, start: '#chat-new' },
       notes: [
         { on: 'shipped', text: 'The feature that merged, on the trunk of main.' },
-        { on: 'start', text: 'And the next idea starts here.' },
+        { on: 'start', text: 'And the next idea starts here, with New feature or in a chat.' },
       ],
     },
   ],

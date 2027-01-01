@@ -7,6 +7,7 @@ import { ATTACK_SPEC, ATTACK_TOOL, runReported } from './attack-tool.mjs';
 import { REPORT, REPORT_SPEC, runReport } from './audit-tool.mjs';
 import { NOTES, NOTES_SPEC, runNotes } from './notes-tool.mjs';
 import { OFFER_APP, OFFER_APP_SPEC, runOffer } from './run-app-tool.mjs';
+import { ACT_SPECS, ACT_TOOLS, runAct } from './app-acts.mjs';
 import { APP_SPECS, APP_TOOLS, runApp } from './app-tools.mjs';
 import { FINDING_SPECS, FINDING_TOOLS, runFindings } from './finding-tools.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
@@ -47,7 +48,10 @@ export function checkShow(args) {
   if (typeof args.why !== 'string' || !args.why.trim() || args.why.length > WHY_MAX) {
     return { isError: true, text: `Give "why" as one sentence of at most ${WHY_MAX} characters.` };
   }
-  return { isError: false, text: 'The owner sees a card that opens this view. Go on with your answer.' };
+  return {
+    isError: false,
+    text: 'The owner sees a card that opens this view; the page did not move. Go on with your answer.',
+  };
 }
 
 const FILE_SCHEMA = {
@@ -102,7 +106,10 @@ function check(args, tool) {
     return runFindings(tool, args);
   }
   if (APP_TOOLS.includes(tool)) {
-    return runApp(tool, args, ROOT);
+    return runApp(tool, args);
+  }
+  if (ACT_TOOLS.includes(tool)) {
+    return runAct(tool, args);
   }
   if (tool === REPORT) {
     return runReport(args, ROOT);
@@ -137,6 +144,7 @@ const TOOLS = [
     inputSchema: PROPOSE_SCHEMA,
   },
   ...APP_SPECS,
+  ...ACT_SPECS,
   REPORT_SPEC,
   ATTACK_SPEC,
   NOTES_SPEC,

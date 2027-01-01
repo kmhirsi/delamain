@@ -50,6 +50,7 @@ import { takenWords } from './toast.mjs';
 import { applyTheme } from './theme.mjs';
 import { terminalRefusal, terminalSeat } from './terminal-seat.mjs';
 import { seatEditor } from './editor-seat.mjs';
+import { onPageActs } from './page-acts.mjs';
 import { runApp } from './run-app.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
@@ -434,6 +435,13 @@ const running = runApp({
   say: (words, tone = 'green') => notice(words, tone, false),
   away,
 });
+onPageActs({
+  model: () => state.model,
+  post: (path, body) => post(path, body),
+  terminal: () => void terminal.reveal(),
+  chooseApp: () => running.choose(),
+  startApp: () => running.startPicked(),
+});
 terminal.start();
 
 function listenCommands() {
@@ -443,6 +451,7 @@ function listenCommands() {
   chatChooser(byId('chat-menu'), {
     plain: newPlain,
     delamain: petNew,
+    feature: () => app.go('#plan'),
     terminal: { start: (agent) => void startInTerminal(agent), refusal: terminalRefusal },
   });
   repoMenu(byId('repo-menu'));

@@ -1813,14 +1813,6 @@ button.pu-pick[aria-expanded='true'] {
   border-color: color-mix(in srgb, var(--blue) 60%, var(--line));
 }
 
-.pu-takes-row p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  margin: 0;
-}
-
 .pu-takes-row small {
   color: var(--muted);
 }

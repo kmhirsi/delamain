@@ -24,6 +24,8 @@ import { bubblesOf, chatRow, chatsShown, pastRow } from './pet-chats.mjs';
 import { isPlain, onPlain, openPlain, placePlain, plainShows } from './plain-chats.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
 import { arrive as arriveAt } from './arrival.mjs';
+import { leaveSeed, seedOf } from './feature-seed.mjs';
+import { actOnPage } from './page-acts.mjs';
 import { addOffer } from './run-app-offer.mjs';
 import {
   PANEL,
@@ -194,6 +196,8 @@ const talk = chatLog(log, {
   draft: (act, id, message) => void settleDraft(act, id, message),
   offer: (choice, offer) => void settleOffer(choice, offer),
   go: (item) => void goTo(item),
+  act: (choice, item) => void settleAct(choice, item),
+  feature: (choice, item) => void settleFeature(choice, item),
   stopTask: (task) => void stopTask(task),
   empty: () => emptyEl(),
   waits: () => Boolean(state.id) && !state.thread,
@@ -1238,6 +1242,82 @@ async function goTo(item, { once = false } = {}) {
   }
 }
 
+const settling = new Set();
+
+async function settleOnce(item, work) {
+  const { id } = state;
+  if (settling.has(item.id)) {
+    return;
+  }
+  settling.add(item.id);
+  try {
+    await work((how, say = '') => petPost('/pet/act/told', { id, item: item.id, state: how, say }), id);
+  } catch (error) {
+    told({ error: failureOf(error) });
+  } finally {
+    settling.delete(item.id);
+  }
+}
+
+async function onPage(item, tell) {
+  const { act } = item;
+  if (act.action === 'open_view') {
+    const hash = `#${act.view}`;
+    told(await tell('done', `Opened ${viewName(act.view)}.`));
+    arriveAt({ view: act.view, name: viewName(act.view), hash, file: null }, { fold: petFold, follow: keepChat });
+    return;
+  }
+  try {
+    told(await tell('done', await actOnPage(act)));
+  } catch (error) {
+    told(await tell('failed', failureOf(error)));
+  }
+}
+
+const settleAct = (choice, item) =>
+  settleOnce(item, async (tell, id) => {
+    if (choice === 'no') {
+      told(await tell('refused'));
+    } else if (choice === 'undo') {
+      told(await petPost('/pet/act/undo', { id, item: item.id }));
+      dispatchEvent(new Event('delamain:git'));
+    } else if (item.facts?.body) {
+      told(await petPost('/pet/act', { id, item: item.id }));
+      dispatchEvent(new Event('delamain:git'));
+    } else {
+      await onPage(item, tell);
+    }
+  });
+
+const settleFeature = (choice, item) =>
+  settleOnce(item, async (tell) => {
+    if (choice === 'no') {
+      told(await tell('refused'));
+      return;
+    }
+    const seed = seedOf(item, state.thread);
+    if (choice === 'edit') {
+      leaveSeed(seed);
+      location.hash = '#plan';
+      return;
+    }
+    const made = await petPost('/plan', {
+      idea: seed.idea,
+      pastes: seed.brief.text ? [seed.brief] : [],
+      mentions: item.feature.files,
+    });
+    if (told(made)) {
+      told(await tell('done'));
+      location.hash = made.id ? `#plan/${made.id}` : '#plan';
+    }
+  });
+
+function askedAct(thread) {
+  const item = thread.items.findLast((one) => one.kind === 'acting');
+  const atOnce = sentFromHere.has(state.id) && item?.level === 'page' && item.asked && item.state === 'open';
+  return atOnce && !settling.has(item.id) ? item : null;
+}
+
 const offering = new Set();
 
 async function settleOffer(choice, offer) {
@@ -1340,6 +1420,10 @@ function onThread(answer) {
   const asked = askedPlace(state.thread);
   if (asked) {
     void goTo(asked, { once: true });
+  }
+  const act = askedAct(state.thread);
+  if (act) {
+    void settleAct('yes', act);
   }
 }
 

@@ -1095,8 +1095,8 @@ void test('the unit picked on a draft ticket is saved, and Default takes it away
       .first()
       .evaluate((el) => `${el.options[el.selectedIndex].textContent}${el.disabled ? ', disabled' : ''}`);
     const said = await textOf(middle);
-    error.message += `\nserver unit: "${server}"\nscreen: ${screen}\nsaves sent: ${saves.join(' | ')}\npage: ${said}`;
-    throw error;
+    const seen = [`server unit: "${server}"`, `screen: ${screen}`, `saves sent: ${saves.join(' | ')}`, `page: ${said}`];
+    throw new Error([error.message, ...seen].join('\n'), { cause: error });
   });
   assert.deepEqual(errors, []);
 });

@@ -1,5 +1,6 @@
 import { ATTACK_TOOL } from '../../mcp/attack-tool.mjs';
 import { REPORT } from '../../mcp/audit-tool.mjs';
+import { DO, levelOf, namesIt, PLAN, readAct, readFeature } from '../../mcp/app-acts.mjs';
 import { GO, LOOK } from '../../mcp/app-tools.mjs';
 import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
 import { CHANGE, DRAW, toolsOf } from '../../mcp/contract-tools.mjs';
@@ -30,6 +31,8 @@ export const NOTES_CALL = callOf(NOTES);
 export const OFFER_CALL = callOf(OFFER_APP);
 export const LOOK_CALL = callOf(LOOK);
 export const GO_CALL = callOf(GO);
+export const DO_CALL = callOf(DO);
+export const PLAN_CALL = callOf(PLAN);
 export const CHANGE_CALL = callOf(CHANGE);
 export const DRAW_CALL = callOf(DRAW);
 export const contractCalls = (lens) => toolsOf(lens).map((name) => callOf(name));
@@ -39,10 +42,11 @@ const HANDED_IN = new Map([
   [NOTES_CALL, 'noted'],
 ]);
 export const FINDING_CALLS = FINDING_TOOLS.map((name) => callOf(name));
-const MADE = new Set(['going', 'proposed', 'audited', 'attacked', 'noted', 'change', 'drawing']);
+const MADE = new Set(['going', 'acting', 'feature', 'proposed', 'audited', 'attacked', 'noted', 'change', 'drawing']);
 const TTL_5M = 5 * 60e3;
 const TTL_1H = 60 * 60e3;
 const THINK_MIN_MS = 400;
+const ASKED_IN = 3;
 const HELPER_STEPS = 60;
 const TASKS_MAX = 20;
 const REPORT_MAX = 6000;
@@ -172,6 +176,22 @@ function addContract(next, block) {
   });
 }
 
+function addAct(next, block) {
+  const read = readAct(block.input);
+  if (!read.ok) {
+    return;
+  }
+  const { act, asked, from } = read;
+  const said = next.items
+    .filter((one) => one.kind === 'you')
+    .slice(-ASKED_IN)
+    .map((one) => one.text)
+    .join('\n');
+  const level = levelOf(act.action);
+  const named = namesIt(act.action, said);
+  push(next, { kind: 'acting', id: draftId(block.id), act, level, asked, named, from, state: 'building' });
+}
+
 function addTool(next, block, { root, now }) {
   if (block.name === CHANGE_CALL || block.name === DRAW_CALL) {
     addContract(next, block);
@@ -209,6 +229,17 @@ function addTool(next, block, { root, now }) {
       asked: asked === true,
       state: 'building',
     });
+    return;
+  }
+  if (block.name === DO_CALL) {
+    addAct(next, block);
+    return;
+  }
+  if (block.name === PLAN_CALL) {
+    const read = readFeature(block.input);
+    if (read.ok) {
+      push(next, { kind: 'feature', id: draftId(block.id), feature: read.feature, state: 'open' });
+    }
     return;
   }
   if (block.name === OFFER_CALL) {

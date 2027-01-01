@@ -423,8 +423,7 @@
 
 @media (width < 1280px) {
   .chat-new > span,
-  #refresh-time,
-  .titlebar .primary > span {
+  #refresh-time {
     display: none;
   }
 }

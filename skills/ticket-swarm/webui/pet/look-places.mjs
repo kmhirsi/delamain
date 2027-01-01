@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { ABOUT_MAX, LOOKED } from '../../mcp/app-tools.mjs';
+import { findTicket } from './look-boards.mjs';
 
-export const LOOKED = ['codebase', 'design', 'ui'];
-export const ABOUT_MAX = 200;
 const LISTED = 8;
 const FINDINGS_LISTED = 5;
 const NEAR = 5;
@@ -40,7 +40,7 @@ const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const isTest = (file) => /\.test\.\w+$|(?:^|\/)(?:tests?|__tests__)\//u.test(file);
 
 const isDoc = (file) => /\.mdx?$/iu.test(file);
-const idOf = (finding) => (finding.id.length > ID_LISTED ? '' : `[${finding.id}] `);
+const idOf = (finding) => (finding.ref.length > ID_LISTED ? '' : `[${finding.ref}] `);
 
 const refused = (text) => ({ ok: false, text });
 
@@ -60,9 +60,10 @@ const placed = ({ view, name, trail = [], hash, file = null }, lines) => ({
 
 const areaKey = (area) => `${area.part}/${area.name}`;
 const placeOf = (record, finding) => {
-  const [, ...rest] = finding.id.split(':');
+  const [, ...rest] = finding.ref.split(':');
   return finding.place ?? record.areas.map(areaKey).find((key) => key === rest.join(':')) ?? null;
 };
+const heldBy = (finding) => [...(finding.files ?? []), ...(finding.places ?? [])];
 const findingsIn = (record, place) => record.findings.filter((one) => placeOf(record, one) === place);
 
 function findingLines(findings) {
@@ -85,7 +86,7 @@ function fileFacts(record, file) {
   const tests = users.filter(isTest);
   const code = users.filter((one) => !isTest(one));
   const area = file.area ? findingsIn(record, `${file.part}/${file.area}`) : [];
-  const own = record.findings.filter((one) => one.files?.includes(file.path) && !area.includes(one));
+  const own = record.findings.filter((one) => heldBy(one).includes(file.path) && !area.includes(one));
   return placed(
     {
       view: 'codebase',
@@ -144,10 +145,10 @@ function findingFacts(record, finding) {
       hash: hashOf([part, area], finding.lens === 'structure' ? '' : `?lens=${encodeURIComponent(finding.lens)}`),
     },
     [
-      `[${finding.id}] ${finding.title}. ${finding.measure ?? ''}`.trim(),
+      `[${finding.ref}] ${finding.title}. ${finding.measure ?? ''}`.trim(),
       `Lens: ${finding.lens}. Severity: ${finding.severity}.`,
       short(finding.text, 600),
-      finding.files?.length > 0 && `Files: ${some(finding.files)}.`,
+      heldBy(finding).length > 0 && `Files: ${some(heldBy(finding))}.`,
     ],
   );
 }
@@ -176,7 +177,7 @@ function onMap(root, record, about) {
   }
   const wanted = slashed(about);
   const same = (name) => low(name) === low(wanted);
-  const finding = record.findings.find((one) => one.id === about.trim().replace(/^\[(?<id>.*)\]$/u, '$<id>'));
+  const finding = record.findings.find((one) => one.ref === about.trim().replace(/^\[(?<id>.*)\]$/u, '$<id>'));
   if (finding) {
     return findingFacts(record, finding);
   }
@@ -278,7 +279,7 @@ function specLines(file, id) {
   return lines.length > 0 ? lines : [`More is in ${SPEC}.`];
 }
 
-export function findPlace({ root, record }, { view, about }) {
+export function findPlace({ root, record, boards = [] }, { view, about }) {
   if (!LOOKED.includes(view)) {
     return refused(`Give "view" as one of: ${LOOKED.join(', ')}.`);
   }
@@ -286,6 +287,9 @@ export function findPlace({ root, record }, { view, about }) {
     return refused(
       `Give "about" as one name of at most ${ABOUT_MAX} characters: a file, an area, a story or a section.`,
     );
+  }
+  if (view === 'map') {
+    return findTicket(boards, about);
   }
   if (view === 'design') {
     return onStories(record, about);

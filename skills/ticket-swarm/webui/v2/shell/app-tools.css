@@ -68,3 +68,51 @@
     animation: none;
   }
 }
+
+.talk-draft[data-risk] {
+  border-color: color-mix(in srgb, var(--red) 60%, var(--line));
+  background: color-mix(in srgb, var(--red) 7%, var(--panel));
+}
+
+.talk-draft[data-risk] > header strong {
+  color: var(--red);
+}
+
+.act-what,
+.pu-takes-row p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+}
+
+.act-what small {
+  color: var(--muted);
+}
+
+.act-what code {
+  overflow-wrap: anywhere;
+}
+
+.act-why {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
+}
+
+.act-why svg {
+  color: var(--amber);
+}
+
+.act-feature p {
+  margin: var(--space-1) 0 0;
+}
+
+.talk-draft-line > button {
+  margin-left: auto;
+}
