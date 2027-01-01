@@ -173,7 +173,10 @@
   display: contents;
 }
 
-.orbit-win-sub {
+.orbit-win-sub,
+.g-fb-dir,
+.g-cc > header > span,
+.g-rp-cloud > span {
   overflow: hidden;
   color: var(--muted);
   font-size: var(--text-small);
@@ -406,7 +409,7 @@
   --cb-lang-svelte: color-mix(in srgb, #ff3e00 20%, var(--raised));
 }
 
-.cb-canvas {
+:is(.cb-canvas, .g-map) {
   --cb-tint-green: color-mix(in srgb, var(--green) 28%, var(--panel));
   --cb-tint-amber: color-mix(in srgb, var(--amber) 32%, var(--panel));
   --cb-tint-red: color-mix(in srgb, var(--red) 34%, var(--panel));
@@ -942,7 +945,8 @@ svg.cb-key {
   text-transform: uppercase;
 }
 
-.cb-flags {
+.cb-flags,
+.g-rp-files {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);

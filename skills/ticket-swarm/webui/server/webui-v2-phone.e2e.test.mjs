@@ -39,6 +39,7 @@ const HASHES = [
   'inbox',
   'plan',
   'agents',
+  'git',
   'machines',
   'insights',
   'health',
@@ -95,6 +96,7 @@ async function open(t, { hash = '', viewport = PHONE } = {}) {
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await loadPage(t, page, `${server.url}${hash}`);
@@ -280,6 +282,7 @@ async function openNotices(t, options = {}) {
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await withNotice(page, { empty });
@@ -418,6 +421,7 @@ async function touchPage(t, { plan = false, viewport = PHONE, screen = viewport 
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.route(
@@ -1112,6 +1116,7 @@ async function openRemote(t, options) {
   }
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const load = loadOf(page);

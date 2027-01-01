@@ -2,7 +2,6 @@ import { execFile, spawn } from 'node:child_process';
 import { EventEmitter, once } from 'node:events';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { setTimeout as wait } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { ASKED, ASK_SERVER } from '../../health/coverage-record.mjs';
 import { PROVIDER_CHECKS, renewed, summarize } from '../../health/index.mjs';
@@ -118,8 +117,12 @@ export function healthSource(root, { read = readHere, script = HEALTH } = {}) {
       closed = true;
       const current = child;
       current?.stdin.end();
-      const timer = setTimeout(() => current?.kill(), CLOSE_MS);
-      await Promise.all([exited, Promise.race([answered, wait(CLOSE_MS, undefined, { ref: false })])]);
+      const late = Promise.withResolvers();
+      const timer = setTimeout(() => {
+        current?.kill();
+        late.resolve();
+      }, CLOSE_MS);
+      await Promise.all([exited, Promise.race([answered, late.promise])]);
       clearTimeout(timer);
     },
   };

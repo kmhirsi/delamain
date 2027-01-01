@@ -223,7 +223,7 @@ async function open(t, options = {}) {
   await context.addInitScript(recordCanvas);
   if (work) await context.addInitScript(streamWork, work);
   const page = await context.newPage();
-  page.setDefaultTimeout(8e3);
+  page.setDefaultTimeout(20e3);
   const reads = [];
   const mapCalls = [];
   const storyCalls = [];

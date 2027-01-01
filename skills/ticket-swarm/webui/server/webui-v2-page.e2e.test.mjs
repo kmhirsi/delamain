@@ -18,6 +18,7 @@ const VIEWS = [
   'inbox',
   'plan',
   'agents',
+  'git',
   'machines',
   'insights',
   'health',
@@ -28,6 +29,7 @@ const VIEWS = [
 const BAR = [
   ['map', 'Execution'],
   ['agents', 'Agents'],
+  ['git', 'Git'],
   ['machines', 'Machines'],
   ['insights', 'Insights'],
   ['health', 'Health'],

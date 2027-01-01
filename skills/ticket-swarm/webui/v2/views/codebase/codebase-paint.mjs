@@ -134,6 +134,14 @@ for (const [state, tone] of Object.entries(JUDGED)) {
   STYLE[`cb-impact-chip.${state}`] = { fill: `cb-tint-${tone}`, stroke: tone };
   STYLE[`cb-impact-tag.${state}`] = { stroke: tone };
 }
+const CHANGED = { staged: 'blue', new: 'green', gone: 'red', clash: 'red', b: 'purple' };
+STYLE['gp-fill'] = { fill: 'amber', alpha: 0.3 };
+STYLE['gp-line'] = { stroke: 'amber', width: 2 };
+STYLE['gp-focus'] = { stroke: 'text', width: 2.5 };
+for (const [state, tone] of Object.entries(CHANGED)) {
+  STYLE[`gp-fill.${state}`] = { fill: tone };
+  STYLE[`gp-line.${state}`] = { stroke: tone, ...(state === 'gone' ? { dash: [4, 3] } : {}) };
+}
 for (const { id } of LANGUAGES) {
   STYLE[`cb-file.lang-${id}`] = { fill: `cb-lang-${id}` };
 }
@@ -167,7 +175,14 @@ export function theme(canvas) {
 function ink({ ctx, colour, scale }, style) {
   if (style.fill) {
     ctx.fillStyle = colour(style.fill);
-    ctx.fill();
+    if (style.alpha) {
+      const held = ctx.globalAlpha;
+      ctx.globalAlpha = held * style.alpha;
+      ctx.fill();
+      ctx.globalAlpha = held;
+    } else {
+      ctx.fill();
+    }
   }
   if (style.stroke) {
     ctx.strokeStyle = colour(style.stroke);
