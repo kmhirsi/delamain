@@ -91,6 +91,13 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, onPlan, onAsks
       }
       return sessions.answer({ id: body.id, ask: body.ask, choice, answers: body.answers });
     },
+    '/pet/offer': (body) => {
+      const state = pick(body?.state, ['added', 'refused']);
+      if (!state) {
+        throw new PetError(400, 'An offer is added or refused.');
+      }
+      return sessions.offer({ id: body.id, item: String(body.item ?? ''), state });
+    },
     '/pet/stop': (body) => sessions.stop({ id: body?.id }),
     '/pet/set': (body) => sessions.set({ id: body?.id, ...defined(settingsOf(body)) }),
     '/pet/size': (body) => sessions.setSize(body?.window),

@@ -6,7 +6,7 @@ import { PROTOCOL, pairing, reachRefusal, socketRefusal, terminalSettings } from
 import { terminalHost } from './terminal-host.mjs';
 
 const load = createRequire(import.meta.url);
-const SOCKETS_MAX = 12;
+const SOCKETS_MAX = 32;
 const MESSAGE_MAX = 1024 * 1024;
 const CHECK_MS = 5000;
 const REASONS = { 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 503: 'Service Unavailable' };
@@ -181,14 +181,15 @@ export function terminalRoutes({ root, home, port, trust, env = process.env, ...
   };
   const check = setInterval(recheck, CHECK_MS);
   check.unref();
-  const close = () => {
+  const close = async () => {
     clearInterval(check);
     for (const ws of sockets.keys()) {
       ws.terminate();
     }
-    host.close();
+    const ended = host.close();
     pairs.close();
     server.close();
+    await ended;
   };
   return { http, upgrade, close, link: pairs.link };
 }

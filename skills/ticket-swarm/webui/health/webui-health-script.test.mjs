@@ -21,7 +21,11 @@ test('the scripts the health child runs are files', () => {
 });
 
 const SLOW = `
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { createInterface } from 'node:readline';
+const go = path.join(import.meta.dirname, 'go');
+const nap = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
 const strict = { id: 'lint-strict', status: 'fail', detail: 'from the full read' };
 const say = (answers, reads) =>
   console.log(JSON.stringify({ checks: [strict, { id: 'reads', status: 'pass', detail: String(reads) }], answers }));
@@ -30,7 +34,7 @@ let reads = 1;
 say(answers, reads);
 createInterface({ input: process.stdin }).on('line', (line) => {
   if (!line) {
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2500);
+    for (const until = Date.now() + 60_000; !existsSync(go) && Date.now() < until; ) nap();
     reads += 1;
   }
   answers += 1;
@@ -58,6 +62,7 @@ test('a read of one check does not wait for a full read, and a full read does no
   assert.equal(full, false, 'the full read still runs');
   assert.match(await detail('lint-strict'), /eqeqeq/u);
   assert.equal(await detail('reads'), '1');
+  writeFileSync(path.join(root, 'go'), '');
   await reading;
   await source.recheck();
   assert.equal(await detail('reads'), '3');

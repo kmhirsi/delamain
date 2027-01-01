@@ -1,0 +1,232 @@
+.run-app {
+  display: inline-flex;
+  flex: none;
+  align-items: stretch;
+  height: 1.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+}
+
+.run-app > button {
+  height: 100%;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+}
+
+.run-app > :is(button, a):hover {
+  background: var(--raised);
+}
+
+.run-app > * + * {
+  border-left: 1px solid var(--line);
+}
+
+.run-mark {
+  display: inline-flex;
+  color: var(--tone);
+}
+
+.run-more > :is(.run-mark, .run-dot) {
+  display: none;
+}
+
+.run-at {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  color: var(--blue);
+  font-family: var(--mono);
+  font-size: var(--text-small);
+}
+
+.run-dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.run-dot[data-beats] {
+  animation: run-beat 1s infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-dot[data-beats] {
+    animation: none;
+  }
+}
+
+@keyframes run-beat {
+  to {
+    opacity: 0.3;
+  }
+}
+
+#run-menu {
+  inset: var(--title-bar) auto auto var(--pet-x, var(--space-3));
+  overflow: auto;
+  width: min(27rem, calc(100vw - 1rem));
+  max-height: 75vh;
+  padding: var(--space-2);
+}
+
+#run-menu hr {
+  margin: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.run-label,
+.run-branch,
+.run-none {
+  padding: var(--space-1) var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.run-label {
+  font-weight: 600;
+}
+
+.run-none {
+  margin: 0;
+}
+
+.run-trees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+}
+
+.run-tree[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 15%, transparent);
+}
+
+.run-branches {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.run-row:hover,
+.run-line:hover {
+  background: var(--raised);
+}
+
+.run-pick,
+.run-line {
+  justify-content: flex-start;
+  height: auto;
+  padding: var(--space-2);
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.run-pick {
+  flex: 1;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.run-line {
+  width: 100%;
+}
+
+.run-words {
+  display: grid;
+  min-width: 0;
+}
+
+.run-pick[aria-current] b {
+  color: var(--blue);
+}
+
+.run-row > .run-act {
+  flex: none;
+  color: var(--tone, var(--muted));
+}
+
+.run-form {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2);
+}
+
+.run-form > :is(h3, p) {
+  margin: 0;
+}
+
+.run-form > small {
+  color: var(--muted);
+}
+
+.run-form :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--mono);
+}
+
+.run-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.run-command {
+  overflow: auto;
+  max-height: 9rem;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.run-remove {
+  margin-right: auto;
+  color: var(--red);
+}
+
+.run-wrong {
+  color: var(--red);
+}
+
+.run-wrong:empty {
+  display: none;
+}
+
+.tm-run-tool {
+  width: auto;
+  padding: 0 var(--space-2);
+  color: var(--tone, var(--muted));
+}
+
+.tm-crash {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--red);
+  border-radius: var(--radius-node);
+  background: color-mix(in srgb, var(--red) 12%, var(--panel));
+}
+
+.tm-crash[hidden] {
+  display: none;
+}
+
+.tm-crash > svg {
+  color: var(--red);
+}
+
+.tm-crash > span {
+  flex: 1;
+}

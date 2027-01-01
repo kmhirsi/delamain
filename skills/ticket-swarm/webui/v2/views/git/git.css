@@ -242,11 +242,6 @@ p.g-dim {
   height: 1.5rem;
   font-size: var(--text-small);
 }
-.g-file {
-  display: flex;
-  align-items: center;
-  border-radius: var(--radius-control);
-}
 .g-file:hover,
 .g-file[data-on] {
   background: var(--raised);

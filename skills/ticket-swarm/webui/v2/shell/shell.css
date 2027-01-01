@@ -707,6 +707,13 @@ pre {
   gap: var(--space-1);
 }
 
+.run-row,
+.g-file {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-control);
+}
+
 .repo-item .repo-row {
   flex: 1;
   min-width: 0;

@@ -1,30 +1,12 @@
 import assert from 'node:assert/strict';
-import fs, { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { syncBuiltinESMExports } from 'node:module';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { heldOnce } from '../../fixtures/held-once.mjs';
 import { removeLater } from '../../fixtures/remove-later.mjs';
 import { saveMockup } from './webui-mockups.mjs';
 import { setPlanner } from './webui-plan.mjs';
-
-function heldOnce(t) {
-  const real = fs.renameSync;
-  let refused = 0;
-  fs.renameSync = (from, to) => {
-    if (refused === 0) {
-      refused += 1;
-      throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' });
-    }
-    return real(from, to);
-  };
-  syncBuiltinESMExports();
-  t.after(() => {
-    fs.renameSync = real;
-    syncBuiltinESMExports();
-  });
-  return () => refused;
-}
 
 function planHome(t) {
   const home = mkdtempSync(path.join(tmpdir(), 'plan-save-'));

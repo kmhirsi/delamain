@@ -23,6 +23,7 @@ import { petDraft, petModel, petUpdate } from './pet.mjs';
 import { orbitPlans, orbitRoute, orbitTakes, orbitUpdate } from './orbit.mjs';
 import { onPlans, takePlans } from './plan-feed.mjs';
 import { redrawHead, redrawList } from './plan-orbs.mjs';
+import { pressHold } from './press-hold.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
 import {
@@ -47,6 +48,7 @@ import { takenWords } from './toast.mjs';
 import { applyTheme } from './theme.mjs';
 import { seatEditor } from './editor-seat.mjs';
 import { terminalSeat } from './terminal-seat.mjs';
+import { runApp } from './run-app.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 const state = {
@@ -96,10 +98,12 @@ const navigation = () => ({
   follow: branchChanged,
 });
 
+const holdsPress = pressHold(() => void renderView());
+
 async function renderView() {
   const { route } = state;
   const module = await viewModule(route.view);
-  if (route !== state.route) {
+  if (route !== state.route || (drawn === route && holdsPress())) {
     return;
   }
   const view = byId('view');
@@ -386,6 +390,8 @@ const app = {
     renderPanel();
   },
   terminal: () => void terminal.toggle(),
+  runApp: () => running.go(),
+  chooseApp: () => running.choose(),
   repos: () => byId('repo-menu').showPopover(),
   branches: () => byId('branch-menu').showPopover(),
   post: (path, body) => post(path, body),
@@ -405,7 +411,19 @@ const terminal = terminalSeat({
   button: byId('terminal-open'),
   say: (words, tone = 'green') => notice(words, tone, false),
   draft: petDraft,
+  runs: () => running,
 });
+
+const running = runApp({
+  host: byId('run-app'),
+  menu: byId('run-menu'),
+  wire: terminal.wire,
+  dock: terminal,
+  draft: petDraft,
+  say: (words, tone = 'green') => notice(words, tone, false),
+  away,
+});
+terminal.start();
 
 function listenCommands() {
   const box = commandBox(() => state.model, app);

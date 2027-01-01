@@ -85,6 +85,8 @@
   color: var(--faint);
 }
 
+.run-branch,
+.run-words > b,
 .talk-compose-foot {
   display: flex;
   flex-wrap: wrap;

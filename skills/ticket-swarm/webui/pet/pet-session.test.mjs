@@ -230,6 +230,31 @@ describe('the pet session, design notes', () => {
   });
 });
 
+describe('the pet session, a command for Run app', () => {
+  it('shows the command an agent offers, keeps what the owner chose, and drops a call with no command', async () => {
+    const made = draftRepo();
+    const { pet, id, child } = await startDrafting(made);
+    const hand = (use, input) =>
+      child.feed({
+        type: 'assistant',
+        message: {
+          id: `m-${use}`,
+          content: [{ type: 'tool_use', id: use, name: 'mcp__swarm-home__offer_run_app', input }],
+        },
+      });
+    hand('t1', { name: 'Site', command: 'npm run dev', address: 'localhost:5173' });
+    hand('t2', { name: 'Broken' });
+    const cards = async () =>
+      (await pet.view({ id, since: -1 })).changed.map(([, item]) => item).filter(({ kind }) => kind === 'offered');
+    const [card, ...rest] = await cards();
+    assert.deepEqual([card.app.command, card.state, rest.length], ['npm run dev', 'open', 0]);
+    pet.offer({ id, item: card.id, state: 'added' });
+    assert.equal((await cards())[0].state, 'added');
+    assert.throws(() => pet.offer({ id, item: 'gone', state: 'added' }), /gone/u);
+    pet.close();
+  });
+});
+
 describe('the pet session, attacks', () => {
   it('keeps the attack an agent hands in for the owner, runs nothing, and says why it refuses one', async () => {
     const made = draftRepo();
@@ -714,6 +739,7 @@ describe('the pet prompt', () => {
       'mcp__swarm-home__report_audit',
       'mcp__swarm-home__report_attack',
       'mcp__swarm-home__report_design_notes',
+      'mcp__swarm-home__offer_run_app',
       'mcp__swarm-home__findings',
       'mcp__swarm-home__accept_findings',
       'mcp__swarm-home__reopen_findings',

@@ -21,6 +21,7 @@ import { refreshAudits } from './audits.mjs';
 import { onPetOpen, onPetPrompt, onPetRect } from './pet-ask.mjs';
 import { bubblesOf, chatRow, chatsShown } from './pet-chats.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
+import { addOffer } from './run-app-offer.mjs';
 import {
   PANEL,
   boxBeside,
@@ -189,6 +190,7 @@ const talk = chatLog(log, {
   root: repoNow,
   reply: (id, choice, answers) => void reply(id, choice, answers),
   draft: (act, id, message) => void settleDraft(act, id, message),
+  offer: (choice, offer) => void settleOffer(choice, offer),
   stopTask: (task) => void stopTask(task),
   empty: () => emptyEl(),
   waits: () => Boolean(state.id) && !state.thread,
@@ -1230,6 +1232,26 @@ async function reply(ask, choice, answers) {
 
 async function settleDraft(act, id, message) {
   told(await draftAct(act, id, { message }));
+}
+
+const offering = new Set();
+
+async function settleOffer(choice, offer) {
+  const { id } = state;
+  if (offering.has(offer.id)) {
+    return;
+  }
+  offering.add(offer.id);
+  try {
+    if (choice === 'added') {
+      await addOffer(offer.app);
+    }
+    told(await petPost('/pet/offer', { id, item: offer.id, state: choice }));
+  } catch (error) {
+    told({ error: failureOf(error) });
+  } finally {
+    offering.delete(offer.id);
+  }
 }
 
 async function stopTask(task) {

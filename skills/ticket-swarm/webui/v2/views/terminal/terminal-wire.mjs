@@ -3,7 +3,7 @@ const PROTOCOL = 'delamain-terminal';
 const NOT_ALLOWED = 4403;
 const RETRY_MS = [500, 1000, 2000, 4000, 8000];
 
-const keptKey = () => localStorage.getItem(KEY);
+export const keptKey = () => localStorage.getItem(KEY);
 
 export const keepKey = (key) => localStorage.setItem(KEY, key);
 
@@ -33,10 +33,29 @@ async function statusNow() {
   }
 }
 
-export function terminalWire({ onMessage, onState }) {
+export function terminalWire() {
+  const listeners = new Set();
+  const shown = { state: 'none', status: {} };
   let socket = null;
   let tries = 0;
   let timer = 0;
+  const onMessage = (message) => {
+    for (const one of listeners) {
+      one.onMessage(message);
+    }
+  };
+  const onState = (state, status = {}) => {
+    Object.assign(shown, { state, status });
+    for (const one of listeners) {
+      one.onState(state, status);
+    }
+  };
+  const join = (listener) => {
+    listeners.add(listener);
+    if (shown.state !== 'none') {
+      listener.onState(shown.state, shown.status);
+    }
+  };
   const later = () => {
     clearTimeout(timer);
     timer = setTimeout(connect, RETRY_MS[Math.min(tries, RETRY_MS.length - 1)]);
@@ -44,6 +63,9 @@ export function terminalWire({ onMessage, onState }) {
   };
   async function connect() {
     clearTimeout(timer);
+    if (socket) {
+      return;
+    }
     const status = await statusNow();
     if (status === null) {
       onState('lost');
@@ -67,7 +89,6 @@ export function terminalWire({ onMessage, onState }) {
       opened = true;
       tries = 0;
       onState('open', status);
-      next.send(JSON.stringify({ t: 'hello' }));
     });
     next.addEventListener('message', ({ data }) => onMessage(JSON.parse(data)));
     next.addEventListener('close', ({ code }) => {
@@ -99,5 +120,5 @@ export function terminalWire({ onMessage, onState }) {
     }
     return false;
   };
-  return { connect, send };
+  return { join, connect, send, state: () => shown.state };
 }

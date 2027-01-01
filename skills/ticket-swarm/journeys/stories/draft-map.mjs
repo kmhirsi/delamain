@@ -2,6 +2,7 @@ import { ASKS } from '../demo-drafting.mjs';
 import { ACCEPTED, LINE, OPEN, asks, chat, commits } from '../draft-steps.mjs';
 
 const BOX = 'main .cb-draft';
+const REPLACED = { on: 'old', text: 'The older draft, as one line.' };
 
 export default {
   id: 'draft-map',
@@ -41,10 +42,8 @@ export default {
       settle: `${OPEN}:has-text("Workshop")`,
       caption: 'A reply changes the draft. The newer one takes the place of the older, in the chat and on the map.',
       anchors: { old: `${LINE}:has-text("Replaced")`, box: BOX },
-      notes: [
-        { on: 'old', text: 'The older draft, as one line.' },
-        { on: 'box', text: 'The map shows the newer draft.' },
-      ],
+      notes: [REPLACED, { on: 'box', text: 'The map shows the newer draft.' }],
+      on: { 'web-mobile': { anchors: { old: `${LINE}:has-text("Replaced")` }, notes: [REPLACED] } },
     }),
     {
       id: 'accept',

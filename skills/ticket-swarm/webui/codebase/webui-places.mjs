@@ -9,7 +9,8 @@ const lines = (text) =>
     .filter(Boolean);
 const slash = (file) => file.replaceAll(String.fromCharCode(92), '/');
 
-const STATUS_TTL_MS = 3000;
+export const STATUS_TTL_MS = 3000;
+export const STATUS = ['status', '--porcelain', '--untracked-files=all'];
 const cache = new Map();
 const statusCache = new Map();
 
@@ -133,14 +134,15 @@ function committedFiles({ root, gitDir, n, base, trees }, exec) {
   return files;
 }
 
+export const statusFiles = (text) =>
+  lines(text).map((line) => slash(line.slice(3).split(' -> ').at(-1).replace(/^"|"$/gu, '')));
+
 function uncommittedFiles(dir, { exec, now, ttl }) {
   const hit = statusCache.get(dir);
   if (hit && hit.exec === exec && now - hit.at < ttl) {
     return hit.files;
   }
-  const files = lines(git(exec, dir, ['status', '--porcelain', '--untracked-files=all'])).map((line) =>
-    slash(line.slice(3).split(' -> ').at(-1).replace(/^"|"$/gu, '')),
-  );
+  const files = statusFiles(git(exec, dir, STATUS));
   statusCache.set(dir, { exec, at: now, files });
   return files;
 }
@@ -165,7 +167,15 @@ function group(changed, snapshot) {
   return [...places.values()];
 }
 
-export function placesOf({ root, ticket, snapshot, exec = execFile, now = Date.now(), ttl = STATUS_TTL_MS }) {
+export function placesOf({
+  root,
+  ticket,
+  snapshot,
+  exec = execFile,
+  now = Date.now(),
+  ttl = STATUS_TTL_MS,
+  filesIn = (dir) => uncommittedFiles(dir, { exec, now, ttl }),
+}) {
   if (!ticket || ['new', 'done', 'closed'].includes(ticket.phase) || !existsSync(path.join(root, '.git'))) {
     return [];
   }
@@ -181,7 +191,7 @@ export function placesOf({ root, ticket, snapshot, exec = execFile, now = Date.n
   }
   const files = new Set(hit.committed);
   for (const dir of hit.trees) {
-    uncommittedFiles(dir, { exec, now, ttl }).forEach((f) => files.add(f));
+    filesIn(dir).forEach((f) => files.add(f));
   }
   const changed = [...files].toSorted();
   const key = changed.join('\n');
