@@ -1,5 +1,5 @@
 import { diskTree, MAP_DOC, readThreats, THREAT_DOC, threatChanges } from '../../health/architecture-record.mjs';
-import { execFile, readMap, readStories } from '../../health/index.mjs';
+import { execBeside, readMap, readStories } from '../../health/index.mjs';
 import { codebaseOf, commitArchitecture, servedOf } from './webui-codebase.mjs';
 
 const BUFFER = { maxBuffer: 256 * 1024 * 1024 };
@@ -131,7 +131,7 @@ async function trackedAt(root, exec, sha) {
     .filter(Boolean);
 }
 
-export async function changesOf(root, { file, before, after, exec = execFile }) {
+export async function changesOf(root, { file, before, after, exec = execBeside }) {
   if (file === THREAT_DOC) {
     return { file, ...threatChanges(before, after) };
   }
@@ -141,7 +141,7 @@ export async function changesOf(root, { file, before, after, exec = execFile }) 
   return { file, ...partChanges(before, after, await trackedAt(root, exec, await headOf(root, exec))) };
 }
 
-export async function draftOf(root, { file, before, after, texts = { [file]: after }, exec = execFile }) {
+export async function draftOf(root, { file, before, after, texts = { [file]: after }, exec = execBeside }) {
   if (file === THREAT_DOC) {
     const threatModel = readThreats(after, diskTree(root));
     const changes = await changesOf(root, { file, before, after });

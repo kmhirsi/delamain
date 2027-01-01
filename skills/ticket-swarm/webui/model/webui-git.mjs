@@ -2,9 +2,8 @@ import { spawn } from 'node:child_process';
 import { once, setMaxListeners } from 'node:events';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { text as readAll } from 'node:stream/consumers';
 import { listFiles, readJson, realDir } from '../../runner/interface-files.mjs';
-import { diffTotals, parseWorktrees } from '../../runner/interface-processes.mjs';
+import { diffTotals, letGoHere, parseWorktrees } from '../../runner/interface-processes.mjs';
 import { readFeatures } from './webui-github.mjs';
 import { repoFlag } from '../../../update-gh-board/board.mjs';
 import { healthSource } from '../health/webui-health.mjs';
@@ -16,12 +15,15 @@ const SWARM = path.join(import.meta.dirname, '../..', 'swarm.mjs');
 const SWARM_WORKTREE = /^(?:t(?<n>\d+)-(?<role>[a-z]+)|p\d+-catchup)$/u;
 
 async function output(file, args, options = {}) {
-  const child = spawn(file, args, { windowsHide: true, ...options });
-  const [stdout, stderr, [code]] = await Promise.all([
-    readAll(child.stdout),
-    readAll(child.stderr),
-    once(child, 'close'),
-  ]);
+  const child = letGoHere(spawn(file, args, { windowsHide: true, ...options }));
+  const said = { stdout: '', stderr: '' };
+  for (const name of Object.keys(said)) {
+    child[name].setEncoding('utf8').on('data', (chunk) => {
+      said[name] += chunk;
+    });
+  }
+  const [code] = await once(child, 'close');
+  const { stdout, stderr } = said;
   if (code !== 0) {
     throw new Error(`${path.basename(file)} failed (${code}): ${stderr.trim()}`);
   }

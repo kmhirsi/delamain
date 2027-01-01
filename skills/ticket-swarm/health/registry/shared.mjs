@@ -47,6 +47,14 @@ const GATE_MS = 60 * 60e3;
 
 export const execFile = (cmd, args, options) => run(cmd, args, { timeout: TIMEOUT_MS, ...options });
 
+export async function execBeside(cmd, args, { timeout = TIMEOUT_MS, cwd } = {}) {
+  const { code, out, err } = await sh(cmd, args, { cwd, timeoutMs: timeout });
+  if (code !== 0) {
+    throw new Error(`${out}${err}`.trim() || `exit ${code}`);
+  }
+  return out;
+}
+
 async function besides(cmd, args, options) {
   const { code, out, err } = await sh(cmd, args, options);
   if (code !== 0) {
