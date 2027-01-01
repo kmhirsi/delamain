@@ -1922,12 +1922,17 @@ void test(
 );
 
 void test('the chosen run of a feature is followed again after a restart', OPTIONS, async (t) => {
-  const { page, stop, start, streams } = await openDesk(t, '#feature/100');
+  const { page, stop, start, streams } = await openDesk(t, '#feature/100', {
+    setup: (one) => one.clock.install(),
+  });
   const keyed = async () => (await streams()).filter((one) => one.open && one.url.endsWith('/events?key=p100'));
   await page.waitForFunction(() => globalThis.streams.at(-1).url.endsWith('key=p100'));
   const before = (await streams()).length;
+  await page.clock.pauseAt(Date.now() + 1000);
   await stop();
+  await page.waitForFunction(() => globalThis.streams.at(-1).readyState === 2);
   await start();
+  await page.clock.runFor(1000);
   await page.waitForFunction(
     (count) => globalThis.streams.length > count && globalThis.streams.at(-1).readyState === 1,
     before,
