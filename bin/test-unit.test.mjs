@@ -16,6 +16,8 @@ import {
   budgetOf,
   fastestFirst,
   admits,
+  joinRuns,
+  shareAmong,
   firstCap,
   launchesBrowser,
   shareOf,
@@ -682,6 +684,21 @@ void test('admits starts a file below the cap while the CPUs are under the targe
 
 void test('a file that runs long holds no other file back, for a loaded machine runs every file slower', () => {
   assert.equal(admits({ running: 2, cap: 4, busy: 0, late: 3 }), true);
+});
+
+const allButThree = (pid) => pid !== 3;
+
+void test('runs at the same time share the cap, and a run that ended or died counts no more', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'test-runs-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  writeFileSync(path.join(dir, '3'), '');
+  const first = joinRuns(dir, 1, allButThree);
+  assert.equal(first.count(), 1);
+  const second = joinRuns(dir, 2, allButThree);
+  assert.equal(first.count(), 2);
+  assert.deepEqual([shareAmong(48, first.count()), shareAmong(4, 2), shareAmong(1, 3)], [24, 2, 1]);
+  second.leave();
+  assert.equal(first.count(), 1);
 });
 
 void test('the cap starts at half the jobs, at least 1', () => {
