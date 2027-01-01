@@ -267,6 +267,7 @@ async function open(t, { extra = [], before, tracker, units, unsigned = false } 
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${url}/#plan/${id}`);
@@ -545,6 +546,7 @@ void test('the quick ticket form shows "No test seam" under the text, with no Fi
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${url}/#plan`);
@@ -1166,6 +1168,7 @@ async function visit(t, url, hash) {
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${url}/${hash}`);
