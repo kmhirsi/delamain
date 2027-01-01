@@ -21,6 +21,7 @@ function machine(t, { files, repos, visibility = {}, permission = 'WRITE', refus
   }
   const calls = [];
   const boards = [];
+  const home = path.join(team.top, 'home');
   const exec = (cmd, args, opts) => {
     if (cmd === 'git') {
       return args.join(' ') === 'remote get-url origin' ? `https://github.com/${SHARED}.git\n` : git(opts.cwd, ...args);
@@ -59,13 +60,14 @@ function machine(t, { files, repos, visibility = {}, permission = 'WRITE', refus
     runInit: (argv, more) =>
       runInit(argv, {
         ...more,
+        home,
         hasCli: () => true,
         findClaude: () => 'claude',
         checkGhAuth: () => ({ ok: true }),
       }),
   };
   const setup = (...argv) => runSetup(['--private', '--root', team.mine, ...argv], deps);
-  return { ...team, notes, calls, boards, setup, deps, visibility };
+  return { ...team, home, notes, calls, boards, setup, deps, visibility };
 }
 
 const writesOf = (calls) => calls.filter((line) => WRITES.test(line));
@@ -118,6 +120,7 @@ test('skills and docs the shared repo tracks are not overwritten', async (t) => 
   await m.setup();
   runInit(['--force', '--root', m.mine], {
     log: () => {},
+    home: m.home,
     hasCli: () => true,
     checkGhAuth: () => ({ ok: true }),
     findClaude: () => 'claude',

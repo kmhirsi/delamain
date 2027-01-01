@@ -38,7 +38,7 @@ export function ticketState(t, siblings = []) {
   return held || t.status === 'Backlog' ? 'blocked' : 'ready';
 }
 
-function runsOf(feature, runs) {
+export function runsOf(feature, runs) {
   const own = new RegExp(`^p${feature.n}(?:-catchup)?$`, 'u');
   const held = new Set(feature.tickets.map((t) => t.run));
   return runs.filter((r) => !r.old && (own.test(r.key) || held.has(r.key)));

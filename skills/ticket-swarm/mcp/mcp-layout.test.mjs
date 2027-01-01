@@ -96,6 +96,10 @@ test('the home server answers show and propose, each by its own check', async ()
   assert.deepEqual(names, [
     'show',
     'propose',
+    'look',
+    'go',
+    'do',
+    'plan_feature',
     'report_audit',
     'report_attack',
     'report_design_notes',

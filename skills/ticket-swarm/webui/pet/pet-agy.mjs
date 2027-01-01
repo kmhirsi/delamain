@@ -7,6 +7,8 @@ import { ATTACK_TOOL } from '../../mcp/attack-tool.mjs';
 import { REPORT } from '../../mcp/audit-tool.mjs';
 import { toolsOf } from '../../mcp/contract-tools.mjs';
 import { NOTES } from '../../mcp/notes-tool.mjs';
+import { ACT_TOOLS } from '../../mcp/app-acts.mjs';
+import { APP_TOOLS } from '../../mcp/app-tools.mjs';
 import { OFFER_APP } from '../../mcp/run-app-tool.mjs';
 import { PROPOSE, SERVER, TOOL } from '../../mcp/home-mcp.mjs';
 import { antigravityProvider, capEffort, orchDeny } from '../../providers/antigravity.mjs';
@@ -25,6 +27,7 @@ import {
 } from './agy-guard.mjs';
 import { agySteps, homeTool, toolOf } from './agy-steps.mjs';
 import { handover } from './pet-input.mjs';
+import { LOOK_COMMAND } from './look-up.mjs';
 import { systemFor } from './pet-prompt.mjs';
 
 const POLL_MS = 250;
@@ -32,7 +35,18 @@ const GUARD_SCRIPT = path.join(import.meta.dirname, 'agy-guard.mjs');
 const HOME_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs');
 const SHELL = process.platform === 'win32' ? 'PowerShell' : 'Bash';
 const AGY_MODE = { default: 'default', acceptEdits: 'accept-edits', plan: 'default', auto: 'accept-edits' };
-const READ_ONLY = new Set([TOOL, PROPOSE, REPORT, ATTACK_TOOL, NOTES, OFFER_APP, FINDINGS, ...toolsOf('ui')]);
+const READ_ONLY = new Set([
+  TOOL,
+  PROPOSE,
+  REPORT,
+  ATTACK_TOOL,
+  NOTES,
+  OFFER_APP,
+  ...APP_TOOLS,
+  ...ACT_TOOLS,
+  FINDINGS,
+  ...toolsOf('ui'),
+]);
 const ROOT_WORK = new Set(['agent_message_chunk', 'agent_thought_chunk', 'tool_call']);
 const SAID = new Set(['agent_message_chunk', 'agent_thought_chunk']);
 const COMPACT = '/compact';
@@ -157,7 +171,7 @@ async function tune(t, live) {
   await set('mode', AGY_MODE[mode]);
 }
 
-const HOME_WIRING = (root) => ({ args: [HOME_SERVER, root, FINDINGS_COMMAND], system: systemFor });
+const HOME_WIRING = (root) => ({ args: [HOME_SERVER, root, FINDINGS_COMMAND, LOOK_COMMAND], system: systemFor });
 
 const usedBy = (t) => t.state.meta.context.used;
 const modeOf = (t) => (t.role ? 'plan' : t.settings.mode);

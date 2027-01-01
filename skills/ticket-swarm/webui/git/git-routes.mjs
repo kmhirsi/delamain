@@ -67,7 +67,14 @@ export function gitRoutes({ root, home, changed = () => {} }) {
     const places = await reader.call('placesFor', where);
     return places.ok ? { ok: true, ...(await sizes.call('diskOf', { ...places, again })) } : places;
   };
+  const look = async (body) => reader.call('lookOf', where, body);
   return {
+    look,
+    act: async (body) => {
+      const done = await actOn(body);
+      told(done);
+      return done;
+    },
     reads: {
       '/git/mark': read(async (url) => {
         const all = url.searchParams.get('all') === '1';
@@ -94,7 +101,7 @@ export function gitRoutes({ root, home, changed = () => {} }) {
     },
     posts: {
       '/git/act': post(actOn, told),
-      '/git/look': post(async (body) => reader.call('lookOf', where, body)),
+      '/git/look': post(look),
     },
     close: async () => {
       const limit = new AbortController();

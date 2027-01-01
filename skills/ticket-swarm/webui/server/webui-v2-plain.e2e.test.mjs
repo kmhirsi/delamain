@@ -104,10 +104,11 @@ test('the plus of Delamain asks the same, and Delamain still sees the page', OPT
   await panel.locator('.ck-sees').waitFor();
   await panel.getByRole('button', { name: 'New chat', exact: true }).click();
   assert.deepEqual(await menu.locator('strong').allTextContents(), [
+    'Delamain',
+    'New feature',
     'Claude Code',
     'Antigravity',
     'In a terminal',
-    'Delamain',
   ]);
   await pick(CLAUDE);
   const box = page.locator('.plain-chat');
@@ -153,8 +154,8 @@ for (const width of [375, 320]) {
     const { page, plain, chat, errors } = await open(t, { width, height: 740, hasTouch: true, isMobile: true });
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok((await wide()) <= width);
-    const first = await page.locator('.titlebar .primary').boundingBox();
-    assert.ok(first.x + first.width <= width, 'New feature stays on the screen');
+    const first = await page.locator('#chat-new').boundingBox();
+    assert.ok(first.x + first.width <= width, 'Chat stays on the screen');
     await plain(CLAUDE);
     const claude = chat('Claude Code');
     assert.equal((await claude.boundingBox()).width, width);

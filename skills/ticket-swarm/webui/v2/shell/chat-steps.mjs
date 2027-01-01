@@ -14,6 +14,7 @@ import { openFile } from './editor-seat.mjs';
 import { langOfFile } from './hl.mjs';
 import { renderMarkdown } from './markdown.mjs';
 import { orb } from './marks.mjs';
+import { viewName } from './pet-model.mjs';
 
 const NEW_LINES = 6;
 const EDIT_LINES = 14;
@@ -140,6 +141,9 @@ function whatOf(step, kind, rest, ctx) {
   if (kind === 'skill' && step.skill) {
     return ['the skill ', h('code', {}, `/${step.skill}`)];
   }
+  if (kind === 'look' && step.about) {
+    return ['at ', h('b', {}, step.about), ' ', h('span', { class: 'ck-path' }, viewName(step.view))];
+  }
   if (kind === 'think') {
     return [h('span', { class: 'ck-dim' }, firstLine(step.result))];
   }
@@ -186,6 +190,9 @@ function metaOf(step, kind, ctx) {
   }
   if (kind === 'read' && step.lines) {
     return meta([plural(step.lines, 'line', 'lines')]);
+  }
+  if (kind === 'look' && step.tokens) {
+    return meta([`about ${step.tokens} tokens`]);
   }
   if (kind === 'other' && step.via) {
     return meta([`via ${step.via}`]);

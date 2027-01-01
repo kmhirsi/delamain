@@ -1,6 +1,7 @@
 import { openDelegate } from '../feature/delegate.mjs';
 import { h } from '../../shell/dom.mjs';
 import { seedIdea } from '../codebase/health-quality.mjs';
+import { takeSeed } from '../../shell/feature-seed.mjs';
 import { index, indexSeen } from './plan-index.mjs';
 import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits } from './plan-ticket.mjs';
@@ -581,6 +582,10 @@ function startNow() {
     send: start,
     fail: failed,
   });
+  const given = takeSeed();
+  if (given) {
+    beginning.box.fill(given.idea, given.brief.text ? given.brief : null);
+  }
   if (state.idea !== null) {
     beginning.box.input.value = state.idea;
     state.idea = null;

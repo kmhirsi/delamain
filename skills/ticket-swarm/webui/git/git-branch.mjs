@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { limited, line, must, read, refuse, run, saidOf } from './git-run.mjs';
 import { isIn, keep, lonelyOf } from './git-keep.mjs';
 import { branchOf, headOf, mainOf, nameOf, remoteOf, shaOf, targetOf, tipOf } from './git-names.mjs';
-import { clashesOf, orphansOf, refExists } from './git-read.mjs';
+import { clashesOf, orphansOf, refExists, shownUrl } from './git-read.mjs';
 import { isBusy } from './git-live.mjs';
 import { statusOf } from './git-status.mjs';
 import { broughtBack, leaveHere, mustBeAt, notMerging, saveWork, stashPop } from './git-commit.mjs';
@@ -24,6 +25,23 @@ export async function clashOfMove(cwd, status, sha) {
       (one) => moved.has(one.path) || (one.from && moved.has(one.from)) || (one.s === 'U' && theirs.has(one.path)),
     )
     .map((one) => one.path);
+}
+
+export async function lookHere({ cwd }) {
+  const status = await statusOf(cwd);
+  const remote = await remoteOf(cwd, status.branch);
+  const files = status.files.map((one) => `${one.s}${one.staged ? '+' : '-'}${one.path}`);
+  return {
+    branch: status.branch,
+    head: status.head,
+    n: status.files.length + status.more,
+    staged: status.files.filter((one) => one.staged).length,
+    remote,
+    url: remote ? shownUrl(await line(cwd, 'remote', 'get-url', remote)) : null,
+    stamp: createHash('sha1')
+      .update([status.branch, status.head, ...files].join('\0'))
+      .digest('hex'),
+  };
 }
 
 export async function lookCheckout({ cwd, place, all, body }) {

@@ -10,6 +10,11 @@ const EDGE = 8;
 const COMMANDS = { claude: 'claude', antigravity: 'agy' };
 let near = null;
 
+function named(name, el) {
+  el.dataset.row = name;
+  return el;
+}
+
 export function opensChooser(button) {
   button.setAttribute('popovertarget', MENU);
   button.setAttribute('aria-haspopup', 'dialog');
@@ -65,7 +70,7 @@ function terminalRow({ reason, start }) {
   );
 }
 
-export function chatChooser(menu, { plain, delamain, terminal }) {
+export function chatChooser(menu, { plain, delamain, feature, terminal }) {
   let reason = 'Looking for the terminal.';
   const row = (mark, title, note, run, disabled = false) =>
     optRow({ lead: h('span', { class: 'ck-ico' }, icon(mark)), title, note, disabled }, () => {
@@ -97,13 +102,12 @@ export function chatChooser(menu, { plain, delamain, terminal }) {
 
   function draw() {
     menu.replaceChildren(
-      head('New plain chat, only the repo'),
+      named('delamain', row('eye', 'Delamain', 'Sees the page you are on and can act in the app', delamain)),
+      named('feature', row('plus', 'New feature', 'Go straight to planning, without a chat', feature)),
+      h('hr'),
+      head('Plain chats, only the repo'),
       ...Object.entries(KINDS).map(plainRow),
-      h('hr'),
       inTerminal(),
-      h('hr'),
-      head('With Delamain'),
-      row('eye', 'Delamain', 'Sees the page you are on and can act in the app', delamain),
     );
     const at = near?.getBoundingClientRect();
     if (at) {

@@ -149,11 +149,12 @@ export default {
     },
     {
       id: 'plan',
-      action: 'presses New feature',
-      trigger: 'header a.primary[href="#plan"]',
+      action: 'opens Chat and presses New feature',
+      trigger: '#chat-menu [data-row="feature"]',
       go: async ({ page, tap }) => {
         await page.keyboard.press('Escape');
-        await tap('header a.primary[href="#plan"]');
+        await tap('#chat-new');
+        await tap('#chat-menu [data-row="feature"]');
       },
       settle: '#plan-idea',
       clip: true,

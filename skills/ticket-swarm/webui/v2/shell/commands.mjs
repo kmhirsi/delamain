@@ -79,6 +79,7 @@ function actionsOf(model, tickets) {
   const views = VIEWS.filter((view) => view !== 'feature').map((view) =>
     go(`view:${view}`, `Go to ${viewName(view)}`, `#${view}`),
   );
+  const feature = go('feature:new', 'New feature', '#plan');
   const panel = { id: 'panel', label: 'Open or close the Panel', run: (app) => app.panel() };
   const terminal = { id: 'terminal', label: 'Open or close the terminal', run: (app) => app.terminal?.() };
   const runApp = { id: 'run-app', label: 'Run app: start or stop', run: (app) => app.runApp?.() };
@@ -94,6 +95,7 @@ function actionsOf(model, tickets) {
     ...retryActions(tickets),
     ...startActions(model),
     ...pauseActions(model),
+    feature,
     ...views,
     panel,
     ...chats,

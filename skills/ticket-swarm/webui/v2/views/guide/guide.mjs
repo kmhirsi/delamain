@@ -113,7 +113,7 @@ const section = (id, title, ...body) =>
 const steps = () => [
   ['1 · Set up', 'Step by step, from who sees it to your rules', h('a', { href: '#start' }, 'Setup')],
   ['2 · Health', 'Make the repo ready for agents', sub('Every blocking check green')],
-  ['3 · Plan', 'Turn an idea into tickets', sub('New feature, in the title bar')],
+  ['3 · Plan', 'Turn an idea into tickets', sub('Chat, then New feature')],
   [
     '4 · Execution',
     'The swarm builds each ticket',

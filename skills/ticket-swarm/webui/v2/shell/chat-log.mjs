@@ -119,6 +119,9 @@ export function chatLog(log, host) {
       onReply: host.reply,
       onDraft: host.draft,
       onOffer: host.offer,
+      onGo: host.go,
+      onAct: host.act,
+      onFeature: host.feature,
       onChange: host.change,
       ctx,
     });

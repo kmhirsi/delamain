@@ -51,6 +51,7 @@
     <link rel="stylesheet" href="/v2/shell/chat.css" />
     <link rel="stylesheet" href="/v2/shell/pet.css" />
     <link rel="stylesheet" href="/v2/shell/plain-chat.css" />
+    <link rel="stylesheet" href="/v2/shell/app-tools.css" />
     <link rel="stylesheet" href="/v2/shell/orbit.css" />
     <link rel="stylesheet" href="/v2/shell/plan-orbs.css" />
     <link rel="stylesheet" href="/v2/shell/remote.css" />
@@ -104,17 +105,6 @@
           </svg>
           <span>Go to a ticket or run a command</span><kbd>Ctrl K</kbd>
         </button>
-        <button
-          type="button"
-          class="ghost tool chat-new"
-          id="chat-new"
-          aria-label="New chat with an agent"
-          title="New chat with an agent"
-        >
-          <img src="/v2/shell/logos/claude.png" alt="" aria-hidden="true" />
-          <span>Chat</span>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
-        </button>
         <button class="ghost tool" id="refresh" aria-label="Read GitHub and git again">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" /></svg>
           <span id="refresh-time"></span>
@@ -126,9 +116,17 @@
           </svg>
           <span class="badge inbox-count" hidden></span>
         </button>
-        <a class="primary" href="#plan" aria-label="New feature">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg><span>New feature</span>
-        </a>
+        <button
+          type="button"
+          class="tool chat-new"
+          id="chat-new"
+          aria-label="New chat with an agent"
+          title="New chat with an agent"
+        >
+          <img src="/v2/shell/logos/claude.png" alt="" aria-hidden="true" />
+          <span>Chat</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
+        </button>
       </header>
       <nav class="activity" aria-label="Views">
         <a href="#home" title="Home" aria-label="Home">

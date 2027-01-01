@@ -168,13 +168,28 @@ void test('the bell of the title bar opens the Inbox tray, which opens the Inbox
   assert.deepEqual(errors, []);
 });
 
-void test('New feature is the one way to the Plan view, and no button of the title bar is off', OPTIONS, async (t) => {
-  const { page } = await open(t);
-  const bar = page.getByRole('banner');
-  assert.equal(await bar.locator('button:disabled').count(), 0);
-  await bar.getByRole('link', { name: 'New feature' }).click();
-  await page.waitForFunction(() => location.hash.startsWith('#plan'));
-});
+void test(
+  'New feature is in the Chat menu and in Ctrl K, and no button of the title bar is off',
+  OPTIONS,
+  async (t) => {
+    const { page } = await open(t);
+    const bar = page.getByRole('banner');
+    assert.equal(await bar.locator('button:disabled').count(), 0);
+    const planned = () => page.waitForFunction(() => location.hash.startsWith('#plan'));
+    assert.equal(await bar.getByRole('link', { name: 'New feature' }).count(), 0);
+    await bar.getByRole('button', { name: 'New chat with an agent' }).click();
+    await page
+      .locator('#chat-menu')
+      .getByRole('option', { name: /^New feature/u })
+      .click();
+    await planned();
+    await go(page, 'health');
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('new feature');
+    await page.keyboard.press('Enter');
+    await planned();
+  },
+);
 
 void test('each hash route shows its view, and an unknown hash shows Home', OPTIONS, async (t) => {
   const { page, errors } = await open(t);

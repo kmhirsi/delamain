@@ -13,6 +13,7 @@ import { SERVER } from '../../mcp/home-mcp.mjs';
 import { findAgy } from '../../providers/antigravity.mjs';
 import { controlLine, findClaude, interruptLine, modeLine, modelLine } from '../../providers/claude.mjs';
 import { takeAttack } from '../codebase/webui-codebase-attacks.mjs';
+import { codebaseOf } from '../codebase/webui-codebase.mjs';
 import { takeAudit } from '../codebase/webui-codebase-audits.mjs';
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
@@ -20,6 +21,7 @@ import { onPlannerTurns } from '../plan/webui-plan-live.mjs';
 import { chatOf, viewAgents } from '../plan/webui-view-agents.mjs';
 import { agyChats, agySkill } from './pet-agy.mjs';
 import { isCommand, settingOf } from './pet-commands.mjs';
+import { petActs } from './pet-acts.mjs';
 import { petDrafts } from './pet-drafts.mjs';
 import { extraLabels, extraParts, handover, saveUploads, titleOf, userLine } from './pet-input.mjs';
 import {
@@ -37,12 +39,18 @@ import {
 import { PLAIN } from './pet-plain.mjs';
 import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
 import { answeredInput, checkAnswers, questionsOf } from './pet-questions.mjs';
+import { writeSeen } from './look-boards.mjs';
+import { LOOK_COMMAND, lookUp } from './look-up.mjs';
 import { callOf } from './pet-steps.mjs';
 import {
   ATTACK_CALL,
   CHANGE_CALL,
   contractCalls,
   NOTES_CALL,
+  GO_CALL,
+  DO_CALL,
+  PLAN_CALL,
+  LOOK_CALL,
   OFFER_CALL,
   DRAW_CALL,
   draftId,
@@ -65,7 +73,20 @@ const LIST_MAX = 30;
 const TAIL_MAX = 64 * 1024;
 const HOME_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs');
 
-const OWN_TOOLS = [SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, NOTES_CALL, OFFER_CALL, ...FINDING_CALLS];
+const ACTED = new Set(['acting', 'feature']);
+const OWN_TOOLS = [
+  SHOW_TOOL,
+  PROPOSE_TOOL,
+  REPORT_TOOL,
+  ATTACK_CALL,
+  NOTES_CALL,
+  OFFER_CALL,
+  LOOK_CALL,
+  GO_CALL,
+  DO_CALL,
+  PLAN_CALL,
+  ...FINDING_CALLS,
+];
 const noteEdits = (t, used, at) => {
   t.touched ??= new Map();
   for (const { name, input } of used) {
@@ -78,7 +99,7 @@ const noteEdits = (t, used, at) => {
 const WRITES = ['Edit', 'MultiEdit', 'Write', 'NotebookEdit'];
 
 export const wiringOf = (root) => ({
-  args: [HOME_SERVER, path.resolve(root), FINDINGS_COMMAND],
+  args: [HOME_SERVER, path.resolve(root), FINDINGS_COMMAND, LOOK_COMMAND],
   tools: OWN_TOOLS,
   deny: [`Edit(${THREAT_DOC})`],
   dirs: [],
@@ -222,8 +243,11 @@ export function petSessions({
   dir = path.join(root, '.claude', 'swarm', 'pet'),
   drafts = petDrafts({ root, dir, now }),
   agents = viewAgents({ root, spawn, ...(home ? { home } : {}), changed: onPlan }),
+  git = null,
+  boards = () => [],
 }) {
   const threads = new Map();
+  const acts = petActs(git);
   const rows = new Map();
   let skills = [];
 
@@ -396,6 +420,12 @@ export function petSessions({
       if (block?.type === 'tool_use' && block.name === PROPOSE_TOOL) {
         void makeDraft(t, block);
       }
+      if (block?.type === 'tool_use' && block.name === DO_CALL) {
+        void prepareAct(t, draftId(block.id));
+      }
+      if (block?.type === 'tool_use' && block.name === GO_CALL) {
+        void showPlace(t.id, block);
+      }
       if (block?.type === 'tool_use' && t.role && Object.hasOwn(CONTRACT, block.name)) {
         CONTRACT[block.name](t, draftId(block.id), block.input ?? {});
       }
@@ -429,6 +459,18 @@ export function petSessions({
       apply(t, { type: 'pet/draft', id, patch, ...(note ? { note: note.text, tone: note.tone } : {}) });
       save(t);
     }
+  }
+
+  async function prepareAct(t, id) {
+    const item = t.state.items.find((one) => one.kind === 'acting' && one.id === id);
+    if (item) {
+      patchDraft(t.id, id, await acts.prepare(item.act));
+    }
+  }
+
+  async function showPlace(id, block) {
+    const found = await lookUp(root, block.input, codebaseOf).catch(() => null);
+    patchDraft(id, draftId(block.id), found?.ok ? { state: 'open', place: found.place } : { state: 'failed' });
   }
 
   async function makeDraft(t, block) {
@@ -745,6 +787,14 @@ export function petSessions({
     }
   }
 
+  function noteBoards() {
+    try {
+      writeSeen(root, boards());
+    } catch (error) {
+      console.error(`The boards could not be kept for the chat: ${error.message}`);
+    }
+  }
+
   async function send(input) {
     const { id, text, settings, skill = null, uploads = [], pastes = [], mentions = [] } = input;
     const role = agents.roleOf(input.role);
@@ -753,6 +803,7 @@ export function petSessions({
       : id
         ? need(id)
         : make(randomUUID(), settings, titleOf(input), { plain: input.plain });
+    noteBoards();
     const wanted = settingOf(skill, text, {
       settings: { ...t.settings, window: sizeNow(t) },
       provider: PROVIDERS[t.settings.provider],
@@ -830,6 +881,56 @@ export function petSessions({
     apply(t, { type: 'pet/offer', id: item, state });
     save(t);
     return { ok: true };
+  }
+
+  function actIn(id, item, states) {
+    const t = need(id);
+    const found = t.state.items.find((one) => ACTED.has(one.kind) && one.id === item);
+    if (!found || !states.includes(found.state)) {
+      throw new PetError(409, 'This is settled already.');
+    }
+    return { t, found };
+  }
+
+  async function act({ id, item }) {
+    const { t, found } = actIn(id, item, ['open']);
+    if (found.kind !== 'acting' || acts.byPage(found.act)) {
+      throw new PetError(400, 'The page does this one.');
+    }
+    patchDraft(t.id, item, { state: 'running' });
+    const done = await acts.perform(found).catch((error) => ({ state: 'failed', say: error.message }));
+    patchDraft(t.id, item, done);
+    return { ok: true, state: done.state };
+  }
+
+  async function undoAct({ id, item }) {
+    const { t, found } = actIn(id, item, ['done']);
+    if (!found.undo) {
+      throw new PetError(409, 'There is no undo for this.');
+    }
+    patchDraft(t.id, item, { state: 'running' });
+    patchDraft(t.id, item, await acts.undo(found.undo).catch((error) => ({ state: 'done', say: error.message })));
+    return { ok: true };
+  }
+
+  function toldAct({ id, item, state, say }) {
+    const { t, found } = actIn(id, item, ['open']);
+    if (state === 'done' && found.kind === 'acting' && !acts.byPage(found.act)) {
+      throw new PetError(400, 'Delamain does this one.');
+    }
+    patchDraft(t.id, item, { state, say });
+    return { ok: true };
+  }
+
+  function went({ id, item }) {
+    const t = need(id);
+    const going = t.state.items.find((one) => one.kind === 'going' && one.id === item);
+    if (!going?.place) {
+      throw new PetError(404, 'This place is gone.');
+    }
+    const first = going.state === 'open';
+    patchDraft(t.id, item, { state: 'opened' });
+    return { ok: true, first };
   }
 
   function stop({ id }) {
@@ -1063,6 +1164,10 @@ export function petSessions({
     preview,
     answer,
     offer,
+    went,
+    act,
+    undoAct,
+    toldAct,
     stop,
     set,
     setSize,

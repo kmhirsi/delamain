@@ -23,6 +23,10 @@ test('the show tool takes a view of the app with a reason, and nothing else; the
     [
       TOOL,
       'propose',
+      'look',
+      'go',
+      'do',
+      'plan_feature',
       'report_audit',
       'report_attack',
       'report_design_notes',

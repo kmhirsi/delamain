@@ -68,7 +68,7 @@ const open = new Map();
 export const chatsEditing = (root) => open.get(root)?.editing?.() ?? [];
 export const chatsWaiting = (root) => (open.get(root)?.waiting?.() ?? []).map(chatItem);
 
-export function petRoutes({ root, spawn, sessions: given, onEdit, onPlan, onAsks, home }) {
+export function petRoutes({ root, spawn, sessions: given, onEdit, onPlan, onAsks, home, git, boards }) {
   const sessions =
     given ??
     petSessions({
@@ -78,6 +78,8 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, onPlan, onAsks
       ...(onAsks ? { onAsks } : {}),
       ...(onPlan ? { onPlan } : {}),
       ...(home ? { home } : {}),
+      ...(git ? { git } : {}),
+      ...(boards ? { boards } : {}),
     });
   open.set(root, sessions);
   const find = fileFinder({ root });
@@ -98,6 +100,17 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, onPlan, onAsks
         throw new PetError(400, 'An offer is added or refused.');
       }
       return sessions.offer({ id: body.id, item: String(body.item ?? ''), state });
+    },
+    '/pet/went': (body) => sessions.went({ id: body?.id, item: String(body?.item ?? '') }),
+    '/pet/act': (body) => sessions.act({ id: body?.id, item: String(body?.item ?? '') }),
+    '/pet/act/undo': (body) => sessions.undoAct({ id: body?.id, item: String(body?.item ?? '') }),
+    '/pet/act/told': (body) => {
+      const state = pick(body?.state, ['done', 'refused', 'failed']);
+      if (!state) {
+        throw new PetError(400, 'An act is done, refused or failed.');
+      }
+      const say = typeof body?.say === 'string' ? body.say.slice(0, 300) : '';
+      return sessions.toldAct({ id: body.id, item: String(body.item ?? ''), state, say });
     },
     '/pet/stop': (body) => sessions.stop({ id: body?.id }),
     '/pet/set': (body) => sessions.set({ id: body?.id, ...defined(settingsOf(body)) }),

@@ -1,3 +1,4 @@
+import { LOOK } from '../../mcp/app-tools.mjs';
 import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
 import { SERVER } from '../../mcp/home-mcp.mjs';
 import { fromPatch, lineDiff, newFile } from './pet-diff.mjs';
@@ -6,6 +7,7 @@ import { QUESTION_TOOL } from './pet-questions.mjs';
 const RESULT_MAX = 600;
 const LINE_MAX = 72;
 const OUT_HEAD = 2000;
+const CHARS_A_TOKEN = 4;
 const OUT_TAIL = 10_000;
 const REPORT_MAX = 6000;
 const TASK_MAX = 600;
@@ -18,6 +20,7 @@ const SHELLS = { Bash: 'sh', PowerShell: 'ps' };
 
 export const callOf = (name) => `mcp__${SERVER}__${name}`;
 const [LIST_CALL, ACCEPT_CALL, REOPEN_CALL] = [FINDINGS, ACCEPT, REOPEN].map((name) => callOf(name));
+const LOOK_CALL = callOf(LOOK);
 export const WRITING_CALLS = [ACCEPT_CALL, REOPEN_CALL];
 
 export const clip = (text, max = LINE_MAX) => {
@@ -57,6 +60,9 @@ function runTitle(input, ask) {
 }
 
 export function kindOf(name) {
+  if (name === LOOK_CALL) {
+    return 'look';
+  }
   if (READS.has(name)) {
     return 'read';
   }
@@ -132,6 +138,8 @@ export function toolTitle(name, input = {}, root = '', ask = false) {
       return `${v('Asked', 'ask')} a helper: ${clip(input.description, 50)}`;
     case QUESTION_TOOL:
       return `${v('Asked', 'ask')} you: ${questionName(input)}`;
+    case LOOK_CALL:
+      return `${v('Looked', 'look')} at ${clip(input.about, 60)}`;
     case LIST_CALL:
       return `${v('Read', 'read')} the findings of the architecture`;
     case ACCEPT_CALL:
@@ -148,6 +156,7 @@ export function toolTitle(name, input = {}, root = '', ask = false) {
 const COUNT = {
   think: ['thought', () => 'thought'],
   read: ['read 1 file', (n) => `read ${n} files`],
+  look: ['looked at 1 thing', (n) => `looked at ${n} things`],
   search: ['searched once', (n) => `searched ${n} times`],
   edit: ['changed 1 file', (n) => `changed ${n} files`],
   run: ['ran 1 command', (n) => `ran ${n} commands`],
@@ -229,6 +238,7 @@ function helperOf(input) {
 }
 
 const EXTRA = {
+  look: (name, input) => ({ view: String(input.view ?? ''), about: clip(input.about, 80) }),
   read: (name, input, root) => ({ file: shortPath(input.file_path ?? input.notebook_path ?? input.path ?? '', root) }),
   search: (name, input) => ({ query: String(input.pattern ?? input.query ?? '') }),
   edit: (name, input, root) => ({
@@ -287,6 +297,10 @@ const exitOf = (text, failed) => {
 };
 
 const FINISH = {
+  look: (step, { text }) => {
+    step.result = cut(text, OUT_HEAD);
+    step.tokens = Math.ceil(text.length / CHARS_A_TOKEN);
+  },
   run: (step, { text, extra, failed }) => {
     const out = extra && typeof extra === 'object' ? [extra.stdout, extra.stderr].filter(Boolean).join('\n') : text;
     step.out = outputOf(out.replace(/^Exit code \d+\n?/u, ''));
