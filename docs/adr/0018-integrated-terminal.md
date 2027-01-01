@@ -38,4 +38,6 @@ A terminal is every power the owner has. What we guard against:
 | Text that is shown (a log, a file) sends escape sequences                          | Marks need the secret. A folder on another machine (`\\host\share`) is never read. The clipboard can be written, with a notice, and not read. Links open with `Ctrl` click, `http` and `https` only                                     |
 | A pasted text runs at once                                                         | Several lines are asked about when the shell cannot tell a paste from typing                                                                                                                                                            |
 
+**A button that starts a program** (**In a terminal** of the Chat menu) goes through the same socket. The page sends the name of an agent, and the server types the word it knows for that name into a new shell. There is no message or route with a command line.
+
 What is left: a script that runs inside the page of Delamain (XSS) could use the terminal, as it could start an agent before. A program that runs as the owner can read the code, but it needs no terminal of ours. `DELAMAIN_TERMINAL=off` keeps it off for one start.

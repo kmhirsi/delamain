@@ -1,0 +1,133 @@
+.titlebar .chat-new {
+  gap: var(--space-1);
+  color: var(--text);
+}
+
+.chat-new img {
+  width: 1rem;
+  height: 1rem;
+}
+
+.app:has(#chat-menu:popover-open) .chat-new {
+  background: var(--raised);
+}
+
+#chat-menu {
+  inset: var(--pet-y) auto auto var(--pet-x);
+  overflow: auto;
+  width: min(21.25rem, calc(100vw - 1rem));
+  max-height: 80vh;
+  padding: var(--space-2);
+}
+
+.plain-term {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  pointer-events: none;
+}
+
+#chat-menu .plain-term > button {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  pointer-events: auto;
+}
+
+.plain-term > span {
+  position: relative;
+}
+
+.plain-term[data-off] > span {
+  opacity: 0.55;
+}
+
+#chat-menu .plain-word {
+  position: relative;
+  display: inline;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-family: var(--mono);
+  line-height: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  pointer-events: auto;
+}
+
+.plain-word::after {
+  position: absolute;
+  inset: 0 -0.125rem -0.5rem;
+  content: '';
+}
+
+#chat-menu .plain-word:hover:not(:disabled) {
+  background: none;
+  color: var(--blue);
+}
+
+.pet-panel:focus-within {
+  z-index: 1;
+}
+
+.plain-chat .talk-face img {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.plain-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+.plain-scope svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
+
+.plain-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  margin: auto;
+  padding: 0 var(--space-4);
+}
+
+.plain-empty > img {
+  width: 2.375rem;
+  height: 2.375rem;
+}
+
+.plain-empty h3 {
+  margin: 0;
+  font-size: var(--text-title);
+}
+
+.plain-empty li[data-yes] {
+  color: var(--text);
+}
+
+.plain-empty li svg {
+  flex: none;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
+.plain-empty li[data-yes] svg {
+  color: var(--green);
+}

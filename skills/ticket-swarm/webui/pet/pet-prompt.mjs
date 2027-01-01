@@ -8,6 +8,7 @@ import { OFFER_APP } from '../../mcp/run-app-tool.mjs';
 import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
 import { isCommand } from './pet-commands.mjs';
+import { plainParts } from './pet-plain.mjs';
 import { callOf } from './pet-steps.mjs';
 
 export const FILE_MAX = 16 * 1024;
@@ -225,7 +226,16 @@ export function checkText(text) {
   return typeof text === 'string' && text.trim() && text.length <= TEXT_MAX ? text.trim() : null;
 }
 
-export function petParts({ text, attach, files = { read: [], listed: [] }, passport = [], before = '', extra = [] }) {
+const partsOf = (parts) =>
+  parts
+    .map((part) => ({ label: part.label, own: part.own === true, text: part.lines.filter(Boolean).join('\n') }))
+    .filter((part) => part.text);
+
+export function petParts({ plain = false, ...given }) {
+  return partsOf(plain ? plainParts(given) : pageParts(given));
+}
+
+function pageParts({ text, attach, files = { read: [], listed: [] }, passport = [], before = '', extra = [] }) {
   const read = files.read.flatMap((f) => [`--- ${f.path}${f.cut ? ' (cut)' : ''} ---`, f.text, '']);
   return [
     {
@@ -246,9 +256,7 @@ export function petParts({ text, attach, files = { read: [], listed: [] }, passp
     },
     ...extra,
     { label: 'Your message', lines: [`MESSAGE OF THE OWNER:\n${text}`], own: true },
-  ]
-    .map((part) => ({ label: part.label, own: part.own === true, text: part.lines.filter(Boolean).join('\n') }))
-    .filter((part) => part.text);
+  ];
 }
 
 export function petMessage({ skill = null, call = `/${skill}`, ...rest }) {
@@ -258,7 +266,9 @@ export function petMessage({ skill = null, call = `/${skill}`, ...rest }) {
   }
   const head = `${call} ${rest.text}`.trim();
   const context = isCommand(skill) ? [] : parts.filter((part) => !part.own).map((part) => part.text);
-  return context.length > 0 ? [head, 'CONTEXT FROM THE WEB UI:', ...context].join('\n\n') : head;
+  return context.length > 0
+    ? [head, ...(rest.plain ? [] : ['CONTEXT FROM THE WEB UI:']), ...context].join('\n\n')
+    : head;
 }
 
 export function attachLabels(attach, files, more = []) {

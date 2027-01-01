@@ -1,4 +1,5 @@
 import { laneInfo, ticketState } from '../views/map/lanes.mjs';
+import { KINDS } from './plain-model.mjs';
 import { issueUrl, VIEWS } from './router.mjs';
 
 const named = (t) => `#${t.n} ${t.title ?? ''}`.trim();
@@ -84,12 +85,18 @@ function actionsOf(model, tickets) {
   const chooseApp = { id: 'run-choose', label: 'Run app: choose what to run', run: (app) => app.chooseApp?.() };
   const repos = { id: 'repos', label: 'Switch repo', run: (app) => app.repos?.() };
   const branches = { id: 'branches', label: 'Switch branch', run: (app) => app.branches?.() };
+  const chats = Object.entries(KINDS).map(([id, { name }]) => ({
+    id: `chat:${id}`,
+    label: `New plain chat with ${name}`,
+    run: (app) => app.chat?.(id),
+  }));
   return [
     ...retryActions(tickets),
     ...startActions(model),
     ...pauseActions(model),
     ...views,
     panel,
+    ...chats,
     terminal,
     runApp,
     chooseApp,

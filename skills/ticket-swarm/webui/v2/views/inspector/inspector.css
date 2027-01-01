@@ -192,6 +192,7 @@
   border-top: 1px solid var(--line-soft);
 }
 
+.titlebar .branch > span:not(.chip),
 .branch-name,
 .pet-chat-open span,
 .ex-head h1 > span,
@@ -828,6 +829,7 @@
 .ex-sent,
 .orch-working,
 .inbox-meta,
+.plain-empty li,
 .ck-helper-now {
   display: flex;
   gap: var(--space-2);
@@ -1058,6 +1060,7 @@
 }
 
 .ex-accept,
+.plain-empty ul,
 .uic-checks,
 .plan .draft-list,
 .ask .draft-list,

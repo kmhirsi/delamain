@@ -18,6 +18,7 @@ import {
   admits,
   firstCap,
   launchesBrowser,
+  shareOf,
   onCi,
   nextCap,
   allFiles,
@@ -624,10 +625,35 @@ test('t', async () => {
 
 void test('launchesBrowser finds a test that starts a browser, and browserJobsFrom reads its limit', () => {
   assert.equal(launchesBrowser("import { launchBrowser } from '../../fixtures/browser.mjs';"), true);
+  assert.equal(launchesBrowser("import { walkOnPhone } from '../fixtures/phone-walk.mjs';"), true);
   assert.equal(launchesBrowser("import { test } from 'node:test';"), false);
   assert.equal(browserJobsFrom({}), BROWSER_JOBS);
   assert.equal(browserJobsFrom({ SWARM_TEST_BROWSERS: '2' }), 2);
   assert.equal(browserJobsFrom({ SWARM_TEST_BROWSERS: 'x' }), BROWSER_JOBS);
+});
+
+void test('the shares hold every file once, and the heavy files are spread over them', () => {
+  const files = Array.from({ length: 23 }, (_, i) => `bin/${String(i).padStart(2, '0')}.test.mjs`);
+  const heavy = new Set(files.slice(3, 11));
+  const shares = ['1/4', '2/4', '3/4', '4/4'].map((share) => shareOf(files, share, (f) => (heavy.has(f) ? 0 : 1)));
+  assert.deepEqual(shares.flat().toSorted(), files);
+  assert.deepEqual(
+    shares.map((share) => share.filter((f) => heavy.has(f)).length),
+    [2, 2, 2, 2],
+  );
+  for (const wrong of [undefined, '', '0/4', '5/4', '1']) {
+    assert.throws(() => shareOf(files, wrong), /--share takes/u);
+  }
+});
+
+void test('CI runs every share of the tests on every system', () => {
+  const ci = readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8');
+  const shares = /share: \[(?<list>[^\]]+)\]/u.exec(ci).groups.list.split(', ');
+  assert.deepEqual(
+    shares,
+    shares.map((_, i) => `${i + 1}/${shares.length}`),
+  );
+  assert.match(ci, /npm test -- --share \$\{\{ matrix\.share \}\}/u);
 });
 
 void test('busyShare is the share of CPU time spent busy between two readings of os.cpus()', () => {

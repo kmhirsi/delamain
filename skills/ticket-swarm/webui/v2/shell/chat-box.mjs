@@ -1094,13 +1094,14 @@ export function chatBox(host) {
   const parts = [
     ['attach', attachTool],
     ['sees', strip],
+    ['scope', host.scope],
     ['gap', h('span', { class: 'ck-gap' })],
     ['hint', hint],
     ['usage', usageBtn],
     ['set', setBtn],
     ['go', go],
   ];
-  tools.append(...parts.filter(([part]) => !without.has(part)).map(([, part]) => part));
+  tools.append(...parts.filter(([part, made]) => made && !without.has(part)).map(([, part]) => part));
 
   function drawStrip() {
     const rows = rowsNow();
@@ -1258,7 +1259,7 @@ export function chatBox(host) {
         ? (picked()?.hint ?? 'Say what the skill should look at')
         : busy
           ? 'Steer it, or wait'
-          : 'Ask, or type / for commands and skills, @ for files');
+          : (host.asks?.() ?? 'Ask, or type / for commands and skills, @ for files'));
     attachTool.setAttribute('aria-expanded', String(state.menu === 'attach'));
   }
 

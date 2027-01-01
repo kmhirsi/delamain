@@ -27,11 +27,14 @@ function isNative(action, target) {
   return action === 'pause' && target.matches('button, summary, input, [role="button"]');
 }
 
+const OPEN_MENU = '[popover]:not([popover="manual"]):popover-open';
+const closesMenu = (key) => key === 'Escape' && document.querySelector(OPEN_MENU) !== null;
+
 export function listenKeys({ view, busy, perform }) {
   let chord = 0;
   addEventListener('keydown', (e) => {
     const key = keyOf(e);
-    if (key === null || e.defaultPrevented || busy() || inTextField(e.target)) {
+    if (key === null || e.defaultPrevented || busy() || inTextField(e.target) || closesMenu(key)) {
       return;
     }
     const second = Date.now() - chord < CHORD_MS ? keyAction(['g', key], view()) : null;

@@ -42,7 +42,7 @@ export const COVERAGE = [
       shown('Passport line: what the repo is and where it runs', 'home/welcome'),
       shown('Passport: the full card with its targets', 'home/passport'),
       shown('Chat box: ask Delamain about the repo or what to do next', 'home/ask'),
-      shown('New chat', 'home/new-chat'),
+      shown('New chat: a plain chat or one with Delamain', 'home/new-chat'),
       shown('Starter questions', 'home/starter'),
       shown('Repo menu: a folder picker that marks the git repos', 'home/repos-browse'),
       shown('Repo menu: open another folder, with the reason when it is not a repo', 'home/repos-open'),
@@ -54,6 +54,10 @@ export const COVERAGE = [
       gap(
         'Live chats on Home, and the plans as chips once the chat is open',
         'Needs the answer of a live agent; the end-to-end test of the chats shows it.',
+      ),
+      gap(
+        'Plain chats with Claude Code or Antigravity, two side by side',
+        'Needs the answer of a live agent; the end-to-end test of the plain chats shows it.',
       ),
       gap('Repo menu: stop another running repo', 'Needs a second repo running; the demo server knows only one.'),
     ],

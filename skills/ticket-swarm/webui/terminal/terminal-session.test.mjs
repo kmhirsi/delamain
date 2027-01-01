@@ -5,7 +5,7 @@ import { terminalSession } from './terminal-session.mjs';
 
 const BASH = { ...SHELL, id: 'bash', name: 'Bash', kind: 'bash', paths: 'msys', file: 'bash.exe' };
 
-function start(profile = BASH) {
+function start(profile = BASH, more = {}) {
   const pty = standInPty();
   const kept = [];
   const heard = [];
@@ -20,6 +20,7 @@ function start(profile = BASH) {
     pty,
     tell: () => null,
     version: '1',
+    ...more,
   });
   const viewer = (message) => heard.push(message);
   session.show(viewer);
@@ -49,6 +50,32 @@ test('a command is read from the screen, with its exit code, folder and exact te
   assert.deepEqual([kept[0].text, kept[0].code, kept[0].cwd, kept[0].family], ['npm test', 3, '/c/work', 'posix']);
   const { commands } = session.snapshot();
   assert.deepEqual([commands[0].top, commands[0].up], [2, 1]);
+});
+
+test('a first line is typed once, at the first prompt and not before', async (t) => {
+  const { session, child } = start(BASH, { first: 'claude', name: 'claude' });
+  t.after(session.end);
+  child.say('the profile of the owner speaks\r\n');
+  await settle();
+  assert.deepEqual(child.written, []);
+  prompt(child);
+  await settle();
+  assert.deepEqual(child.written, ['claude\r']);
+  prompt(child);
+  await settle();
+  assert.deepEqual(child.written, ['claude\r']);
+  assert.equal(session.brief().name, 'claude');
+});
+
+test('a shell with no marks gets its first line when it first speaks', async (t) => {
+  const { session, child } = start({ ...BASH, kind: 'plain' }, { first: 'agy' });
+  t.after(session.end);
+  await settle();
+  assert.deepEqual(child.written, []);
+  child.say('$ ');
+  child.say(' ');
+  await settle();
+  assert.deepEqual(child.written, ['agy\r']);
 });
 
 test('a line stopped with Ctrl+C is no command, and the page is told to forget it', async (t) => {

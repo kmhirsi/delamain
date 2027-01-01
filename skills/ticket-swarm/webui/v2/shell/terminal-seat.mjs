@@ -11,6 +11,16 @@ const wasOpen = () => {
   }
 };
 
+export async function terminalRefusal() {
+  try {
+    const response = await fetch('/terminal');
+    const { open, words, missing, error } = await response.json();
+    return open ? missing : (words ?? error);
+  } catch {
+    return 'Delamain does not answer.';
+  }
+}
+
 export function terminalSeat({ dock, button, say, draft, runs }) {
   const wire = terminalWire();
   let loading = null;
@@ -22,6 +32,10 @@ export function terminalSeat({ dock, button, say, draft, runs }) {
   const loaded = () => {
     loading ??= load();
     return loading;
+  };
+  const startAgent = async (agent) => {
+    (await loaded()).startAgent(agent);
+    marked();
   };
   const toggle = async () => {
     const terminal = await loaded();
@@ -56,5 +70,5 @@ export function terminalSeat({ dock, button, say, draft, runs }) {
       void wire.connect();
     }
   };
-  return { toggle, reveal, showRun, wire, start };
+  return { toggle, reveal, showRun, wire, start, startAgent };
 }

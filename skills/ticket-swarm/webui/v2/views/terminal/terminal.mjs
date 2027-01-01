@@ -65,6 +65,8 @@ export function terminalDock({ dock, say, draft, wire, runs, closed }) {
   let group = kept().group ?? null;
   let front = null;
   let started = false;
+  let restored = false;
+  let wanted = null;
   let quiet = false;
   let awaited = null;
   let held = false;
@@ -96,6 +98,15 @@ export function terminalDock({ dock, say, draft, wire, runs, closed }) {
     asked += 1;
     send({ t: 'open', profile: profile ?? usual()?.id, beside: from?.id, ask: asked });
   };
+  function openWanted() {
+    if (wanted === null || !restored) {
+      return false;
+    }
+    asked += 1;
+    send({ t: 'open', agent: wanted, profile: usual()?.id, ask: asked });
+    wanted = null;
+    return true;
+  }
   const split = (pane = front, profile = null) => {
     asked += 1;
     send({
@@ -226,6 +237,7 @@ export function terminalDock({ dock, say, draft, wire, runs, closed }) {
     front = mine.includes(front) ? front : (mine[0] ?? null);
     layOut();
     drawTabs();
+    tabs.querySelector('[data-on]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     markFront();
     for (const pane of mine) {
       pane.refit();
@@ -578,6 +590,7 @@ export function terminalDock({ dock, say, draft, wire, runs, closed }) {
   }
   function onState(state, status = {}) {
     dock.dataset.state = state;
+    restored = false;
     if (state === 'open') {
       send({ t: 'hello' });
       tell();
@@ -737,6 +750,10 @@ export function terminalDock({ dock, say, draft, wire, runs, closed }) {
     for (const terminal of terminals) {
       (panes.get(terminal.id) ?? addPane(terminal)).show();
     }
+    restored = true;
+    if (openWanted()) {
+      return;
+    }
     if (panes.size === 0) {
       if (awaited === null) {
         startEmpty();
@@ -851,13 +868,20 @@ export function terminalDock({ dock, say, draft, wire, runs, closed }) {
       void wire.connect();
       return;
     }
-    if (panes.size === 0 && dock.dataset.state === 'open') {
+    if (openWanted()) {
+      return;
+    }
+    if (panes.size === 0 && restored) {
       if (!still) {
         open();
       }
     } else if (group) {
       show(group, !still);
     }
+  }
+  function startAgent(agent) {
+    wanted = agent;
+    reveal();
   }
   function showRun(key) {
     awaited = key;
@@ -868,8 +892,9 @@ export function terminalDock({ dock, say, draft, wire, runs, closed }) {
   }
   function hide() {
     dock.hidden = true;
+    wanted = null;
     keep({ open: false });
     closed();
   }
-  return { reveal, hide, showRun };
+  return { reveal, hide, showRun, startAgent };
 }
