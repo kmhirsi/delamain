@@ -1,0 +1,5456 @@
+{
+  "version": 3,
+  "name": "delamain",
+  "commit": "3188fd69",
+  "generatedAt": "2027-01-01T16:24:23.194Z",
+  "kind": "mixed",
+  "files": {
+    "listed": 2616,
+    "excluded": 1357,
+    "scanned": 1259,
+    "read": 120,
+    "values": 8575
+  },
+  "stacks": [
+    {
+      "surface": "web",
+      "label": "Web (CSS and markup)",
+      "read": true,
+      "files": 84,
+      "sample": [
+        "skills/ticket-swarm/health/ways/ways-script.mjs",
+        "skills/ticket-swarm/journeys/board.html",
+        "skills/ticket-swarm/journeys/capture.mjs",
+        "skills/ticket-swarm/journeys/index.html",
+        "skills/ticket-swarm/journeys/tape/film.mjs"
+      ],
+      "folders": [
+        {
+          "folder": "skills/ticket-swarm",
+          "count": 84
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "label": "Command line output",
+      "read": true,
+      "files": 11,
+      "sample": ["bin/build-editor.mjs", "bin/cli.mjs", "bin/copies.mjs", "bin/init.mjs", "bin/packages.mjs"],
+      "folders": [
+        {
+          "folder": "bin",
+          "count": 9
+        },
+        {
+          "folder": "skills/ticket-swarm",
+          "count": 1
+        },
+        {
+          "folder": "skills/wizard",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "surface": "canvas",
+      "label": "Canvas or WebGL drawing",
+      "read": true,
+      "files": 9,
+      "sample": [
+        "skills/ticket-swarm/webui/server/webui-shot.mjs",
+        "skills/ticket-swarm/webui/v2/shell/orb-loop.mjs",
+        "skills/ticket-swarm/webui/v2/shell/strand-draw.mjs",
+        "skills/ticket-swarm/webui/v2/views/codebase/codebase-paint.mjs",
+        "skills/ticket-swarm/webui/v2/views/codebase/codebase-threat-map.mjs"
+      ],
+      "folders": [
+        {
+          "folder": "skills/ticket-swarm",
+          "count": 9
+        }
+      ]
+    }
+  ],
+  "docs": [],
+  "tokens": [
+    {
+      "name": "--space-2",
+      "kind": "space",
+      "values": [8],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 38,
+      "uses": 1154,
+      "sites": 47
+    },
+    {
+      "name": "--muted",
+      "kind": "colour",
+      "values": ["#59636e", "#9198a1"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 22,
+      "uses": 591,
+      "sites": 47
+    },
+    {
+      "name": "--space-1",
+      "kind": "space",
+      "values": [4],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 37,
+      "uses": 581,
+      "sites": 47
+    },
+    {
+      "name": "--space-3",
+      "kind": "space",
+      "values": [12],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 39,
+      "uses": 555,
+      "sites": 47
+    },
+    {
+      "name": "--blue",
+      "kind": "colour",
+      "values": ["#0969da", "#4493f8"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 5,
+      "uses": 422,
+      "sites": 46
+    },
+    {
+      "name": "--line",
+      "kind": "colour",
+      "values": ["#d0d7de", "#30363d"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 20,
+      "uses": 349,
+      "sites": 42
+    },
+    {
+      "name": "--text-small",
+      "kind": "size",
+      "values": [12],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 45,
+      "uses": 344,
+      "sites": 43
+    },
+    {
+      "name": "--space-4",
+      "kind": "space",
+      "values": [16],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 40,
+      "uses": 332,
+      "sites": 40
+    },
+    {
+      "name": "--text",
+      "kind": "colour",
+      "values": ["#1f2328", "#e6edf3"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 4,
+      "uses": 263,
+      "sites": 42
+    },
+    {
+      "name": "--panel",
+      "kind": "colour",
+      "values": ["#ffffff", "#161b22"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 18,
+      "uses": 241,
+      "sites": 42
+    },
+    {
+      "name": "--red",
+      "kind": "colour",
+      "values": ["#cf222e", "#f85149"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 9,
+      "uses": 220,
+      "sites": 41
+    },
+    {
+      "name": "--amber",
+      "kind": "colour",
+      "values": ["#976500", "#d29922"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 8,
+      "uses": 197,
+      "sites": 37
+    },
+    {
+      "name": "--line-soft",
+      "kind": "colour",
+      "values": ["#e4e8ec", "#21262d"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 21,
+      "uses": 191,
+      "sites": 38
+    },
+    {
+      "name": "--space-half",
+      "kind": "space",
+      "values": [2],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 36,
+      "uses": 180,
+      "sites": 31
+    },
+    {
+      "name": "--green",
+      "kind": "colour",
+      "values": ["#1a7f37", "#3fb950"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 7,
+      "uses": 170,
+      "sites": 36
+    },
+    {
+      "name": "--canvas",
+      "kind": "colour",
+      "values": ["#f6f8fa", "#0d1117"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 17,
+      "uses": 145,
+      "sites": 37
+    },
+    {
+      "name": "--radius-control",
+      "kind": "radius",
+      "values": [6],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 32,
+      "uses": 140,
+      "sites": 38
+    },
+    {
+      "name": "--raised",
+      "kind": "colour",
+      "values": ["#f3f5f8", "#1c2128"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 19,
+      "uses": 127,
+      "sites": 33
+    },
+    {
+      "name": "--radius-node",
+      "kind": "radius",
+      "values": [8],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 33,
+      "uses": 101,
+      "sites": 28
+    },
+    {
+      "name": "--radius-card",
+      "kind": "radius",
+      "values": [12],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 34,
+      "uses": 100,
+      "sites": 30
+    },
+    {
+      "name": "--faint",
+      "kind": "colour",
+      "values": ["#676f7a", "#838a93"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 23,
+      "uses": 99,
+      "sites": 27
+    },
+    {
+      "name": "--text-body",
+      "kind": "size",
+      "values": [13],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 47,
+      "uses": 86,
+      "sites": 26
+    },
+    {
+      "name": "--radius-mark",
+      "kind": "radius",
+      "values": [4],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 31,
+      "uses": 68,
+      "sites": 25
+    },
+    {
+      "name": "--space-8",
+      "kind": "space",
+      "values": [32],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 43,
+      "uses": 64,
+      "sites": 24
+    },
+    {
+      "name": "--space-5",
+      "kind": "space",
+      "values": [20],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 41,
+      "uses": 58,
+      "sites": 23
+    },
+    {
+      "name": "--radius-pill",
+      "kind": "radius",
+      "values": [999],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 35,
+      "uses": 56,
+      "sites": 24
+    },
+    {
+      "name": "--grey",
+      "kind": "colour",
+      "values": ["#636c76", "#858d98"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 3,
+      "uses": 48,
+      "sites": 22
+    },
+    {
+      "name": "--purple",
+      "kind": "colour",
+      "values": ["#8250df", "#a371f7"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 6,
+      "uses": 47,
+      "sites": 14
+    },
+    {
+      "name": "--shadow-float",
+      "kind": "colour",
+      "values": ["#00000040"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 57,
+      "uses": 46,
+      "sites": 22
+    },
+    {
+      "name": "--space-6",
+      "kind": "space",
+      "values": [24],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 42,
+      "uses": 44,
+      "sites": 16
+    },
+    {
+      "name": "--on-solid",
+      "kind": "colour",
+      "values": ["#ffffff", "#0d1117"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 24,
+      "uses": 23,
+      "sites": 11
+    },
+    {
+      "name": "--chrome",
+      "kind": "colour",
+      "values": ["#eaeef2", "#010409"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 16,
+      "uses": 18,
+      "sites": 11
+    },
+    {
+      "name": "--text-heading",
+      "kind": "size",
+      "values": [20],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 51,
+      "uses": 14,
+      "sites": 10
+    },
+    {
+      "name": "--scrim",
+      "kind": "colour",
+      "values": ["#0000004d"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 27,
+      "uses": 7,
+      "sites": 6
+    },
+    {
+      "name": "--tier-1",
+      "kind": "colour",
+      "values": ["#477502", "#7dae1e"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 10,
+      "uses": 5,
+      "sites": 5
+    },
+    {
+      "name": "--tier-2",
+      "kind": "colour",
+      "values": ["#077a9a", "#1a9dc7"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 11,
+      "uses": 5,
+      "sites": 5
+    },
+    {
+      "name": "--tier-3",
+      "kind": "colour",
+      "values": ["#8b2766", "#f94cb6"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 12,
+      "uses": 5,
+      "sites": 5
+    },
+    {
+      "name": "--primary",
+      "kind": "colour",
+      "values": ["#1f883d", "#238636"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 25,
+      "uses": 3,
+      "sites": 2
+    },
+    {
+      "name": "--on-primary",
+      "kind": "colour",
+      "values": ["#ffffff"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 26,
+      "uses": 3,
+      "sites": 2
+    },
+    {
+      "name": "--cb-around",
+      "kind": "colour",
+      "values": ["#bc4c00", "#f0883e"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 387,
+      "uses": 3,
+      "sites": 1
+    },
+    {
+      "name": "--tm-back",
+      "kind": "colour",
+      "values": ["#ffffff", "#0d1117"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 11,
+      "uses": 3,
+      "sites": 1
+    },
+    {
+      "name": "--brand-tier-1",
+      "kind": "colour",
+      "values": ["#4c8c00", "#82c91e"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 13,
+      "uses": 1,
+      "sites": 1
+    },
+    {
+      "name": "--brand-tier-2",
+      "kind": "colour",
+      "values": ["#0891b2", "#22b8cf"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 14,
+      "uses": 1,
+      "sites": 1
+    },
+    {
+      "name": "--brand-tier-3",
+      "kind": "colour",
+      "values": ["#c2255c", "#e64980"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 15,
+      "uses": 1,
+      "sites": 1
+    },
+    {
+      "name": "--scrim-deep",
+      "kind": "colour",
+      "values": ["#000000d9"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 28,
+      "uses": 1,
+      "sites": 1
+    },
+    {
+      "name": "--cb-logo-plate",
+      "kind": "colour",
+      "values": ["#ffffff", "#e6edf3"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 388,
+      "uses": 1,
+      "sites": 1
+    },
+    {
+      "name": "--dz-tint",
+      "kind": "colour",
+      "values": ["#000000"],
+      "file": "skills/ticket-swarm/webui/v2/views/design/design.css",
+      "line": 312,
+      "uses": 1,
+      "sites": 1
+    },
+    {
+      "name": "--tm-orange",
+      "kind": "colour",
+      "values": ["#c2410c", "#f0883e"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 12,
+      "uses": 1,
+      "sites": 1
+    },
+    {
+      "name": "--shine",
+      "kind": "colour",
+      "values": ["#ffffff"],
+      "file": "skills/ticket-swarm/webui/v2/shell/shell.css",
+      "line": 2361,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-javascript",
+      "kind": "colour",
+      "values": ["#e3c81f"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 389,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-typescript",
+      "kind": "colour",
+      "values": ["#3178c6"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 390,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-css",
+      "kind": "colour",
+      "values": ["#2f81f7"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 391,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-html",
+      "kind": "colour",
+      "values": ["#e44d26"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 392,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-markdown",
+      "kind": "colour",
+      "values": ["#8b949e"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 393,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-json",
+      "kind": "colour",
+      "values": ["#1f9e89"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 394,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-shell",
+      "kind": "colour",
+      "values": ["#4eaa25"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 395,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-python",
+      "kind": "colour",
+      "values": ["#a371f7"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 396,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-go",
+      "kind": "colour",
+      "values": ["#00add8"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 397,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-rust",
+      "kind": "colour",
+      "values": ["#b7410e"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 398,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-c",
+      "kind": "colour",
+      "values": ["#5c6bc0"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 399,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-cpp",
+      "kind": "colour",
+      "values": ["#00599c"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 400,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-csharp",
+      "kind": "colour",
+      "values": ["#68217a"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 401,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-java",
+      "kind": "colour",
+      "values": ["#e76f00"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 402,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-kotlin",
+      "kind": "colour",
+      "values": ["#7f52ff"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 403,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-swift",
+      "kind": "colour",
+      "values": ["#f05138"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 404,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-dart",
+      "kind": "colour",
+      "values": ["#0175c2"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 405,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-ruby",
+      "kind": "colour",
+      "values": ["#cc342d"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 406,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-php",
+      "kind": "colour",
+      "values": ["#777bb4"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 407,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-vue",
+      "kind": "colour",
+      "values": ["#42b883"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 408,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--cb-lang-svelte",
+      "kind": "colour",
+      "values": ["#ff3e00"],
+      "file": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "line": 409,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "theme.overviewRulerBorder",
+      "kind": "colour",
+      "values": ["#00000000"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal-theme.mjs",
+      "line": 29,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--tm-cursor",
+      "kind": "colour",
+      "values": ["#0969da", "#58a6ff"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 13,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-black",
+      "kind": "colour",
+      "values": ["#24292f", "#484f58"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 14,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-red",
+      "kind": "colour",
+      "values": ["#cf222e", "#ff7b72"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 15,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-green",
+      "kind": "colour",
+      "values": ["#116329", "#3fb950"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 16,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-yellow",
+      "kind": "colour",
+      "values": ["#8a5a00", "#d29922"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 17,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-blue",
+      "kind": "colour",
+      "values": ["#0969da", "#58a6ff"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 18,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-magenta",
+      "kind": "colour",
+      "values": ["#8250df", "#bc8cff"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 19,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-cyan",
+      "kind": "colour",
+      "values": ["#1b7c83", "#39c5cf"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 20,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-white",
+      "kind": "colour",
+      "values": ["#6e7781", "#b1bac4"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 21,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-bright-black",
+      "kind": "colour",
+      "values": ["#57606a", "#6e7681"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 22,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-bright-red",
+      "kind": "colour",
+      "values": ["#a40e26", "#ffa198"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 23,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-bright-green",
+      "kind": "colour",
+      "values": ["#1a7f37", "#56d364"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 24,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-bright-yellow",
+      "kind": "colour",
+      "values": ["#633c01", "#e3b341"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 25,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-bright-blue",
+      "kind": "colour",
+      "values": ["#218bff", "#79c0ff"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 26,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-bright-magenta",
+      "kind": "colour",
+      "values": ["#a475f9", "#d2a8ff"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 27,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-bright-cyan",
+      "kind": "colour",
+      "values": ["#3192aa", "#56d4dd"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 28,
+      "uses": 0,
+      "sites": 0
+    },
+    {
+      "name": "--ansi-bright-white",
+      "kind": "colour",
+      "values": ["#8c959f", "#f0f6fc"],
+      "file": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css",
+      "line": 29,
+      "uses": 0,
+      "sites": 0
+    }
+  ],
+  "tokenCounts": {
+    "colour": 72,
+    "space": 8,
+    "radius": 5,
+    "size": 3,
+    "font": 0
+  },
+  "share": {
+    "colour": {
+      "refs": 3238,
+      "literals": 1,
+      "share": 0.9996912627354122
+    },
+    "space": {
+      "refs": 2968,
+      "literals": 40,
+      "share": 0.9867021276595744
+    },
+    "radius": {
+      "refs": 465,
+      "literals": 0,
+      "share": 1
+    },
+    "size": {
+      "refs": 444,
+      "literals": 1,
+      "share": 0.9977528089887641
+    },
+    "font": {
+      "refs": 0,
+      "literals": 2,
+      "share": 0
+    }
+  },
+  "unresolved": [
+    {
+      "name": "--dz-thin",
+      "count": 15
+    },
+    {
+      "name": "--dz-grow",
+      "count": 13
+    },
+    {
+      "name": "--pet-y",
+      "count": 8
+    },
+    {
+      "name": "--pet-x",
+      "count": 8
+    },
+    {
+      "name": "--seen",
+      "count": 7
+    },
+    {
+      "name": "--r",
+      "count": 7
+    },
+    {
+      "name": "--born",
+      "count": 5
+    },
+    {
+      "name": "--hue",
+      "count": 5
+    },
+    {
+      "name": "--dz-inv",
+      "count": 4
+    },
+    {
+      "name": "--seen-top",
+      "count": 3
+    },
+    {
+      "name": "--side",
+      "count": 3
+    },
+    {
+      "name": "--dz-hue",
+      "count": 3
+    },
+    {
+      "name": "--share",
+      "count": 3
+    },
+    {
+      "name": "--shot-h",
+      "count": 2
+    },
+    {
+      "name": "mjs",
+      "count": 2
+    },
+    {
+      "name": "--file-size",
+      "count": 2
+    },
+    {
+      "name": "--tag",
+      "count": 2
+    },
+    {
+      "name": "--story",
+      "count": 2
+    },
+    {
+      "name": "--ck-room",
+      "count": 2
+    },
+    {
+      "name": "--used",
+      "count": 2
+    }
+  ],
+  "unused": [
+    {
+      "name": "--shine",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/shell/shell.css:2361"
+    },
+    {
+      "name": "--cb-lang-javascript",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:389"
+    },
+    {
+      "name": "--cb-lang-typescript",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:390"
+    },
+    {
+      "name": "--cb-lang-css",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:391"
+    },
+    {
+      "name": "--cb-lang-html",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:392"
+    },
+    {
+      "name": "--cb-lang-markdown",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:393"
+    },
+    {
+      "name": "--cb-lang-json",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:394"
+    },
+    {
+      "name": "--cb-lang-shell",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:395"
+    },
+    {
+      "name": "--cb-lang-python",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:396"
+    },
+    {
+      "name": "--cb-lang-go",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:397"
+    },
+    {
+      "name": "--cb-lang-rust",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:398"
+    },
+    {
+      "name": "--cb-lang-c",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:399"
+    },
+    {
+      "name": "--cb-lang-cpp",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:400"
+    },
+    {
+      "name": "--cb-lang-csharp",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:401"
+    },
+    {
+      "name": "--cb-lang-java",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:402"
+    },
+    {
+      "name": "--cb-lang-kotlin",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:403"
+    },
+    {
+      "name": "--cb-lang-swift",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:404"
+    },
+    {
+      "name": "--cb-lang-dart",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:405"
+    },
+    {
+      "name": "--cb-lang-ruby",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:406"
+    },
+    {
+      "name": "--cb-lang-php",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:407"
+    },
+    {
+      "name": "--cb-lang-vue",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:408"
+    },
+    {
+      "name": "--cb-lang-svelte",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css:409"
+    },
+    {
+      "name": "theme.overviewRulerBorder",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal-theme.mjs:29"
+    },
+    {
+      "name": "--tm-cursor",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:13"
+    },
+    {
+      "name": "--ansi-black",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:14"
+    },
+    {
+      "name": "--ansi-red",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:15"
+    },
+    {
+      "name": "--ansi-green",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:16"
+    },
+    {
+      "name": "--ansi-yellow",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:17"
+    },
+    {
+      "name": "--ansi-blue",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:18"
+    },
+    {
+      "name": "--ansi-magenta",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:19"
+    },
+    {
+      "name": "--ansi-cyan",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:20"
+    },
+    {
+      "name": "--ansi-white",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:21"
+    },
+    {
+      "name": "--ansi-bright-black",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:22"
+    },
+    {
+      "name": "--ansi-bright-red",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:23"
+    },
+    {
+      "name": "--ansi-bright-green",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:24"
+    },
+    {
+      "name": "--ansi-bright-yellow",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:25"
+    },
+    {
+      "name": "--ansi-bright-blue",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:26"
+    },
+    {
+      "name": "--ansi-bright-magenta",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:27"
+    },
+    {
+      "name": "--ansi-bright-cyan",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:28"
+    },
+    {
+      "name": "--ansi-bright-white",
+      "kind": "colour",
+      "site": "skills/ticket-swarm/webui/v2/views/terminal/terminal.css:29"
+    }
+  ],
+  "palette": [
+    {
+      "hex": "#ffffff",
+      "name": "grey-50",
+      "count": 7,
+      "literals": 0,
+      "tokens": ["--panel", "--on-solid", "--on-primary", "--shine", "--cb-logo-plate", "--tm-back"],
+      "members": ["#ffffff", "#f6f8fa"]
+    },
+    {
+      "hex": "#000000",
+      "name": "grey-950",
+      "count": 6,
+      "literals": 1,
+      "tokens": ["--scrim", "--scrim-deep", "--shadow-float", "--dz-tint", "theme.overviewRulerBorder"],
+      "members": ["#000000"]
+    },
+    {
+      "hex": "#0969da",
+      "name": "indigo-450",
+      "count": 3,
+      "literals": 0,
+      "tokens": ["--blue", "--tm-cursor", "--ansi-blue"],
+      "members": ["#0969da"]
+    },
+    {
+      "hex": "#0d1117",
+      "name": "grey-800",
+      "count": 3,
+      "literals": 0,
+      "tokens": ["--canvas", "--on-solid", "--tm-back"],
+      "members": ["#0d1117"]
+    },
+    {
+      "hex": "#e6edf3",
+      "name": "grey-50",
+      "count": 4,
+      "literals": 0,
+      "tokens": ["--text", "--cb-logo-plate", "--chrome", "--line-soft"],
+      "members": ["#e6edf3", "#eaeef2", "#e4e8ec"]
+    },
+    {
+      "hex": "#8250df",
+      "name": "violet-450",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--purple", "--ansi-magenta"],
+      "members": ["#8250df"]
+    },
+    {
+      "hex": "#a371f7",
+      "name": "violet-350",
+      "count": 3,
+      "literals": 0,
+      "tokens": ["--purple", "--cb-lang-python", "--ansi-bright-magenta"],
+      "members": ["#a371f7", "#a475f9"]
+    },
+    {
+      "hex": "#1a7f37",
+      "name": "green-500",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--green", "--ansi-bright-green"],
+      "members": ["#1a7f37"]
+    },
+    {
+      "hex": "#3fb950",
+      "name": "green-300",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--green", "--ansi-green"],
+      "members": ["#3fb950"]
+    },
+    {
+      "hex": "#d29922",
+      "name": "amber-300",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--amber", "--ansi-yellow"],
+      "members": ["#d29922"]
+    },
+    {
+      "hex": "#cf222e",
+      "name": "orange-450",
+      "count": 3,
+      "literals": 0,
+      "tokens": ["--red", "--ansi-red", "--cb-lang-ruby"],
+      "members": ["#cf222e", "#cc342d"]
+    },
+    {
+      "hex": "#f0883e",
+      "name": "amber-250",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--cb-around", "--tm-orange"],
+      "members": ["#f0883e"]
+    },
+    {
+      "hex": "#58a6ff",
+      "name": "blue-300",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--tm-cursor", "--ansi-blue"],
+      "members": ["#58a6ff"]
+    },
+    {
+      "hex": "#636c76",
+      "name": "grey-450",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--grey", "--faint"],
+      "members": ["#636c76", "#676f7a"]
+    },
+    {
+      "hex": "#858d98",
+      "name": "grey-350",
+      "count": 3,
+      "literals": 0,
+      "tokens": ["--grey", "--faint", "--cb-lang-markdown"],
+      "members": ["#858d98", "#838a93", "#8b949e"]
+    },
+    {
+      "hex": "#1f2328",
+      "name": "grey-750",
+      "count": 3,
+      "literals": 0,
+      "tokens": ["--text", "--raised", "--line-soft"],
+      "members": ["#1f2328", "#1c2128", "#21262d"]
+    },
+    {
+      "hex": "#4493f8",
+      "name": "indigo-350",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--blue"],
+      "members": ["#4493f8"]
+    },
+    {
+      "hex": "#976500",
+      "name": "amber-450",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--amber"],
+      "members": ["#976500"]
+    },
+    {
+      "hex": "#f85149",
+      "name": "orange-350",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--red", "--cb-lang-swift"],
+      "members": ["#f85149", "#f05138"]
+    },
+    {
+      "hex": "#477502",
+      "name": "lime-500",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--tier-1"],
+      "members": ["#477502"]
+    },
+    {
+      "hex": "#7dae1e",
+      "name": "lime-300",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--tier-1"],
+      "members": ["#7dae1e"]
+    },
+    {
+      "hex": "#077a9a",
+      "name": "blue-450",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--tier-2"],
+      "members": ["#077a9a"]
+    },
+    {
+      "hex": "#1a9dc7",
+      "name": "blue-350",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--tier-2"],
+      "members": ["#1a9dc7"]
+    },
+    {
+      "hex": "#8b2766",
+      "name": "pink-550",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--tier-3"],
+      "members": ["#8b2766"]
+    },
+    {
+      "hex": "#f94cb6",
+      "name": "pink-300",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--tier-3"],
+      "members": ["#f94cb6"]
+    },
+    {
+      "hex": "#4c8c00",
+      "name": "lime-450",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--brand-tier-1"],
+      "members": ["#4c8c00"]
+    },
+    {
+      "hex": "#82c91e",
+      "name": "lime-250",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--brand-tier-1"],
+      "members": ["#82c91e"]
+    },
+    {
+      "hex": "#0891b2",
+      "name": "blue-400",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--brand-tier-2", "--ansi-bright-cyan"],
+      "members": ["#0891b2", "#3192aa"]
+    },
+    {
+      "hex": "#22b8cf",
+      "name": "cyan-300",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--brand-tier-2"],
+      "members": ["#22b8cf"]
+    },
+    {
+      "hex": "#c2255c",
+      "name": "red-450",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--brand-tier-3"],
+      "members": ["#c2255c"]
+    },
+    {
+      "hex": "#e64980",
+      "name": "red-350",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--brand-tier-3"],
+      "members": ["#e64980"]
+    },
+    {
+      "hex": "#010409",
+      "name": "grey-900",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--chrome"],
+      "members": ["#010409"]
+    },
+    {
+      "hex": "#161b22",
+      "name": "grey-800",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--panel"],
+      "members": ["#161b22"]
+    },
+    {
+      "hex": "#f3f5f8",
+      "name": "grey-50",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--raised", "--ansi-bright-white"],
+      "members": ["#f3f5f8", "#f0f6fc"]
+    },
+    {
+      "hex": "#d0d7de",
+      "name": "grey-100",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--line"],
+      "members": ["#d0d7de"]
+    },
+    {
+      "hex": "#30363d",
+      "name": "grey-650",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--line"],
+      "members": ["#30363d"]
+    },
+    {
+      "hex": "#59636e",
+      "name": "grey-500",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--muted", "--ansi-bright-black"],
+      "members": ["#59636e", "#57606a"]
+    },
+    {
+      "hex": "#9198a1",
+      "name": "grey-300",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--muted", "--ansi-bright-white"],
+      "members": ["#9198a1", "#8c959f"]
+    },
+    {
+      "hex": "#1f883d",
+      "name": "green-450",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--primary"],
+      "members": ["#1f883d", "#238636"]
+    },
+    {
+      "hex": "#bc4c00",
+      "name": "orange-450",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-around"],
+      "members": ["#bc4c00"]
+    },
+    {
+      "hex": "#e3c81f",
+      "name": "yellow-150",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-javascript"],
+      "members": ["#e3c81f"]
+    },
+    {
+      "hex": "#3178c6",
+      "name": "blue-450",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-typescript"],
+      "members": ["#3178c6"]
+    },
+    {
+      "hex": "#2f81f7",
+      "name": "indigo-400",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-css"],
+      "members": ["#2f81f7"]
+    },
+    {
+      "hex": "#e44d26",
+      "name": "orange-400",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-html"],
+      "members": ["#e44d26"]
+    },
+    {
+      "hex": "#1f9e89",
+      "name": "teal-350",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-json"],
+      "members": ["#1f9e89"]
+    },
+    {
+      "hex": "#4eaa25",
+      "name": "green-350",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-shell"],
+      "members": ["#4eaa25"]
+    },
+    {
+      "hex": "#00add8",
+      "name": "blue-300",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-go"],
+      "members": ["#00add8"]
+    },
+    {
+      "hex": "#b7410e",
+      "name": "orange-450",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--cb-lang-rust", "--tm-orange"],
+      "members": ["#b7410e", "#c2410c"]
+    },
+    {
+      "hex": "#5c6bc0",
+      "name": "indigo-450",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-c"],
+      "members": ["#5c6bc0"]
+    },
+    {
+      "hex": "#00599c",
+      "name": "blue-550",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-cpp"],
+      "members": ["#00599c"]
+    },
+    {
+      "hex": "#68217a",
+      "name": "purple-600",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-csharp"],
+      "members": ["#68217a"]
+    },
+    {
+      "hex": "#e76f00",
+      "name": "amber-350",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-java"],
+      "members": ["#e76f00"]
+    },
+    {
+      "hex": "#7f52ff",
+      "name": "violet-400",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-kotlin"],
+      "members": ["#7f52ff"]
+    },
+    {
+      "hex": "#0175c2",
+      "name": "blue-450",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-dart"],
+      "members": ["#0175c2"]
+    },
+    {
+      "hex": "#777bb4",
+      "name": "violet-400",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-php"],
+      "members": ["#777bb4"]
+    },
+    {
+      "hex": "#42b883",
+      "name": "green-300",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-vue"],
+      "members": ["#42b883"]
+    },
+    {
+      "hex": "#ff3e00",
+      "name": "orange-350",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--cb-lang-svelte"],
+      "members": ["#ff3e00"]
+    },
+    {
+      "hex": "#24292f",
+      "name": "grey-700",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-black"],
+      "members": ["#24292f"]
+    },
+    {
+      "hex": "#484f58",
+      "name": "grey-600",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-black"],
+      "members": ["#484f58"]
+    },
+    {
+      "hex": "#ff7b72",
+      "name": "orange-250",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-red"],
+      "members": ["#ff7b72"]
+    },
+    {
+      "hex": "#116329",
+      "name": "green-550",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-green"],
+      "members": ["#116329"]
+    },
+    {
+      "hex": "#8a5a00",
+      "name": "amber-500",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-yellow"],
+      "members": ["#8a5a00"]
+    },
+    {
+      "hex": "#bc8cff",
+      "name": "violet-250",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-magenta"],
+      "members": ["#bc8cff"]
+    },
+    {
+      "hex": "#1b7c83",
+      "name": "cyan-450",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-cyan"],
+      "members": ["#1b7c83"]
+    },
+    {
+      "hex": "#39c5cf",
+      "name": "cyan-250",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-cyan"],
+      "members": ["#39c5cf"]
+    },
+    {
+      "hex": "#6e7781",
+      "name": "grey-450",
+      "count": 2,
+      "literals": 0,
+      "tokens": ["--ansi-white", "--ansi-bright-black"],
+      "members": ["#6e7781", "#6e7681"]
+    },
+    {
+      "hex": "#b1bac4",
+      "name": "grey-200",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-white"],
+      "members": ["#b1bac4"]
+    },
+    {
+      "hex": "#a40e26",
+      "name": "orange-550",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-bright-red"],
+      "members": ["#a40e26"]
+    },
+    {
+      "hex": "#ffa198",
+      "name": "orange-200",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-bright-red"],
+      "members": ["#ffa198"]
+    },
+    {
+      "hex": "#56d364",
+      "name": "green-250",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-bright-green"],
+      "members": ["#56d364"]
+    },
+    {
+      "hex": "#633c01",
+      "name": "amber-600",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-bright-yellow"],
+      "members": ["#633c01"]
+    },
+    {
+      "hex": "#e3b341",
+      "name": "yellow-200",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-bright-yellow"],
+      "members": ["#e3b341"]
+    },
+    {
+      "hex": "#218bff",
+      "name": "blue-350",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-bright-blue"],
+      "members": ["#218bff"]
+    },
+    {
+      "hex": "#79c0ff",
+      "name": "blue-200",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-bright-blue"],
+      "members": ["#79c0ff"]
+    },
+    {
+      "hex": "#d2a8ff",
+      "name": "purple-200",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-bright-magenta"],
+      "members": ["#d2a8ff"]
+    },
+    {
+      "hex": "#56d4dd",
+      "name": "cyan-200",
+      "count": 1,
+      "literals": 0,
+      "tokens": ["--ansi-bright-cyan"],
+      "members": ["#56d4dd"]
+    }
+  ],
+  "nearDuplicates": [
+    {
+      "a": "--cb-lang-markdown",
+      "b": "--ansi-bright-white",
+      "aValue": "#8b949e",
+      "bValue": "#8c959f",
+      "distance": 0.3
+    },
+    {
+      "a": "--cb-lang-python",
+      "b": "--ansi-bright-magenta",
+      "aValue": "#a371f7",
+      "bValue": "#a475f9",
+      "distance": 0.9
+    },
+    {
+      "a": "--muted",
+      "b": "--ansi-bright-black",
+      "aValue": "#59636e",
+      "bValue": "#57606a",
+      "distance": 1
+    },
+    {
+      "a": "--grey",
+      "b": "--faint",
+      "aValue": "#636c76",
+      "bValue": "#676f7a",
+      "distance": 1.2
+    },
+    {
+      "a": "--chrome",
+      "b": "--line-soft",
+      "aValue": "#eaeef2",
+      "bValue": "#e4e8ec",
+      "distance": 1.8
+    },
+    {
+      "a": "--brand-tier-2",
+      "b": "--ansi-bright-cyan",
+      "aValue": "#0891b2",
+      "bValue": "#3192aa",
+      "distance": 1.9
+    },
+    {
+      "a": "--red",
+      "b": "--cb-lang-ruby",
+      "aValue": "#cf222e",
+      "bValue": "#cc342d",
+      "distance": 2.1
+    },
+    {
+      "a": "--cb-lang-ruby",
+      "b": "--ansi-red",
+      "aValue": "#cc342d",
+      "bValue": "#cf222e",
+      "distance": 2.1
+    },
+    {
+      "a": "--chrome",
+      "b": "--raised",
+      "aValue": "#eaeef2",
+      "bValue": "#f3f5f8",
+      "distance": 2.2
+    },
+    {
+      "a": "--canvas",
+      "b": "--on-solid",
+      "aValue": "#f6f8fa",
+      "bValue": "#ffffff",
+      "distance": 2.2
+    },
+    {
+      "a": "--canvas",
+      "b": "--on-primary",
+      "aValue": "#f6f8fa",
+      "bValue": "#ffffff",
+      "distance": 2.2
+    },
+    {
+      "a": "--canvas",
+      "b": "--shine",
+      "aValue": "#f6f8fa",
+      "bValue": "#ffffff",
+      "distance": 2.2
+    },
+    {
+      "a": "--canvas",
+      "b": "--cb-logo-plate",
+      "aValue": "#f6f8fa",
+      "bValue": "#ffffff",
+      "distance": 2.2
+    },
+    {
+      "a": "--canvas",
+      "b": "--tm-back",
+      "aValue": "#f6f8fa",
+      "bValue": "#ffffff",
+      "distance": 2.2
+    },
+    {
+      "a": "--cb-lang-rust",
+      "b": "--tm-orange",
+      "aValue": "#b7410e",
+      "bValue": "#c2410c",
+      "distance": 2.2
+    }
+  ],
+  "literals": [
+    {
+      "value": "#000000",
+      "count": 1,
+      "sites": ["skills/ticket-swarm/webui/v2/views/execution/execution.css:816"],
+      "token": "--dz-tint",
+      "distance": 0,
+      "name": "grey-950"
+    }
+  ],
+  "scales": {
+    "space": {
+      "declared": [2, 4, 8, 12, 16, 20, 24, 32],
+      "scale": [2, 4, 8, 12, 16, 20, 24, 32],
+      "source": "tokens",
+      "literals": 40,
+      "distinct": 21,
+      "histogram": [
+        {
+          "value": 1,
+          "count": 12
+        },
+        {
+          "value": -1,
+          "count": 4
+        },
+        {
+          "value": 8,
+          "count": 4
+        },
+        {
+          "value": 12,
+          "count": 2
+        },
+        {
+          "value": 56,
+          "count": 2
+        },
+        {
+          "value": -2,
+          "count": 1
+        },
+        {
+          "value": -8,
+          "count": 1
+        },
+        {
+          "value": 6.4,
+          "count": 1
+        },
+        {
+          "value": 28,
+          "count": 1
+        },
+        {
+          "value": -7,
+          "count": 1
+        },
+        {
+          "value": 4,
+          "count": 1
+        },
+        {
+          "value": 6,
+          "count": 1
+        },
+        {
+          "value": -1.5,
+          "count": 1
+        },
+        {
+          "value": 2,
+          "count": 1
+        },
+        {
+          "value": -9,
+          "count": 1
+        },
+        {
+          "value": 5.6,
+          "count": 1
+        }
+      ],
+      "offScale": 12,
+      "offSites": [
+        {
+          "site": "skills/ticket-swarm/webui/v2/shell/chat.css:169",
+          "raw": "-1px"
+        },
+        {
+          "site": "skills/ticket-swarm/webui/v2/shell/plain-chat.css:66",
+          "raw": "-0.125rem"
+        },
+        {
+          "site": "skills/ticket-swarm/webui/v2/shell/shell.css:136",
+          "raw": "0.4em"
+        },
+        {
+          "site": "skills/ticket-swarm/webui/v2/shell/touch.css:119",
+          "raw": "-0.4375rem"
+        },
+        {
+          "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:604",
+          "raw": "0.375rem"
+        },
+        {
+          "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:806",
+          "raw": "-1.5px"
+        },
+        {
+          "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:949",
+          "raw": "-1px"
+        },
+        {
+          "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:1597",
+          "raw": "-1px"
+        }
+      ]
+    },
+    "radius": {
+      "declared": [4, 6, 8, 12, 999],
+      "scale": [4, 6, 8, 12, 999],
+      "source": "tokens",
+      "literals": 0,
+      "distinct": 0,
+      "histogram": [],
+      "offScale": 0,
+      "offSites": []
+    },
+    "size": {
+      "declared": [12, 13, 20],
+      "scale": [12, 13, 20],
+      "source": "tokens",
+      "literals": 1,
+      "distinct": 1,
+      "histogram": [
+        {
+          "value": 12.8,
+          "count": 1
+        }
+      ],
+      "offScale": 1,
+      "offSites": [
+        {
+          "site": "skills/ticket-swarm/webui/v2/views/design/design.css:816",
+          "raw": "0.8em"
+        }
+      ]
+    }
+  },
+  "fonts": [
+    {
+      "family": "Delamain Symbols",
+      "count": 1,
+      "declared": false,
+      "sites": ["skills/ticket-swarm/webui/v2/views/terminal/terminal.css:2"]
+    },
+    {
+      "family": "Cascadia Code",
+      "count": 1,
+      "declared": false,
+      "sites": ["skills/ticket-swarm/webui/v2/views/terminal/terminal.css:423"]
+    }
+  ],
+  "themes": {
+    "marks": [
+      {
+        "mark": "media-light",
+        "files": 1,
+        "sample": "skills/ticket-swarm/webui/codebase/webui-codebase-layout-page.mjs"
+      },
+      {
+        "mark": "media-dark",
+        "files": 4,
+        "sample": "skills/ticket-swarm/webui/codebase/webui-codebase-layout-page.mjs"
+      },
+      {
+        "mark": "data-theme",
+        "files": 4,
+        "sample": "skills/ticket-swarm/webui/v2/shell/remote.css"
+      },
+      {
+        "mark": "color-scheme",
+        "files": 1,
+        "sample": "skills/ticket-swarm/webui/v2/shell/shell.css"
+      }
+    ],
+    "themedTokens": 44,
+    "modes": ["light", "dark"]
+  },
+  "contrast": [
+    {
+      "fg": "--on-primary",
+      "bg": "--primary",
+      "mode": 0,
+      "fgValue": "#ffffff",
+      "bgValue": "#1f883d",
+      "ratio": 4.5,
+      "source": "name"
+    },
+    {
+      "fg": "--text",
+      "bg": "--panel",
+      "mode": 1,
+      "fgValue": "#e6edf3",
+      "bgValue": "#161b22",
+      "ratio": 14.6,
+      "source": "role"
+    },
+    {
+      "fg": "--text",
+      "bg": "--canvas",
+      "mode": 0,
+      "fgValue": "#1f2328",
+      "bgValue": "#f6f8fa",
+      "ratio": 14.8,
+      "source": "role"
+    },
+    {
+      "fg": "--text",
+      "bg": "--panel",
+      "mode": 0,
+      "fgValue": "#1f2328",
+      "bgValue": "#ffffff",
+      "ratio": 15.8,
+      "source": "role"
+    },
+    {
+      "fg": "--text",
+      "bg": "--canvas",
+      "mode": 1,
+      "fgValue": "#e6edf3",
+      "bgValue": "#0d1117",
+      "ratio": 16,
+      "source": "role"
+    }
+  ],
+  "inline": 0,
+  "inlineSites": [],
+  "cli": {
+    "files": 11,
+    "styledFiles": 2,
+    "calls": 3,
+    "raw": 16,
+    "rawFiles": [
+      {
+        "file": "skills/ticket-swarm/webui/terminal/integration/integration.bash",
+        "raw": 16
+      }
+    ],
+    "envAware": true,
+    "topShare": 1,
+    "top": [
+      {
+        "file": "skills/ticket-swarm/webui/terminal/integration/integration.bash",
+        "uses": 16
+      },
+      {
+        "file": "skills/wizard/template.sh",
+        "uses": 3
+      }
+    ],
+    "words": [
+      {
+        "word": "blue",
+        "count": 1
+      },
+      {
+        "word": "green",
+        "count": 1
+      },
+      {
+        "word": "yellow",
+        "count": 1
+      }
+    ],
+    "colours": 3,
+    "hues": ["blue", "green", "yellow"],
+    "glyphs": [
+      {
+        "glyph": "·",
+        "count": 4
+      },
+      {
+        "glyph": "✓",
+        "count": 4
+      },
+      {
+        "glyph": "ℹ",
+        "count": 1
+      },
+      {
+        "glyph": "▶",
+        "count": 1
+      },
+      {
+        "glyph": "✖",
+        "count": 1
+      },
+      {
+        "glyph": "▸",
+        "count": 1
+      },
+      {
+        "glyph": "•",
+        "count": 1
+      },
+      {
+        "glyph": "⚠",
+        "count": 1
+      },
+      {
+        "glyph": "→",
+        "count": 1
+      }
+    ],
+    "mixedGlyphs": []
+  },
+  "census": {
+    "components": 2224,
+    "rules": 5729,
+    "duplicates": 18,
+    "duplicateSites": [
+      {
+        "site": "skills/ticket-swarm/journeys/board.html:130",
+        "text": "ol.notes: same rule as skills/ticket-swarm/webui/v2/views/inspector/inspector.css:565 .uc-list, .home-diff, .findings, .branches ul, .accept, .streams, .orch-rows, .health-group ul, .health ul, .plan ul, .pf ol, .pf ul, .cb-findings ol, .cb-findings ul, .cb-legend ul, .cb-stories, .cb-panel ul, .cb-ties-of, .th-group ul, .cb-draft-gone, .dz-side ul, .dz-more ul, .vf-list, .pv-list, .su-side ol, .su-run ol, .su-stage ul, .su-welcome ul"
+      },
+      {
+        "site": "skills/ticket-swarm/webui/v2/views/inspector/inspector.css:565",
+        "text": ".uc-list, .home-diff, .findings, .branches ul, .accept, .streams, .orch-rows, .health-group ul, .health ul, .plan ul, .pf ol, .pf ul, .cb-findings ol, .cb-findings ul, .cb-legend ul, .cb-stories, .cb-panel ul, .cb-ties-of, .th-group ul, .cb-draft-gone, .dz-side ul, .dz-more ul, .vf-list, .pv-list, .su-side ol, .su-run ol, .su-stage ul, .su-welcome ul: same rule as skills/ticket-swarm/journeys/board.html:130 ol.notes"
+      },
+      {
+        "site": "skills/ticket-swarm/journeys/board.html:172",
+        "text": "#wires: same rule as skills/ticket-swarm/webui/v2/views/design/design.css:898 .dz-groups, .dz-wires"
+      },
+      {
+        "site": "skills/ticket-swarm/webui/v2/views/design/design.css:898",
+        "text": ".dz-groups, .dz-wires: same rule as skills/ticket-swarm/journeys/board.html:172 #wires"
+      },
+      {
+        "site": "skills/ticket-swarm/webui/v2/shell/banner.mjs:3",
+        "text": "banner: same component as skills/ticket-swarm/webui/v2/views/guide/guide.mjs:100 banner, skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs:427 staleBanner"
+      },
+      {
+        "site": "skills/ticket-swarm/webui/v2/views/guide/guide.mjs:100",
+        "text": "banner: same component as skills/ticket-swarm/webui/v2/shell/banner.mjs:3 banner, skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs:427 staleBanner"
+      },
+      {
+        "site": "skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs:427",
+        "text": "staleBanner: same component as skills/ticket-swarm/webui/v2/shell/banner.mjs:3 banner, skills/ticket-swarm/webui/v2/views/guide/guide.mjs:100 banner"
+      },
+      {
+        "site": "skills/ticket-swarm/webui/v2/shell/dom.mjs:16",
+        "text": "menuOf: same component as skills/ticket-swarm/webui/v2/views/inspector/orch-tab.mjs:237 settingsOf, skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs:389 notice"
+      },
+      {
+        "site": "skills/ticket-swarm/webui/v2/views/inspector/orch-tab.mjs:237",
+        "text": "settingsOf: same component as skills/ticket-swarm/webui/v2/shell/dom.mjs:16 menuOf, skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs:389 notice"
+      },
+      {
+        "site": "skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs:389",
+        "text": "notice: same component as skills/ticket-swarm/webui/v2/shell/dom.mjs:16 menuOf, skills/ticket-swarm/webui/v2/views/inspector/orch-tab.mjs:237 settingsOf"
+      },
+      {
+        "site": "skills/ticket-swarm/webui/v2/views/editor/change.mjs:53",
+        "text": "propose: same component as skills/ticket-swarm/webui/v2/views/git/git-branches.mjs:361 side"
+      },
+      {
+        "site": "skills/ticket-swarm/webui/v2/views/git/git-branches.mjs:361",
+        "text": "side: same component as skills/ticket-swarm/webui/v2/views/editor/change.mjs:53 propose"
+      }
+    ],
+    "inline": 108,
+    "inlineSites": [
+      "skills/ticket-swarm/journeys/board.html:398",
+      "skills/ticket-swarm/journeys/board.html:410",
+      "skills/ticket-swarm/journeys/board.html:413",
+      "skills/ticket-swarm/journeys/board.html:438",
+      "skills/ticket-swarm/journeys/board.html:482",
+      "skills/ticket-swarm/journeys/board.html:495",
+      "skills/ticket-swarm/journeys/capture.mjs:134",
+      "skills/ticket-swarm/journeys/capture.mjs:167",
+      "skills/ticket-swarm/journeys/capture.mjs:172",
+      "skills/ticket-swarm/webui/v2/shell/arrival.mjs:28",
+      "skills/ticket-swarm/webui/v2/shell/branch-menu.mjs:185",
+      "skills/ticket-swarm/webui/v2/shell/chat-box.mjs:841"
+    ]
+  },
+  "parts": {
+    "total": 2229,
+    "counts": {
+      "CLI command": 5,
+      "component": 2219,
+      "page": 5
+    },
+    "list": [
+      {
+        "kind": "CLI command",
+        "name": "skip-board",
+        "base": null,
+        "file": "bin/setup.mjs",
+        "line": 236
+      },
+      {
+        "kind": "CLI command",
+        "name": "no-agent",
+        "base": null,
+        "file": "bin/setup.mjs",
+        "line": 239
+      },
+      {
+        "kind": "CLI command",
+        "name": "no-health",
+        "base": null,
+        "file": "bin/setup.mjs",
+        "line": 241
+      },
+      {
+        "kind": "CLI command",
+        "name": "skills-home",
+        "base": null,
+        "file": "bin/setup.mjs",
+        "line": 242
+      },
+      {
+        "kind": "CLI command",
+        "name": "dry-run",
+        "base": null,
+        "file": "bin/setup.mjs",
+        "line": 247
+      },
+      {
+        "kind": "component",
+        "name": "INIT",
+        "base": null,
+        "file": "skills/ticket-swarm/health/runtime/tracker.mjs",
+        "line": 7
+      },
+      {
+        "kind": "page",
+        "name": "board",
+        "base": null,
+        "file": "skills/ticket-swarm/journeys/board.html",
+        "line": 1
+      },
+      {
+        "kind": "component",
+        "name": "ringOn",
+        "base": null,
+        "file": "skills/ticket-swarm/journeys/capture.mjs",
+        "line": 126
+      },
+      {
+        "kind": "component",
+        "name": "keysOn",
+        "base": null,
+        "file": "skills/ticket-swarm/journeys/capture.mjs",
+        "line": 162
+      },
+      {
+        "kind": "component",
+        "name": "handsOf",
+        "base": null,
+        "file": "skills/ticket-swarm/journeys/capture.mjs",
+        "line": 181
+      },
+      {
+        "kind": "page",
+        "name": "index",
+        "base": null,
+        "file": "skills/ticket-swarm/journeys/index.html",
+        "line": 1
+      },
+      {
+        "kind": "component",
+        "name": "directing",
+        "base": null,
+        "file": "skills/ticket-swarm/journeys/tape/film.mjs",
+        "line": 73
+      },
+      {
+        "kind": "component",
+        "name": "HELP",
+        "base": null,
+        "file": "skills/ticket-swarm/journeys/tape/pack.mjs",
+        "line": 17
+      },
+      {
+        "kind": "component",
+        "name": "HELP",
+        "base": null,
+        "file": "skills/ticket-swarm/journeys/tape/record.mjs",
+        "line": 19
+      },
+      {
+        "kind": "component",
+        "name": "HELP",
+        "base": null,
+        "file": "skills/ticket-swarm/swarm.mjs",
+        "line": 35
+      },
+      {
+        "kind": "component",
+        "name": "box",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/codebase/webui-codebase-layout-page.mjs",
+        "line": 27
+      },
+      {
+        "kind": "component",
+        "name": "text",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/codebase/webui-codebase-layout-page.mjs",
+        "line": 29
+      },
+      {
+        "kind": "component",
+        "name": "line",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/codebase/webui-codebase-layout-page.mjs",
+        "line": 30
+      },
+      {
+        "kind": "component",
+        "name": "partSvg",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/codebase/webui-codebase-layout-page.mjs",
+        "line": 33
+      },
+      {
+        "kind": "component",
+        "name": "layoutPage",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/codebase/webui-codebase-layout-page.mjs",
+        "line": 77
+      },
+      {
+        "kind": "component",
+        "name": "writeLayoutPage",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/codebase/webui-codebase-layout-page.mjs",
+        "line": 194
+      },
+      {
+        "kind": "component",
+        "name": "argOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/codebase/webui-codebase-layout-page.mjs",
+        "line": 202
+      },
+      {
+        "kind": "component",
+        "name": "rendererName",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/server/webui-shot.mjs",
+        "line": 12
+      },
+      {
+        "kind": "component",
+        "name": "line",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/act-cards.mjs",
+        "line": 27
+      },
+      {
+        "kind": "component",
+        "name": "warning",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/act-cards.mjs",
+        "line": 30
+      },
+      {
+        "kind": "component",
+        "name": "whyOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/act-cards.mjs",
+        "line": 32
+      },
+      {
+        "kind": "component",
+        "name": "undoButton",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/act-cards.mjs",
+        "line": 43
+      },
+      {
+        "kind": "component",
+        "name": "settledAct",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/act-cards.mjs",
+        "line": 48
+      },
+      {
+        "kind": "component",
+        "name": "actCard",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/act-cards.mjs",
+        "line": 58
+      },
+      {
+        "kind": "component",
+        "name": "chip",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/act-cards.mjs",
+        "line": 104
+      },
+      {
+        "kind": "component",
+        "name": "featureCard",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/act-cards.mjs",
+        "line": 106
+      },
+      {
+        "kind": "component",
+        "name": "delamainMark",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/agent-button.mjs",
+        "line": 7
+      },
+      {
+        "kind": "component",
+        "name": "agentButton",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/agent-button.mjs",
+        "line": 9
+      },
+      {
+        "kind": "component",
+        "name": "setupButton",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/agent-button.mjs",
+        "line": 21
+      },
+      {
+        "kind": "component",
+        "name": "ringAt",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/arrival.mjs",
+        "line": 20
+      },
+      {
+        "kind": "component",
+        "name": "arrive",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/arrival.mjs",
+        "line": 41
+      },
+      {
+        "kind": "component",
+        "name": "banner",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/banner.mjs",
+        "line": 3
+      },
+      {
+        "kind": "component",
+        "name": "drawBranchButton",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/branch-menu.mjs",
+        "line": 90
+      },
+      {
+        "kind": "component",
+        "name": "branchPill",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/branch-menu.mjs",
+        "line": 101
+      },
+      {
+        "kind": "component",
+        "name": "drawBranchNote",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/branch-menu.mjs",
+        "line": 108
+      },
+      {
+        "kind": "component",
+        "name": "drawBranchMenu",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/branch-menu.mjs",
+        "line": 141
+      },
+      {
+        "kind": "component",
+        "name": "branchMenu",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/branch-menu.mjs",
+        "line": 180
+      },
+      {
+        "kind": "component",
+        "name": "iconButton",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/canvas-kit.mjs",
+        "line": 3
+      },
+      {
+        "kind": "component",
+        "name": "boxHead",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/canvas-kit.mjs",
+        "line": 27
+      },
+      {
+        "kind": "component",
+        "name": "kitRow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/canvas-kit.mjs",
+        "line": 37
+      },
+      {
+        "kind": "component",
+        "name": "segOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/canvas-kit.mjs",
+        "line": 39
+      },
+      {
+        "kind": "component",
+        "name": "foldEl",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/canvas-kit.mjs",
+        "line": 58
+      },
+      {
+        "kind": "component",
+        "name": "foldOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/canvas-kit.mjs",
+        "line": 61
+      },
+      {
+        "kind": "component",
+        "name": "tile",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-box.mjs",
+        "line": 49
+      },
+      {
+        "kind": "component",
+        "name": "tierDot",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-box.mjs",
+        "line": 50
+      },
+      {
+        "kind": "component",
+        "name": "ringEl",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-box.mjs",
+        "line": 71
+      },
+      {
+        "kind": "component",
+        "name": "optRow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-box.mjs",
+        "line": 88
+      },
+      {
+        "kind": "component",
+        "name": "tool",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-box.mjs",
+        "line": 107
+      },
+      {
+        "kind": "component",
+        "name": "down",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-box.mjs",
+        "line": 109
+      },
+      {
+        "kind": "component",
+        "name": "popTitle",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-box.mjs",
+        "line": 110
+      },
+      {
+        "kind": "component",
+        "name": "popFoot",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-box.mjs",
+        "line": 111
+      },
+      {
+        "kind": "component",
+        "name": "popNote",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-box.mjs",
+        "line": 112
+      },
+      {
+        "kind": "component",
+        "name": "keysFoot",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-box.mjs",
+        "line": 113
+      },
+      {
+        "kind": "component",
+        "name": "emptyState",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-box.mjs",
+        "line": 162
+      },
+      {
+        "kind": "component",
+        "name": "chatBox",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-box.mjs",
+        "line": 183
+      },
+      {
+        "kind": "component",
+        "name": "head",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-chooser.mjs",
+        "line": 27
+      },
+      {
+        "kind": "component",
+        "name": "terminalRow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-chooser.mjs",
+        "line": 35
+      },
+      {
+        "kind": "component",
+        "name": "chatChooser",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-chooser.mjs",
+        "line": 73
+      },
+      {
+        "kind": "component",
+        "name": "menuRow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-menu.mjs",
+        "line": 4
+      },
+      {
+        "kind": "component",
+        "name": "foldRow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-menu.mjs",
+        "line": 14
+      },
+      {
+        "kind": "component",
+        "name": "chatMenu",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-menu.mjs",
+        "line": 28
+      },
+      {
+        "kind": "component",
+        "name": "fileLink",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 58
+      },
+      {
+        "kind": "component",
+        "name": "openLink",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 69
+      },
+      {
+        "kind": "component",
+        "name": "counts",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 75
+      },
+      {
+        "kind": "component",
+        "name": "whatOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 134
+      },
+      {
+        "kind": "component",
+        "name": "meta",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 153
+      },
+      {
+        "kind": "component",
+        "name": "runMeta",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 156
+      },
+      {
+        "kind": "component",
+        "name": "metaOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 172
+      },
+      {
+        "kind": "component",
+        "name": "detail",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 204
+      },
+      {
+        "kind": "component",
+        "name": "editBody",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 207
+      },
+      {
+        "kind": "component",
+        "name": "taskTail",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 225
+      },
+      {
+        "kind": "component",
+        "name": "runBody",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 240
+      },
+      {
+        "kind": "component",
+        "name": "hitsBody",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 255
+      },
+      {
+        "kind": "component",
+        "name": "todoList",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 278
+      },
+      {
+        "kind": "component",
+        "name": "bodyOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 293
+      },
+      {
+        "kind": "component",
+        "name": "stepRow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 319
+      },
+      {
+        "kind": "component",
+        "name": "sub",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 354
+      },
+      {
+        "kind": "component",
+        "name": "helperRow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 382
+      },
+      {
+        "kind": "component",
+        "name": "helperCard",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 419
+      },
+      {
+        "kind": "component",
+        "name": "stepEl",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 485
+      },
+      {
+        "kind": "component",
+        "name": "quietGroup",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 498
+      },
+      {
+        "kind": "component",
+        "name": "trail",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/chat-steps.mjs",
+        "line": 522
+      },
+      {
+        "kind": "component",
+        "name": "btn",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 6
+      },
+      {
+        "kind": "component",
+        "name": "copyButton",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 14
+      },
+      {
+        "kind": "component",
+        "name": "spans",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 30
+      },
+      {
+        "kind": "component",
+        "name": "cell",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 35
+      },
+      {
+        "kind": "component",
+        "name": "rowEl",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 37
+      },
+      {
+        "kind": "component",
+        "name": "folder",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 49
+      },
+      {
+        "kind": "component",
+        "name": "foldRows",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 60
+      },
+      {
+        "kind": "component",
+        "name": "headOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 72
+      },
+      {
+        "kind": "component",
+        "name": "codeBlock",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 83
+      },
+      {
+        "kind": "component",
+        "name": "outRow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 111
+      },
+      {
+        "kind": "component",
+        "name": "outBox",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 113
+      },
+      {
+        "kind": "component",
+        "name": "outputRows",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 115
+      },
+      {
+        "kind": "component",
+        "name": "termBlock",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 127
+      },
+      {
+        "kind": "component",
+        "name": "diffRows",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 147
+      },
+      {
+        "kind": "component",
+        "name": "diffBlock",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 166
+      },
+      {
+        "kind": "component",
+        "name": "fencedBlock",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/code-block.mjs",
+        "line": 179
+      },
+      {
+        "kind": "component",
+        "name": "build",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/command-box.mjs",
+        "line": 6
+      },
+      {
+        "kind": "component",
+        "name": "fill",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/command-box.mjs",
+        "line": 38
+      },
+      {
+        "kind": "component",
+        "name": "commandBox",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/command-box.mjs",
+        "line": 48
+      },
+      {
+        "kind": "component",
+        "name": "emptyBox",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/dom.mjs",
+        "line": 13
+      },
+      {
+        "kind": "component",
+        "name": "menuOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/dom.mjs",
+        "line": 16
+      },
+      {
+        "kind": "component",
+        "name": "rowOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/dom.mjs",
+        "line": 24
+      },
+      {
+        "kind": "component",
+        "name": "labelled",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/dom.mjs",
+        "line": 44
+      },
+      {
+        "kind": "component",
+        "name": "titledList",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/dom.mjs",
+        "line": 46
+      },
+      {
+        "kind": "component",
+        "name": "shape",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/dom.mjs",
+        "line": 249
+      },
+      {
+        "kind": "component",
+        "name": "icon",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/dom.mjs",
+        "line": 252
+      },
+      {
+        "kind": "component",
+        "name": "chip",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/draft-done.mjs",
+        "line": 5
+      },
+      {
+        "kind": "component",
+        "name": "doneItems",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/draft-done.mjs",
+        "line": 28
+      },
+      {
+        "kind": "component",
+        "name": "note",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/file-viewer.mjs",
+        "line": 61
+      },
+      {
+        "kind": "component",
+        "name": "fileBody",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/file-viewer.mjs",
+        "line": 63
+      },
+      {
+        "kind": "component",
+        "name": "diffBody",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/file-viewer.mjs",
+        "line": 95
+      },
+      {
+        "kind": "component",
+        "name": "tabsOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/file-viewer.mjs",
+        "line": 104
+      },
+      {
+        "kind": "component",
+        "name": "openFileViewer",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/file-viewer.mjs",
+        "line": 120
+      },
+      {
+        "kind": "component",
+        "name": "openPictureViewer",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/file-viewer.mjs",
+        "line": 225
+      },
+      {
+        "kind": "component",
+        "name": "openOutputViewer",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/file-viewer.mjs",
+        "line": 249
+      },
+      {
+        "kind": "component",
+        "name": "drawGitMark",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/git-mark.mjs",
+        "line": 16
+      },
+      {
+        "kind": "component",
+        "name": "read",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/git-mark.mjs",
+        "line": 31
+      },
+      {
+        "kind": "component",
+        "name": "again",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/git-mark.mjs",
+        "line": 46
+      },
+      {
+        "kind": "component",
+        "name": "startGitMark",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/git-mark.mjs",
+        "line": 56
+      },
+      {
+        "kind": "component",
+        "name": "fact",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/here-sheet.mjs",
+        "line": 57
+      },
+      {
+        "kind": "component",
+        "name": "hereSheet",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/here-sheet.mjs",
+        "line": 66
+      },
+      {
+        "kind": "component",
+        "name": "answers",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/inbox-tray.mjs",
+        "line": 57
+      },
+      {
+        "kind": "component",
+        "name": "trayRow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/inbox-tray.mjs",
+        "line": 84
+      },
+      {
+        "kind": "component",
+        "name": "entry",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/inbox-tray.mjs",
+        "line": 97
+      },
+      {
+        "kind": "component",
+        "name": "notice",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/inbox-tray.mjs",
+        "line": 104
+      },
+      {
+        "kind": "component",
+        "name": "section",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/inbox-tray.mjs",
+        "line": 109
+      },
+      {
+        "kind": "component",
+        "name": "drawInboxTray",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/inbox-tray.mjs",
+        "line": 112
+      },
+      {
+        "kind": "page",
+        "name": "index",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/index.html",
+        "line": 1
+      },
+      {
+        "kind": "component",
+        "name": "beeOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/jobs.mjs",
+        "line": 85
+      },
+      {
+        "kind": "component",
+        "name": "tipOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/jobs.mjs",
+        "line": 98
+      },
+      {
+        "kind": "component",
+        "name": "drawTip",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/jobs.mjs",
+        "line": 106
+      },
+      {
+        "kind": "component",
+        "name": "drawBees",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/jobs.mjs",
+        "line": 133
+      },
+      {
+        "kind": "component",
+        "name": "poll",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/jobs.mjs",
+        "line": 183
+      },
+      {
+        "kind": "component",
+        "name": "kick",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/jobs.mjs",
+        "line": 206
+      },
+      {
+        "kind": "component",
+        "name": "stopJob",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/jobs.mjs",
+        "line": 210
+      },
+      {
+        "kind": "component",
+        "name": "watchJobs",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/jobs.mjs",
+        "line": 225
+      },
+      {
+        "kind": "component",
+        "name": "iconOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/lost-note.mjs",
+        "line": 55
+      },
+      {
+        "kind": "component",
+        "name": "lineOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/lost-note.mjs",
+        "line": 61
+      },
+      {
+        "kind": "component",
+        "name": "lostNote",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/lost-note.mjs",
+        "line": 63
+      },
+      {
+        "kind": "component",
+        "name": "link",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/markdown.mjs",
+        "line": 26
+      },
+      {
+        "kind": "component",
+        "name": "piece",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/markdown.mjs",
+        "line": 34
+      },
+      {
+        "kind": "component",
+        "name": "inline",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/markdown.mjs",
+        "line": 48
+      },
+      {
+        "kind": "component",
+        "name": "fenced",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/markdown.mjs",
+        "line": 62
+      },
+      {
+        "kind": "component",
+        "name": "tableRow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/markdown.mjs",
+        "line": 79
+      },
+      {
+        "kind": "component",
+        "name": "table",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/markdown.mjs",
+        "line": 81
+      },
+      {
+        "kind": "component",
+        "name": "list",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/markdown.mjs",
+        "line": 90
+      },
+      {
+        "kind": "component",
+        "name": "block",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/markdown.mjs",
+        "line": 121
+      },
+      {
+        "kind": "component",
+        "name": "blocks",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/markdown.mjs",
+        "line": 153
+      },
+      {
+        "kind": "component",
+        "name": "renderMarkdown",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/markdown.mjs",
+        "line": 180
+      },
+      {
+        "kind": "component",
+        "name": "ICONS",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/marks.mjs",
+        "line": 46
+      },
+      {
+        "kind": "component",
+        "name": "icon",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/marks.mjs",
+        "line": 62
+      },
+      {
+        "kind": "component",
+        "name": "stateMark",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/marks.mjs",
+        "line": 86
+      },
+      {
+        "kind": "component",
+        "name": "stepMark",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/marks.mjs",
+        "line": 101
+      },
+      {
+        "kind": "component",
+        "name": "humanCoin",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/marks.mjs",
+        "line": 108
+      },
+      {
+        "kind": "component",
+        "name": "effortBars",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/marks.mjs",
+        "line": 120
+      },
+      {
+        "kind": "component",
+        "name": "modelLabel",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/marks.mjs",
+        "line": 136
+      },
+      {
+        "kind": "component",
+        "name": "tierBadge",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/marks.mjs",
+        "line": 160
+      },
+      {
+        "kind": "component",
+        "name": "unitMark",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/marks.mjs",
+        "line": 172
+      },
+      {
+        "kind": "component",
+        "name": "pips",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/marks.mjs",
+        "line": 179
+      },
+      {
+        "kind": "component",
+        "name": "orb",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/marks.mjs",
+        "line": 185
+      },
+      {
+        "kind": "component",
+        "name": "noteParts",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/note-parts.mjs",
+        "line": 3
+      },
+      {
+        "kind": "component",
+        "name": "inksFor",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orb-loop.mjs",
+        "line": 49
+      },
+      {
+        "kind": "component",
+        "name": "paint",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orb-loop.mjs",
+        "line": 71
+      },
+      {
+        "kind": "component",
+        "name": "step",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orb-loop.mjs",
+        "line": 120
+      },
+      {
+        "kind": "component",
+        "name": "tick",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orb-loop.mjs",
+        "line": 157
+      },
+      {
+        "kind": "component",
+        "name": "orbCanvas",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orb-loop.mjs",
+        "line": 243
+      },
+      {
+        "kind": "component",
+        "name": "tracks",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 99
+      },
+      {
+        "kind": "component",
+        "name": "ring",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 100
+      },
+      {
+        "kind": "component",
+        "name": "panes",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 101
+      },
+      {
+        "kind": "component",
+        "name": "peekEl",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 102
+      },
+      {
+        "kind": "component",
+        "name": "foldEl",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 103
+      },
+      {
+        "kind": "component",
+        "name": "root",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 112
+      },
+      {
+        "kind": "component",
+        "name": "orbButton",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 130
+      },
+      {
+        "kind": "component",
+        "name": "crewMini",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 176
+      },
+      {
+        "kind": "component",
+        "name": "tapped",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 192
+      },
+      {
+        "kind": "component",
+        "name": "memberOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 206
+      },
+      {
+        "kind": "component",
+        "name": "updateCrew",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 326
+      },
+      {
+        "kind": "component",
+        "name": "updateChat",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 349
+      },
+      {
+        "kind": "component",
+        "name": "twoLines",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 369
+      },
+      {
+        "kind": "component",
+        "name": "updatePlan",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 382
+      },
+      {
+        "kind": "component",
+        "name": "updateMore",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 398
+      },
+      {
+        "kind": "component",
+        "name": "updateFamily",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 412
+      },
+      {
+        "kind": "component",
+        "name": "drawRing",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 450
+      },
+      {
+        "kind": "component",
+        "name": "drawTracks",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 481
+      },
+      {
+        "kind": "component",
+        "name": "placeRing",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 503
+      },
+      {
+        "kind": "component",
+        "name": "moveRing",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 601
+      },
+      {
+        "kind": "component",
+        "name": "moveAll",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 676
+      },
+      {
+        "kind": "component",
+        "name": "tick",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 728
+      },
+      {
+        "kind": "component",
+        "name": "wake",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 743
+      },
+      {
+        "kind": "component",
+        "name": "placeAll",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 777
+      },
+      {
+        "kind": "component",
+        "name": "grip",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 790
+      },
+      {
+        "kind": "component",
+        "name": "chip",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 809
+      },
+      {
+        "kind": "component",
+        "name": "headOf",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 818
+      },
+      {
+        "kind": "component",
+        "name": "drawWindow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 833
+      },
+      {
+        "kind": "component",
+        "name": "buildWindow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 854
+      },
+      {
+        "kind": "component",
+        "name": "openWindow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 919
+      },
+      {
+        "kind": "component",
+        "name": "closeWindow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 942
+      },
+      {
+        "kind": "component",
+        "name": "toggleWindow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 953
+      },
+      {
+        "kind": "component",
+        "name": "togglePeek",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 968
+      },
+      {
+        "kind": "component",
+        "name": "crewPeek",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 978
+      },
+      {
+        "kind": "component",
+        "name": "answer",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 1012
+      },
+      {
+        "kind": "component",
+        "name": "askPeek",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 1019
+      },
+      {
+        "kind": "component",
+        "name": "drawPeek",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 1049
+      },
+      {
+        "kind": "component",
+        "name": "nextAsk",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 1086
+      },
+      {
+        "kind": "component",
+        "name": "draw",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 1104
+      },
+      {
+        "kind": "component",
+        "name": "gather",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 1118
+      },
+      {
+        "kind": "component",
+        "name": "orbitAt",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 1123
+      },
+      {
+        "kind": "component",
+        "name": "orbitUpdate",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 1134
+      },
+      {
+        "kind": "component",
+        "name": "orbitChats",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 1147
+      },
+      {
+        "kind": "component",
+        "name": "orbitPlans",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 1167
+      },
+      {
+        "kind": "component",
+        "name": "openOrchWindow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 1179
+      },
+      {
+        "kind": "component",
+        "name": "orbitRoute",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/orbit.mjs",
+        "line": 1186
+      },
+      {
+        "kind": "component",
+        "name": "pendingNote",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pending.mjs",
+        "line": 15
+      },
+      {
+        "kind": "component",
+        "name": "chip",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet-chats.mjs",
+        "line": 51
+      },
+      {
+        "kind": "component",
+        "name": "fresh",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet-chats.mjs",
+        "line": 71
+      },
+      {
+        "kind": "component",
+        "name": "pastRow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet-chats.mjs",
+        "line": 80
+      },
+      {
+        "kind": "component",
+        "name": "chatRow",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet-chats.mjs",
+        "line": 100
+      },
+      {
+        "kind": "component",
+        "name": "face",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 137
+      },
+      {
+        "kind": "component",
+        "name": "floatEl",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 138
+      },
+      {
+        "kind": "component",
+        "name": "status",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 139
+      },
+      {
+        "kind": "component",
+        "name": "orbEl",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 140
+      },
+      {
+        "kind": "component",
+        "name": "folds",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 147
+      },
+      {
+        "kind": "component",
+        "name": "historyBtn",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 155
+      },
+      {
+        "kind": "component",
+        "name": "newBtn",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 162
+      },
+      {
+        "kind": "component",
+        "name": "dockBtn",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 163
+      },
+      {
+        "kind": "component",
+        "name": "more",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 168
+      },
+      {
+        "kind": "component",
+        "name": "closeBtn",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 169
+      },
+      {
+        "kind": "component",
+        "name": "head",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 170
+      },
+      {
+        "kind": "component",
+        "name": "historyEl",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 180
+      },
+      {
+        "kind": "component",
+        "name": "chatsEl",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 181
+      },
+      {
+        "kind": "component",
+        "name": "log",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 182
+      },
+      {
+        "kind": "component",
+        "name": "talk",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 183
+      },
+      {
+        "kind": "component",
+        "name": "box",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 206
+      },
+      {
+        "kind": "component",
+        "name": "panel",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 226
+      },
+      {
+        "kind": "component",
+        "name": "root",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 247
+      },
+      {
+        "kind": "component",
+        "name": "meetFace",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 248
+      },
+      {
+        "kind": "component",
+        "name": "meetFloat",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 249
+      },
+      {
+        "kind": "component",
+        "name": "meetOrb",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 250
+      },
+      {
+        "kind": "component",
+        "name": "meetEl",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 255
+      },
+      {
+        "kind": "component",
+        "name": "grip",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 272
+      },
+      {
+        "kind": "component",
+        "name": "spring",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 299
+      },
+      {
+        "kind": "component",
+        "name": "moveOrb",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 324
+      },
+      {
+        "kind": "component",
+        "name": "besideFiles",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 338
+      },
+      {
+        "kind": "component",
+        "name": "settle",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 351
+      },
+      {
+        "kind": "component",
+        "name": "headFrom",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 375
+      },
+      {
+        "kind": "component",
+        "name": "orbFrom",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 407
+      },
+      {
+        "kind": "component",
+        "name": "NUDGE",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 426
+      },
+      {
+        "kind": "component",
+        "name": "takesKeys",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 441
+      },
+      {
+        "kind": "component",
+        "name": "placeOrb",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 456
+      },
+      {
+        "kind": "component",
+        "name": "show",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 551
+      },
+      {
+        "kind": "component",
+        "name": "sit",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 603
+      },
+      {
+        "kind": "component",
+        "name": "alight",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 609
+      },
+      {
+        "kind": "component",
+        "name": "fly",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 618
+      },
+      {
+        "kind": "component",
+        "name": "rise",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 644
+      },
+      {
+        "kind": "component",
+        "name": "steer",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 660
+      },
+      {
+        "kind": "component",
+        "name": "seatAt",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 684
+      },
+      {
+        "kind": "component",
+        "name": "recede",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 718
+      },
+      {
+        "kind": "component",
+        "name": "layout",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 737
+      },
+      {
+        "kind": "component",
+        "name": "toggle",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 860
+      },
+      {
+        "kind": "component",
+        "name": "meet",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 892
+      },
+      {
+        "kind": "component",
+        "name": "drawHistory",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 958
+      },
+      {
+        "kind": "component",
+        "name": "openChat",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 987
+      },
+      {
+        "kind": "component",
+        "name": "putAway",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1010
+      },
+      {
+        "kind": "component",
+        "name": "drawBubbles",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1027
+      },
+      {
+        "kind": "component",
+        "name": "drawChats",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1044
+      },
+      {
+        "kind": "component",
+        "name": "emptyEl",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1062
+      },
+      {
+        "kind": "component",
+        "name": "draw",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1081
+      },
+      {
+        "kind": "component",
+        "name": "told",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1093
+      },
+      {
+        "kind": "component",
+        "name": "loadThreads",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1101
+      },
+      {
+        "kind": "component",
+        "name": "watchChats",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1129
+      },
+      {
+        "kind": "component",
+        "name": "loadOptions",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1149
+      },
+      {
+        "kind": "component",
+        "name": "submit",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1184
+      },
+      {
+        "kind": "component",
+        "name": "stop",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1212
+      },
+      {
+        "kind": "component",
+        "name": "reply",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1218
+      },
+      {
+        "kind": "component",
+        "name": "settleDraft",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1230
+      },
+      {
+        "kind": "component",
+        "name": "goTo",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1237
+      },
+      {
+        "kind": "component",
+        "name": "settleOnce",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1247
+      },
+      {
+        "kind": "component",
+        "name": "onPage",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1262
+      },
+      {
+        "kind": "component",
+        "name": "settleAct",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1277
+      },
+      {
+        "kind": "component",
+        "name": "settleFeature",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1292
+      },
+      {
+        "kind": "component",
+        "name": "settleOffer",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1323
+      },
+      {
+        "kind": "component",
+        "name": "stopTask",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1341
+      },
+      {
+        "kind": "component",
+        "name": "move",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1350
+      },
+      {
+        "kind": "component",
+        "name": "pick",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1366
+      },
+      {
+        "kind": "component",
+        "name": "newChat",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1385
+      },
+      {
+        "kind": "component",
+        "name": "onThread",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1406
+      },
+      {
+        "kind": "component",
+        "name": "poll",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1430
+      },
+      {
+        "kind": "component",
+        "name": "onRoute",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1461
+      },
+      {
+        "kind": "component",
+        "name": "petInline",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1490
+      },
+      {
+        "kind": "component",
+        "name": "showChat",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1495
+      },
+      {
+        "kind": "component",
+        "name": "petNew",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1503
+      },
+      {
+        "kind": "component",
+        "name": "petFold",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1508
+      },
+      {
+        "kind": "component",
+        "name": "petAsk",
+        "base": null,
+        "file": "skills/ticket-swarm/webui/v2/shell/pet.mjs",
+        "line": 1514
+      }
+    ]
+  },
+  "assets": [
+    {
+      "kind": "image",
+      "count": 107,
+      "sample": [
+        "demo/astro-paper/architecture.webp",
+        "demo/astro-paper/ui.webp",
+        "demo/astro-paper/ux.webp",
+        "demo/bat/architecture.webp"
+      ]
+    },
+    {
+      "kind": "vector",
+      "count": 42,
+      "sample": [
+        "docs/brand/delamain-lockup-dark.svg",
+        "docs/brand/delamain-lockup-light.svg",
+        "skills/ticket-swarm/webui/v2/shell/logos/delamain.svg",
+        "skills/ticket-swarm/webui/v2/shell/logos/tailscale-dark.svg"
+      ]
+    },
+    {
+      "kind": "font",
+      "count": 1,
+      "sample": ["skills/ticket-swarm/webui/v2/views/terminal/fonts/symbols-nerd-font-mono.woff2"]
+    }
+  ],
+  "identity": {
+    "name": "@kmhirsi/delamain",
+    "source": "package.json",
+    "themeColour": null,
+    "marks": [
+      {
+        "file": "skills/ticket-swarm/webui/v2/shell/logos/delamain.svg",
+        "uri": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjggOCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPHN0eWxlPgogICAgLmggeyBmaWxsOiAjODJjOTFlOyB9CiAgICAucyB7IGZpbGw6ICMyMmI4Y2Y7IH0KICAgIC5vIHsgZmlsbDogI2U2NDk4MDsgfQogICAgQG1lZGlhIChwcmVmZXJzLWNvbG9yLXNjaGVtZTogbGlnaHQpIHsKICAgICAgLmggeyBmaWxsOiAjNGM4YzAwOyB9CiAgICAgIC5zIHsgZmlsbDogIzA4OTFiMjsgfQogICAgICAubyB7IGZpbGw6ICNjMjI1NWM7IH0KICAgIH0KICA8L3N0eWxlPgogIDxwYXRoCiAgICBjbGFzcz0iaCIKICAgIGZpbGwtcnVsZT0iZXZlbm9kZCIKICAgIGQ9Ik0yOC41NCA0MC4zMSBRMjkuMjkgNDEuNjEgMjguNTQgNDIuOTEgTDI2LjI0IDQ2Ljg5IFEyNS40OSA0OC4xOSAyMy45OSA0OC4xOSBMMTkuMzkgNDguMTkgUTE3Ljg5IDQ4LjE5IDE3LjE0IDQ2Ljg5IEwxNC44NCA0Mi45MSBRMTQuMDkgNDEuNjEgMTQuODQgNDAuMzEgTDE3LjE0IDM2LjMzIFExNy44OSAzNS4wMyAxOS4zOSAzNS4wMyBMMjMuOTkgMzUuMDMgUTI1LjQ5IDM1LjAzIDI2LjI0IDM2LjMzIFogTTE5LjU5IDQxLjYxIEEyLjEgMi4xIDAgMSAwIDIzLjc5IDQxLjYxIEEyLjEgMi4xIDAgMSAwIDE5LjU5IDQxLjYxIFoiCiAgLz4KICA8cGF0aAogICAgY2xhc3M9InMiCiAgICBmaWxsLXJ1bGU9ImV2ZW5vZGQiCiAgICBkPSJNMzAuMjggMjIuNTYgUTMxLjE4IDI0LjEyIDMwLjI4IDI1LjY4IEwyNy4yOCAzMC44NyBRMjYuMzggMzIuNDMgMjQuNTggMzIuNDMgTDE4LjU4IDMyLjQzIFExNi43OCAzMi40MyAxNS44OCAzMC44NyBMMTIuODggMjUuNjggUTExLjk4IDI0LjEyIDEyLjg4IDIyLjU2IEwxNS44OCAxNy4zNyBRMTYuNzggMTUuODEgMTguNTggMTUuODEgTDI0LjU4IDE1LjgxIFEyNi4zOCAxNS44MSAyNy4yOCAxNy4zNyBaIE0yNS4wMyAyMy41MSBRMjUuMzggMjQuMTIgMjUuMDMgMjQuNzMgTDIzLjgzIDI2LjgwIFEyMy40OCAyNy40MSAyMi43OCAyNy40MSBMMjAuMzggMjcuNDEgUTE5LjY4IDI3LjQxIDE5LjMzIDI2LjgwIEwxOC4xMyAyNC43MyBRMTcuNzggMjQuMTIgMTguMTMgMjMuNTEgTDE5LjMzIDIxLjQ0IFExOS42OCAyMC44MyAyMC4zOCAyMC44MyBMMjIuNzggMjAuODMgUTIzLjQ4IDIwLjgzIDIzLjgzIDIxLjQ0IFoiCiAgLz4KICA8cGF0aAogICAgY2xhc3M9Im8iCiAgICBmaWxsLXJ1bGU9ImV2ZW5vZGQiCiAgICBkPSJNNTAuOTMgMzIuODYgUTUyLjAzIDM0Ljc3IDUwLjkzIDM2LjY4IEw0Ny4xMyA0My4yNiBRNDYuMDMgNDUuMTYgNDMuODMgNDUuMTYgTDM2LjIzIDQ1LjE2IFEzNC4wMyA0NS4xNiAzMi45MyA0My4yNiBMMjkuMTMgMzYuNjggUTI4LjAzIDM0Ljc3IDI5LjEzIDMyLjg2IEwzMi45MyAyNi4yOCBRMzQuMDMgMjQuMzggMzYuMjMgMjQuMzggTDQzLjgzIDI0LjM4IFE0Ni4wMyAyNC4zOCA0Ny4xMyAyNi4yOCBaIE00NC45MyAzMy45MCBRNDUuNDMgMzQuNzcgNDQuOTMgMzUuNjQgTDQzLjIzIDM4LjU4IFE0Mi43MyAzOS40NSA0MS43MyAzOS40NSBMMzguMzMgMzkuNDUgUTM3LjMzIDM5LjQ1IDM2LjgzIDM4LjU4IEwzNS4xMyAzNS42NCBRMzQuNjMgMzQuNzcgMzUuMTMgMzMuOTAgTDM2LjgzIDMwLjk2IFEzNy4zMyAzMC4wOSAzOC4zMyAzMC4wOSBMNDEuNzMgMzAuMDkgUTQyLjczIDMwLjA5IDQzLjIzIDMwLjk2IFoiCiAgLz4KICA8Y2lyY2xlIGNsYXNzPSJvIiBjeD0iNDAuMDMiIGN5PSIzNC43NyIgcj0iMi4zIiAvPgo8L3N2Zz4K"
+      },
+      {
+        "file": "skills/ticket-swarm/webui/v2/shell/logos/delamain-180.png",
+        "uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAALS0lEQVR4nOydXYhdVxXH18zkZjqTNs3YplGTmYpa20S9gmgjjSgWCkHEQiPSwqgPPoigIoqxD9aXvkhK8cGCvpYOWCVFWvwoVAJWU9QK0mmZpoSWMk2aTkLazGQmzXxkpmvubi6Xmbv2PWfvvdY+d+b/I4Rpzr3n3s75nbXX2l9ny3VDuwiAdvQSAAKQA4hADiACOYAI5AAikAOIQA4gAjmACOQAIpADiEAOIAI5gAjkACKQA4hADiACOYAI5AAikAOIQA4gAjmACOQAIpADiEAOIAI5gAjkACKQA4hADiACOYAI5AAikAOIQA4gAjmACOQAIpADiGyhfNT21Vf/3lvf2vghmIWJcffDpSfGCKSjJ8ueYKzFtkOjtTgn2jJ3dGzx5fHFq7qAGDLIMXhodNs3RkkTVgRRJJ6+/oFryZAdDxy55st3kTKuneIQQiAC04R0UKcpaQsHJ7PP2qjYNSsGrcl6zt13kEAodpHD3gxqGEkgFCM5cl0kNC4xGMmRJWy8/9EIHqFYyJE3tnPkQPAIQ12OLHnoGhA8wtgUYyscOZCZBqArRxXChqMiX6O70JWjUpeEO2cJlEFRjqpFcmSmZVGUo4KRHJlpKbTkqGYCiOBRCpXJPpF56OLE+Jw84F7bu3p1g8/PwePCxGECBVCRI8aMCw8e9k/VaR4N+xRX1mK2RxHSz+fgX33wtL+OZjRxczXCPojfxW9fPjdFwEv6nCM4bKzO8CszvY/v/uDpgMhMi5BYjpg8NCDUz4W2DshMi5BSjtVpwxFhg8rDkQPBQ4+kcuwNvBf5AgdniAgeeqSUIzhsLESsJEDw0COZHMHZRvwyAq5xKAgEDz/J5AguX5N0OYSlLBTRFG4GksmR9xYMXqKyFZFDJudaWWrp7qzIeUAryeTgyxMQPFLFm+DzlMqFb9/+Yff3/u27KSn/mTntfvjvzJv8h6pB5shBjesaf99rpw4sxA/3fN7JoXT+1v/8zannHzn1P8pNsrGV3p27wtrvvp27Lj/7DMWx45eBs7ymO1U6fNl+9bE72Yzd/deRFRyZ+BOpEUgoH8kS0kv5OqNiqmj/C9iMx/bdrRcw/LAfP9jzOcpHyk6w4NYhZnan3hxmvjBsBmUlrx8p5QjujKKIuz9mNMcf7Vxgz45qruMn8ahscGdU2KJWvUHgvPF8Dbk0TSyH8RwLpUFgNqMiYcPBkSOLrOkn+8QMk5aKBHpho1JmOLI0LunliBomLdy4xOShHcMGVRJ7ZVV29uELHFOAsFuejkvXmxJc/fLJ/YnzK1/4PlWVb008adnzodJDurq24OhY8J2tOpLu7y+vbNhwcPBgP8gKrd0EeZi0give/OVr1fLQ9bheWrPgobgcMris1WMDLFex1FdxH1IOHpwf8NAJVQO3ubF0tPphoxWb4KG7BcNcle7UritfJczKWl05YsratHRp+Spho7L6tk9VCB7dMoxSHI4cBsFDXQ5X1lKF6bqw4TAQ2mh7652/f5oyYVa+cpLYnO3nYf/23alueu0JY0ZyRPaZxuDf/jzJXJ6Ajks3jYiiufXfvyU1jLaazJWZdsxD483g2zegsOS3JOnrVJ2OZLcPqX1m2nEJbnyDEhPYk/ihmpnaPYzHbZZiuYjo7R99x3OUw0bkCoP4Jv/0/EVqZCEUwZ7+7X869wopYPqkppjteMri7w+lFAH52xNPUTQcP1iOmKnt/F4+ifMsLdaP8TLwg1uTi797eN673CFJ2EjVh83X9Z6dt1EESsHDWg5q+OFSgeSKOC345P79vpKUr0nChoPliA8epDDgkufRoU2aj5alCJrNR8GCKH46T8dso6eRKo5cc30f9Z5ZuPj/i1MzV+Y9r09S2SafClSJhdSWVW58fyhfAI8ZvdTz4+HbRz/46W19tdZ/f+LsiUdOP//m/Kx0Tv4TWXcknwq06R5XHt+geLpBPz4w9GT9m9/b/dk1ZjCHbrrtr5+5786hj0jvrWBZmyHnyIhq+bpjS/+j+77+0YEh6b21nt6v3XjLc9OnzyzMSq+pVFm7uSJH/NYJngbl5yMHOMmgTvzi5i96Th6ZNKSNHJtLjsjfHYcN6dCHtm6756ZbqQCfvPbG/fLX8HxEQRL6sYnkiP+teW7rLw3dTIX5ipx5xJcbkCMEVTluGbiBCvOJwQ9Q0KcUIeGuQ5uuWgnGf80G+0p0Cgz21jxHi0wKsSH/tk/McL13uN4zUg8xdXJ8mf9+buxKx1eq5npvL75LhTm/5HtxZLGd0K3McrAWB0b7huvhAcy998DoluNjS0UUiYH9kAwbnz1LhXlhtjue5pGzWbljtO/eI7UYM1phP/hsnhfE53qee/rYO69fXl6iYjx17qR0KEkHLiUimxxsBl9OSgp7puqHpwtyaWX5wdf/SQV49MwLb8mdYPEduBtBjuRmONgP1k46Gt+L4Ll4R8+eeOytF8nL8elTv35D/A7xYSP+f7CVPN3nfP1G6lpe8pnfGF+ZmVpZf0h7cPzZC5MkF5Pcsf3Aa/+YvbLQ9mjVJhJQlsih0aCs4UCm4EGNLvC7x//4l/MnmxJcWVn51/Tkd1/+8/2vHruwdJnUSBs2KEu1ohczmjRqY44fy+sPJRkc57vcM8hy4tL5n5z8O/9wQ22gj3rPLs5RgRPGh43ka1isI8cdcYVrcbSDRxG9zi++W8QMSjQPnlJjLYd2g9LEBY+2hzhyaDcupUiSh2osfTOVw1NHaOApa+N/lQln1lSqfG3FVA6zsNHEo2P8zKskwSNJ2FCSw66UVS1fJTKWtUWoYPnaipEcBuWrxPW7el56ZrntofgFI65LI8yPJGbohQ0yk+PeI1spEyyHXvCgq354xuTW457hEumlQy9skM26leCw4ToqJq92V4zIBUjH8zx+eLHtoVRbITiK+JFwptZG2J/jZ0/3U3naDsEHe+YZ0O+ufQSbGDzqSz1DDCtf+UZvey35Hx86ON+269OPR6n4Od9ZMHgInLocATc63+X+y388aFKP6mitMTZfWFeOgLDBWnSc0MWvYYGoJB5NK/XAziLYPDtSV46AsDFZrMkImxHoyWe7KHiYfdXKzT7nsrPwK0tnHsP1HulQtwQP/zLutCjKMVyvnHl+LJ9WEYzlwgXF6xdwZ5dCQ76KNy7GT6rWvbnTRv54OrZZFS9rjZ9hrivHZHk5Cg7OhXWfFJG1ssHD/ovpyhFQU/injzdfE9Z9UuRllc1MjcMG2Qy8lR2pd6+XmgC3SI6H06gkfxCGV9YTP1qbHNXRVwl1Ofga88Uuey0lPziofPWntQAzGr2uRYvkJHvHJsQ4D21iMfDWcSGaB84SXOISPCRL3lE3D0n2zE+C6u73Hiwm4PAF5j9hl3Y4womWL1A0ZrTC3R5VeMZsxt4Xo36q48rr370fvRTc48K3bMbk1O2cn/ELGM0Em5kKyTySUDwPbYvbnM8+/3BmaOxoXhy7CcbTU/Spu0yXJlDJPFSiOZxhowh/3P2vHsuSga7BdHtr+2nGDx2cp9S4LDVtrtpsOyrVxWK993nC3Vo6YrDXz8bGeuDULDOFGfFYy+HKWtIHZsSTYcqFQfAImEQI1pNhZx+3vkh1aWRk+QoceSZrqcZ8hI1UZJvJ97jOzY08NCHZnrei0bhwqvu3hxE2kpH5GW9uY+v4njE3eIuYkZbMcjRpzv4qFUvcaD53kNuUx5uNqsgBKkiXLS0BlkAOIAI5gAjkACKQA4hADiACOYAI5AAikAOIQA4gAjmACOQAIpADiEAOIAI5gAjkACKQA4hADiACOYAI5AAikAOIQA4gAjmACOQAIpADiEAOIAI5gAjkACKQA4hADiACOYAI5AAikAOIQA4g8h4AAAD//6OuYXIAAAAGSURBVAMAfPLeNWjD/0YAAAAASUVORK5CYII="
+      }
+    ],
+    "markFiles": 2,
+    "linked": true
+  },
+  "motion": {
+    "tokens": [
+      {
+        "name": "--move-quick",
+        "ms": 120,
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:59"
+      },
+      {
+        "name": "--move-base",
+        "ms": 200,
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:60"
+      },
+      {
+        "name": "--move-glide",
+        "ms": 320,
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:61"
+      },
+      {
+        "name": "--move-travel",
+        "ms": 440,
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:62"
+      },
+      {
+        "name": "--ease-out",
+        "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:63"
+      },
+      {
+        "name": "--ease-in",
+        "easing": "cubic-bezier(0.4, 0, 1, 1)",
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:64"
+      },
+      {
+        "name": "--ease-both",
+        "easing": "cubic-bezier(0.45, 0, 0.2, 1)",
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:65"
+      },
+      {
+        "name": "--ease-spring",
+        "easing": "cubic-bezier(0.22, 1.25, 0.36, 1)",
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:66"
+      }
+    ],
+    "durations": [
+      {
+        "value": 150,
+        "count": 13,
+        "sites": [
+          "skills/ticket-swarm/journeys/board.html:105",
+          "skills/ticket-swarm/journeys/board.html:186",
+          "skills/ticket-swarm/journeys/board.html:209",
+          "skills/ticket-swarm/webui/v2/shell/chat.css:610"
+        ]
+      },
+      {
+        "value": 300,
+        "count": 11,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/chat.css:98",
+          "skills/ticket-swarm/webui/v2/shell/chat.css:98",
+          "skills/ticket-swarm/webui/v2/shell/chat.css:172",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:139"
+        ]
+      },
+      {
+        "value": 1600,
+        "count": 7,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/shell.css:936",
+          "skills/ticket-swarm/webui/v2/shell/shell.css:1814",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:286",
+          "skills/ticket-swarm/webui/v2/views/home/home.css:816"
+        ]
+      },
+      {
+        "value": 450,
+        "count": 5,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/shell.css:1593",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:442",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:442",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:660"
+        ]
+      },
+      {
+        "value": 1400,
+        "count": 5,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/shell.css:2416",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:865",
+          "skills/ticket-swarm/webui/v2/views/git/git-drawn.css:336",
+          "skills/ticket-swarm/webui/v2/views/home/home.css:854"
+        ]
+      },
+      {
+        "value": 350,
+        "count": 4,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/shell.css:393",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:442",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:1109",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:1285"
+        ]
+      },
+      {
+        "value": 1800,
+        "count": 4,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:205",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:607",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:903",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:1691"
+        ]
+      },
+      {
+        "value": 600,
+        "count": 4,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:263",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:373",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:667",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:713"
+        ]
+      },
+      {
+        "value": 1200,
+        "count": 3,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/chat.css:203",
+          "skills/ticket-swarm/webui/v2/shell/pet.css:427",
+          "skills/ticket-swarm/webui/v2/views/git/git-drawn.css:689"
+        ]
+      },
+      {
+        "value": 1000,
+        "count": 3,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/run-app.css:53",
+          "skills/ticket-swarm/webui/v2/views/insights/insights.css:754",
+          "skills/ticket-swarm/webui/v2/views/inspector/inspector.css:847"
+        ]
+      },
+      {
+        "value": 2100,
+        "count": 3,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/shell.css:387",
+          "skills/ticket-swarm/webui/v2/shell/shell.css:393",
+          "skills/ticket-swarm/webui/v2/shell/shell.css:399"
+        ]
+      },
+      {
+        "value": 200,
+        "count": 3,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/shell.css:60",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:590",
+          "skills/ticket-swarm/webui/v2/views/execution/execution.css:655"
+        ]
+      }
+    ],
+    "easings": [
+      {
+        "value": "ease",
+        "count": 40,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/orbit.css:137",
+          "skills/ticket-swarm/webui/v2/shell/orbit.css:156",
+          "skills/ticket-swarm/webui/v2/shell/pet.css:34",
+          "skills/ticket-swarm/webui/v2/shell/pet.css:34"
+        ]
+      },
+      {
+        "value": "ease-in-out",
+        "count": 18,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/chat.css:203",
+          "skills/ticket-swarm/webui/v2/shell/pet.css:44",
+          "skills/ticket-swarm/webui/v2/shell/pet.css:427",
+          "skills/ticket-swarm/webui/v2/shell/remote.css:238"
+        ]
+      },
+      {
+        "value": "linear",
+        "count": 13,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/chat.css:196",
+          "skills/ticket-swarm/webui/v2/shell/remote.css:242",
+          "skills/ticket-swarm/webui/v2/shell/shell.css:141",
+          "skills/ticket-swarm/webui/v2/shell/shell.css:162"
+        ]
+      },
+      {
+        "value": "ease-out",
+        "count": 12,
+        "sites": [
+          "skills/ticket-swarm/webui/v2/shell/app-tools.css:30",
+          "skills/ticket-swarm/webui/v2/shell/app-tools.css:45",
+          "skills/ticket-swarm/webui/v2/shell/orbit.css:192",
+          "skills/ticket-swarm/webui/v2/shell/orbit.css:192"
+        ]
+      },
+      {
+        "value": "cubic-bezier(0.45, 0.1, 0.55, 0.9)",
+        "count": 1,
+        "sites": ["skills/ticket-swarm/webui/v2/views/execution/execution.css:698"]
+      },
+      {
+        "value": "cubic-bezier(0.3, 0.7, 0.2, 1)",
+        "count": 1,
+        "sites": ["skills/ticket-swarm/webui/v2/views/execution/execution.css:1285"]
+      },
+      {
+        "value": "cubic-bezier(0.45, 0, 0.2, 1)",
+        "count": 1,
+        "sites": ["skills/ticket-swarm/webui/v2/views/git/git-drawn.css:336"]
+      },
+      {
+        "value": "steps(2)",
+        "count": 1,
+        "sites": ["skills/ticket-swarm/webui/v2/views/inspector/inspector.css:847"]
+      }
+    ],
+    "keyframes": [
+      {
+        "name": "arrival-in",
+        "site": "skills/ticket-swarm/webui/v2/shell/app-tools.css:48"
+      },
+      {
+        "name": "arrival-ring",
+        "site": "skills/ticket-swarm/webui/v2/shell/app-tools.css:55"
+      },
+      {
+        "name": "ck-slide",
+        "site": "skills/ticket-swarm/webui/v2/shell/chat.css:207"
+      },
+      {
+        "name": "ck-pulse",
+        "site": "skills/ticket-swarm/webui/v2/shell/chat.css:217"
+      },
+      {
+        "name": "pet-float",
+        "site": "skills/ticket-swarm/webui/v2/shell/pet.css:78"
+      },
+      {
+        "name": "tn-glow",
+        "site": "skills/ticket-swarm/webui/v2/shell/remote.css:250"
+      },
+      {
+        "name": "tn-run",
+        "site": "skills/ticket-swarm/webui/v2/shell/remote.css:261"
+      },
+      {
+        "name": "run-beat",
+        "site": "skills/ticket-swarm/webui/v2/shell/run-app.css:62"
+      },
+      {
+        "name": "spin",
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:144"
+      },
+      {
+        "name": "brand-pulse",
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:403"
+      },
+      {
+        "name": "sweep",
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:940"
+      },
+      {
+        "name": "view-in",
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:1222"
+      },
+      {
+        "name": "coin",
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:1745"
+      },
+      {
+        "name": "pulse",
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:1818"
+      },
+      {
+        "name": "shimmer",
+        "site": "skills/ticket-swarm/webui/v2/shell/shell.css:2420"
+      },
+      {
+        "name": "ex-ping",
+        "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:1716"
+      },
+      {
+        "name": "ex-sweep",
+        "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:1723"
+      },
+      {
+        "name": "ex-pulse",
+        "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:1733"
+      },
+      {
+        "name": "ex-in",
+        "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:1750"
+      },
+      {
+        "name": "ex-spin",
+        "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:1756"
+      },
+      {
+        "name": "ex-landed",
+        "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:1762"
+      },
+      {
+        "name": "ex-shine",
+        "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:1773"
+      },
+      {
+        "name": "ex-step",
+        "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:1783"
+      },
+      {
+        "name": "ex-lens",
+        "site": "skills/ticket-swarm/webui/v2/views/execution/execution.css:1790"
+      }
+    ],
+    "animations": [],
+    "reduced": [
+      "skills/ticket-swarm/journeys/board.html:407",
+      "skills/ticket-swarm/webui/v2/shell/app-tools.css:65",
+      "skills/ticket-swarm/webui/v2/shell/chat.css:194",
+      "skills/ticket-swarm/webui/v2/shell/orb-loop.mjs:200",
+      "skills/ticket-swarm/webui/v2/shell/orbit.css:422",
+      "skills/ticket-swarm/webui/v2/shell/pet.css:425",
+      "skills/ticket-swarm/webui/v2/shell/pet.css:503",
+      "skills/ticket-swarm/webui/v2/shell/pet.mjs:135"
+    ],
+    "reducedCount": 45,
+    "scripted": 37,
+    "libraries": [],
+    "sounds": {
+      "count": 0,
+      "sample": []
+    }
+  },
+  "words": {
+    "total": 38,
+    "casing": {
+      "sentence": 38,
+      "title": 0,
+      "upper": 0,
+      "lower": 0,
+      "other": 0
+    },
+    "labels": [
+      {
+        "text": "Inbox",
+        "where": "aria-label",
+        "count": 4,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:113",
+        "casing": "sentence"
+      },
+      {
+        "text": "Run app",
+        "where": "aria-label",
+        "count": 2,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:100",
+        "casing": "sentence"
+      },
+      {
+        "text": "New chat with an agent",
+        "where": "aria-label",
+        "count": 2,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:123",
+        "casing": "sentence"
+      },
+      {
+        "text": "Home",
+        "where": "title",
+        "count": 2,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:132",
+        "casing": "sentence"
+      },
+      {
+        "text": "Architecture",
+        "where": "title",
+        "count": 2,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:138",
+        "casing": "sentence"
+      },
+      {
+        "text": "Planning",
+        "where": "title",
+        "count": 2,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:161",
+        "casing": "sentence"
+      },
+      {
+        "text": "Execution",
+        "where": "title",
+        "count": 2,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:166",
+        "casing": "sentence"
+      },
+      {
+        "text": "Agents",
+        "where": "title",
+        "count": 2,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:174",
+        "casing": "sentence"
+      },
+      {
+        "text": "Git",
+        "where": "title",
+        "count": 2,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:182",
+        "casing": "sentence"
+      },
+      {
+        "text": "Health",
+        "where": "title",
+        "count": 2,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:192",
+        "casing": "sentence"
+      },
+      {
+        "text": "Machines",
+        "where": "title",
+        "count": 2,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:198",
+        "casing": "sentence"
+      },
+      {
+        "text": "Insights",
+        "where": "title",
+        "count": 2,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:203",
+        "casing": "sentence"
+      },
+      {
+        "text": "Guide",
+        "where": "title",
+        "count": 2,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:208",
+        "casing": "sentence"
+      },
+      {
+        "text": "Fit",
+        "where": "button",
+        "count": 1,
+        "site": "skills/ticket-swarm/journeys/board.html:329",
+        "casing": "sentence"
+      },
+      {
+        "text": "Journeys",
+        "where": "h1",
+        "count": 1,
+        "site": "skills/ticket-swarm/journeys/index.html:179",
+        "casing": "sentence"
+      },
+      {
+        "text": "Coverage map",
+        "where": "h1",
+        "count": 1,
+        "site": "skills/ticket-swarm/journeys/index.html:183",
+        "casing": "sentence"
+      },
+      {
+        "text": "Interactions",
+        "where": "h1",
+        "count": 1,
+        "site": "skills/ticket-swarm/journeys/index.html:187",
+        "casing": "sentence"
+      },
+      {
+        "text": "Codebase",
+        "where": "summary",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/codebase/webui-codebase-layout-page.mjs:169",
+        "casing": "sentence"
+      },
+      {
+        "text": "Delamain: where you are",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:93",
+        "casing": "sentence"
+      },
+      {
+        "text": "Switch repo",
+        "where": "title",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:98",
+        "casing": "sentence"
+      },
+      {
+        "text": "Go to a ticket or run a command",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:102",
+        "casing": "sentence"
+      },
+      {
+        "text": "Read GitHub and git again",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:108",
+        "casing": "sentence"
+      },
+      {
+        "text": "Remote control, off",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:112",
+        "casing": "sentence"
+      },
+      {
+        "text": "Views",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:131",
+        "casing": "sentence"
+      },
+      {
+        "text": "Connection to your PC",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:214",
+        "casing": "sentence"
+      },
+      {
+        "text": "Setup left",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:217",
+        "casing": "sentence"
+      },
+      {
+        "text": "Inspector",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:219",
+        "casing": "sentence"
+      },
+      {
+        "text": "Panel",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:220",
+        "casing": "sentence"
+      },
+      {
+        "text": "Log",
+        "where": "button",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:222",
+        "casing": "sentence"
+      },
+      {
+        "text": "Output",
+        "where": "button",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:223",
+        "casing": "sentence"
+      },
+      {
+        "text": "Close",
+        "where": "button",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:224",
+        "casing": "sentence"
+      },
+      {
+        "text": "Terminal",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:228",
+        "casing": "sentence"
+      },
+      {
+        "text": "Plan usage and the default Provider",
+        "where": "title",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:236",
+        "casing": "sentence"
+      },
+      {
+        "text": "Provider usage",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:264",
+        "casing": "sentence"
+      },
+      {
+        "text": "Change the default Provider",
+        "where": "summary",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:267",
+        "casing": "sentence"
+      },
+      {
+        "text": "Repos",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:272",
+        "casing": "sentence"
+      },
+      {
+        "text": "Branches",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:273",
+        "casing": "sentence"
+      },
+      {
+        "text": "New chat",
+        "where": "aria-label",
+        "count": 1,
+        "site": "skills/ticket-swarm/webui/v2/shell/index.html:274",
+        "casing": "sentence"
+      }
+    ]
+  },
+  "grade": {
+    "score": 81,
+    "raw": 81,
+    "gate": null,
+    "letter": "B",
+    "verdict": "clean",
+    "checks": [
+      {
+        "id": "readable",
+        "title": "The UI code can be read",
+        "problem": "the UI code cannot be read",
+        "weight": 10,
+        "blocking": true,
+        "score": 1,
+        "status": "pass",
+        "summary": "Read Web (CSS and markup), Command line output, Canvas or WebGL drawing.",
+        "failures": [],
+        "next": null
+      },
+      {
+        "id": "tokens",
+        "title": "Design tokens are declared",
+        "problem": "too few design tokens",
+        "weight": 20,
+        "blocking": false,
+        "score": 0.9,
+        "status": "warn",
+        "summary": "72 colour tokens, 8 spacing tokens, 5 radius tokens, 3 type-size tokens, 0 font tokens.",
+        "failures": [],
+        "next": "Declare the font families as tokens."
+      },
+      {
+        "id": "colourUse",
+        "title": "Colours come from tokens",
+        "problem": "colours written by hand",
+        "weight": 25,
+        "blocking": false,
+        "score": 1,
+        "status": "pass",
+        "summary": "100% of 3239 colour uses go through a token (1 hand-written colour).",
+        "failures": [],
+        "next": null
+      },
+      {
+        "id": "palette",
+        "title": "The palette is small and distinct",
+        "problem": "too many or near-duplicate colours",
+        "weight": 10,
+        "blocking": false,
+        "score": 0.25,
+        "status": "fail",
+        "summary": "76 distinct colours after merging shades closer than ΔE 2.3; 15 near-duplicate token pairs.",
+        "failures": [
+          {
+            "site": "--cb-lang-markdown",
+            "text": "--cb-lang-markdown #8b949e ≈ --ansi-bright-white #8c959f (ΔE 0.3)"
+          },
+          {
+            "site": "--cb-lang-python",
+            "text": "--cb-lang-python #a371f7 ≈ --ansi-bright-magenta #a475f9 (ΔE 0.9)"
+          },
+          {
+            "site": "--muted",
+            "text": "--muted #59636e ≈ --ansi-bright-black #57606a (ΔE 1)"
+          },
+          {
+            "site": "--grey",
+            "text": "--grey #636c76 ≈ --faint #676f7a (ΔE 1.2)"
+          },
+          {
+            "site": "--chrome",
+            "text": "--chrome #eaeef2 ≈ --line-soft #e4e8ec (ΔE 1.8)"
+          },
+          {
+            "site": "--brand-tier-2",
+            "text": "--brand-tier-2 #0891b2 ≈ --ansi-bright-cyan #3192aa (ΔE 1.9)"
+          }
+        ],
+        "next": "Merge near-identical tokens, starting with --cb-lang-markdown and --ansi-bright-white."
+      },
+      {
+        "id": "scales",
+        "title": "Spacing, radius and type sizes follow a scale",
+        "problem": "lengths off the scale",
+        "weight": 10,
+        "blocking": false,
+        "score": 0.84,
+        "status": "pass",
+        "summary": "99% of 3918 lengths use a token; 13 hand-written lengths sit off the 4-step grid or the declared scale.",
+        "failures": [],
+        "next": null
+      },
+      {
+        "id": "duplicates",
+        "title": "No copy-pasted rules or components",
+        "problem": "copy-pasted rules",
+        "weight": 10,
+        "blocking": false,
+        "score": 0.99,
+        "status": "pass",
+        "summary": "18 duplicates among 5729 style rules and 2224 components.",
+        "failures": [],
+        "next": null
+      },
+      {
+        "id": "inline",
+        "title": "Few inline styles",
+        "problem": "inline styles",
+        "weight": 5,
+        "blocking": false,
+        "score": 0.1,
+        "status": "fail",
+        "summary": "108 inline style values.",
+        "failures": [
+          {
+            "site": "skills/ticket-swarm/journeys/board.html:398",
+            "text": "inline style"
+          },
+          {
+            "site": "skills/ticket-swarm/journeys/board.html:410",
+            "text": "inline style"
+          },
+          {
+            "site": "skills/ticket-swarm/journeys/board.html:413",
+            "text": "inline style"
+          },
+          {
+            "site": "skills/ticket-swarm/journeys/board.html:438",
+            "text": "inline style"
+          },
+          {
+            "site": "skills/ticket-swarm/journeys/board.html:482",
+            "text": "inline style"
+          },
+          {
+            "site": "skills/ticket-swarm/journeys/board.html:495",
+            "text": "inline style"
+          }
+        ],
+        "next": "Move inline style values into classes that use the tokens."
+      },
+      {
+        "id": "themes",
+        "title": "Light and dark themes",
+        "problem": "one theme only",
+        "weight": 5,
+        "blocking": false,
+        "score": 1,
+        "status": "pass",
+        "summary": "Theme switching found (media-light, media-dark, data-theme, color-scheme); 44 colour tokens change per theme.",
+        "failures": [],
+        "next": null
+      },
+      {
+        "id": "contrast",
+        "title": "Text colours have enough contrast",
+        "problem": "low-contrast text",
+        "weight": 5,
+        "blocking": false,
+        "score": 1,
+        "status": "pass",
+        "summary": "5 text and background pairs checked; 0 under 4.5:1.",
+        "failures": [],
+        "next": null
+      },
+      {
+        "id": "fonts",
+        "title": "Few font families",
+        "problem": "too many font families",
+        "weight": 5,
+        "blocking": false,
+        "score": 1,
+        "status": "pass",
+        "summary": "2 font families named (Delamain Symbols, Cascadia Code).",
+        "failures": [],
+        "next": null
+      },
+      {
+        "id": "cliEnv",
+        "title": "Coloured output respects NO_COLOR and pipes",
+        "problem": "colour ignores NO_COLOR and pipes",
+        "weight": 10,
+        "blocking": false,
+        "score": 1,
+        "status": "pass",
+        "summary": "Raw escape codes are guarded by a NO_COLOR or TTY check.",
+        "failures": [],
+        "next": null
+      },
+      {
+        "id": "cliRaw",
+        "title": "Styling goes through a library or helper",
+        "problem": "raw escape codes",
+        "weight": 10,
+        "blocking": false,
+        "score": 0.16,
+        "status": "fail",
+        "summary": "3 styled calls, 16 raw escape codes.",
+        "failures": [
+          {
+            "site": "skills/ticket-swarm/webui/terminal/integration/integration.bash",
+            "text": "16 raw escape codes"
+          }
+        ],
+        "next": "Replace raw escape codes with the styling library or one shared helper module."
+      },
+      {
+        "id": "cliGlyphs",
+        "title": "Status symbols are consistent",
+        "problem": "mixed status symbols",
+        "weight": 5,
+        "blocking": false,
+        "score": 1,
+        "status": "pass",
+        "summary": "Symbols used: · (4), ✓ (4), ℹ (1), ▶ (1), ✖ (1), ▸ (1), • (1), ⚠ (1), → (1).",
+        "failures": [],
+        "next": null
+      },
+      {
+        "id": "cliPalette",
+        "title": "Output uses a small set of colours",
+        "problem": "too many output colours",
+        "weight": 5,
+        "blocking": false,
+        "score": 1,
+        "status": "pass",
+        "summary": "3 colours in output: blue, green, yellow.",
+        "failures": [],
+        "next": null
+      }
+    ],
+    "next": [
+      {
+        "check": "cliRaw",
+        "gain": 7,
+        "text": "Replace raw escape codes with the styling library or one shared helper module."
+      },
+      {
+        "check": "palette",
+        "gain": 6,
+        "text": "Merge near-identical tokens, starting with --cb-lang-markdown and --ansi-bright-white."
+      },
+      {
+        "check": "inline",
+        "gain": 4,
+        "text": "Move inline style values into classes that use the tokens."
+      },
+      {
+        "check": "tokens",
+        "gain": 2,
+        "text": "Declare the font families as tokens."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "mark",
+      "group": "Identity",
+      "title": "Mark",
+      "lead": "The logo, icon and favicon files the product ships, read from the repo.",
+      "state": "partial",
+      "checks": [],
+      "findings": [],
+      "gaps": [
+        {
+          "key": "markRules",
+          "found": "rules for the mark",
+          "looked": "The code holds the mark, not how to use it: clear space, smallest size, where it goes, what not to do.",
+          "next": "Write those rules into the design doc, next to the mark."
+        }
+      ]
+    },
+    {
+      "id": "lockups",
+      "group": "Identity",
+      "title": "Wordmark and lockups",
+      "lead": "The product name, set in its own type, beside its mark.",
+      "state": "partial",
+      "checks": [],
+      "findings": [],
+      "gaps": [
+        {
+          "key": "lockups",
+          "found": "lockups",
+          "looked": "No mark beside the name, and no rules for how the two sit together, were found in the code.",
+          "next": "Draw the lockups the product uses (mark and name side by side, mark alone) and keep them as files next to the mark."
+        }
+      ]
+    },
+    {
+      "id": "colour",
+      "group": "Foundations",
+      "title": "Colour",
+      "lead": "Every colour token, the colours used in the code grouped by how close they are, and how text sits on its surfaces.",
+      "state": "fail",
+      "checks": ["tokens", "palette"],
+      "findings": [],
+      "gaps": []
+    },
+    {
+      "id": "type",
+      "group": "Foundations",
+      "title": "Type",
+      "lead": "The fonts the code declares and the type sizes it uses.",
+      "state": "pass",
+      "checks": [],
+      "findings": [],
+      "gaps": []
+    },
+    {
+      "id": "space",
+      "group": "Foundations",
+      "title": "Space and shape",
+      "lead": "The spacing and corner radii the code uses, as a scale.",
+      "state": "pass",
+      "checks": [],
+      "findings": [],
+      "gaps": []
+    },
+    {
+      "id": "components",
+      "group": "Expression",
+      "title": "Components",
+      "lead": "The parts of the interface, read from the code.",
+      "state": "partial",
+      "checks": [],
+      "findings": [],
+      "gaps": [
+        {
+          "key": "specimens",
+          "found": "live specimens",
+          "looked": "The parts are listed from the code. Drawing them live needs the app running, which the spec does not do.",
+          "next": "Add a story or a specimen page per component, so each can be seen on its own."
+        }
+      ]
+    },
+    {
+      "id": "motion",
+      "group": "Expression",
+      "title": "Motion and sound",
+      "lead": "Durations, easings, keyframes and sound.",
+      "state": "pass",
+      "checks": [],
+      "findings": [],
+      "gaps": []
+    },
+    {
+      "id": "words",
+      "group": "Expression",
+      "title": "Words",
+      "lead": "The words on buttons, headings and labels, and how they are cased.",
+      "state": "partial",
+      "checks": [],
+      "findings": [],
+      "gaps": [
+        {
+          "key": "voice",
+          "found": "a voice guide",
+          "looked": "The words were read, but no rules for tone, casing or naming were found.",
+          "next": "Write a short voice guide: casing, tense, and the words the product never uses."
+        }
+      ]
+    },
+    {
+      "id": "assets",
+      "group": "Files",
+      "title": "Assets",
+      "lead": "The files the interface draws on.",
+      "state": "pass",
+      "checks": [],
+      "findings": [],
+      "gaps": []
+    },
+    {
+      "id": "exceptions",
+      "group": "Exceptions",
+      "title": "Exceptions",
+      "lead": "Everything that goes around the system: hand-written values, off-scale lengths, inline styles.",
+      "state": "fail",
+      "checks": ["inline", "cliRaw"],
+      "findings": [],
+      "gaps": [
+        {
+          "key": "exceptions",
+          "found": "approved exceptions",
+          "looked": "No list says which of these are meant.",
+          "next": "Fix the ones that are mistakes, and list the rest with a reason, so the next read can tell them apart."
+        }
+      ]
+    }
+  ]
+}
