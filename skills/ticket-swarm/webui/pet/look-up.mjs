@@ -37,8 +37,12 @@ const isMain = () => {
   }
 };
 
-if (isMain()) {
+async function main() {
   const root = process.argv.find((one) => one.startsWith('--root='))?.slice('--root='.length) ?? process.cwd();
   const found = await lookUp(root, JSON.parse(await textOf(process.stdin)));
   process.stdout.write(`${JSON.stringify(found)}\n`);
+}
+
+if (isMain()) {
+  void main();
 }
