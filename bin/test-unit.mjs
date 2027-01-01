@@ -1,10 +1,10 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
-import { availableParallelism, cpus as cpuList } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism, cpus as cpuList, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { readJson, writeAtomic, commonDir } from '../skills/ticket-swarm/runner/interface-files.mjs';
+import { readJson, writeAtomic, commonDir, processAlive } from '../skills/ticket-swarm/runner/interface-files.mjs';
 import { killTree } from '../skills/ticket-swarm/runner/interface-processes.mjs';
 
 const TEST = /^(?:bin|skills)\/.*\.test\.mjs$/u;
@@ -99,6 +99,26 @@ export const firstCap = (max, full = false) => Math.max(1, full ? max : Math.cei
 
 export const nextCap = ({ cap, max, over }) => (over ? Math.max(1, Math.floor(cap / 2)) : Math.min(max, cap + 1));
 
+export const shareAmong = (max, runs) => Math.max(1, Math.floor(max / Math.max(1, runs)));
+
+export const RUNS_DIR = path.join(tmpdir(), 'delamain-test-runs');
+
+export function joinRuns(dir = RUNS_DIR, pid = process.pid, alive = processAlive) {
+  mkdirSync(dir, { recursive: true });
+  const mine = path.join(dir, String(pid));
+  writeFileSync(mine, '');
+  const leave = () => rmSync(mine, { force: true });
+  const count = () => {
+    const names = readdirSync(dir);
+    const live = names.filter((name) => alive(Number(name)));
+    for (const name of names.filter((one) => !live.includes(one))) {
+      rmSync(path.join(dir, name), { force: true });
+    }
+    return Math.max(1, live.length);
+  };
+  return { count, leave };
+}
+
 export const slowestFirst = (files, expectedOf) => files.toSorted((a, b) => expectedOf(b) - expectedOf(a));
 
 export const fastestFirst = (files, expectedOf, priority = []) => {
@@ -164,6 +184,7 @@ export async function runFiles(
     browser = { is: () => false, cap: Infinity },
     budgetMs = Infinity,
     priority = [],
+    runs = () => 1,
   },
 ) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'NODE_TEST_CONTEXT'));
@@ -264,8 +285,10 @@ export async function runFiles(
       }
     };
     const fill = () => {
-      while (queue.length > 0 && admits({ running, cap, busy })) {
-        const at = queue.findIndex((f) => browsers < browser.cap || !browser.is(f));
+      const peers = runs();
+      const browserCap = shareAmong(browser.cap, peers);
+      while (queue.length > 0 && admits({ running, cap: Math.min(cap, shareAmong(concurrency, peers)), busy })) {
+        const at = queue.findIndex((f) => browsers < browserCap || !browser.is(f));
         if (at < 0) {
           break;
         }
@@ -348,7 +371,10 @@ async function main(given) {
   const concurrency = jobsFrom(process.env, availableParallelism());
   const heavy = new Set(files.filter(withBrowser));
   const first = firstCap(concurrency, true);
+  const peers = joinRuns();
+  process.on('exit', peers.leave);
   const { failed, slow, results, peak, lowest, again, unfinished } = await runFiles(files, {
+    runs: peers.count,
     root,
     out: process.stdout,
     concurrency,
@@ -358,6 +384,7 @@ async function main(given) {
     browser: { is: (file) => heavy.has(file), cap: browserJobsFrom(process.env) },
     expectedOf: (file) => expectedMs(file, times, hashes.get(file)),
   });
+  peers.leave();
   if (!only) {
     mkdirSync(path.dirname(store), { recursive: true });
     const next = recordTimes(readJson(store) ?? {}, results, (file) => hashes.get(file));

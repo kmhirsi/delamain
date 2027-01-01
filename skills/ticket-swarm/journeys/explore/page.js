@@ -239,6 +239,30 @@
     return { texts: found, canvases, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
   };
   kit.frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const boxHit = (el) => {
+    const r = el.getClientRects()[0];
+    if (!r || !kit.shown(el) || el.matches(':disabled') || el.closest('[aria-disabled=true]')) {
+      return null;
+    }
+    const x = (Math.max(r.left, 0) + Math.min(r.right, innerWidth)) / 2;
+    const y = (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2;
+    return el.contains(document.elementFromPoint(x, y)) ? `${r.x} ${r.y} ${r.width} ${r.height}` : null;
+  };
+  const ALIGNS = ['center', 'end', 'start'];
+  kit.takes = async (el, ms, end = performance.now() + ms, turn = 0, last = null) => {
+    const box = boxHit(el);
+    if (box !== null && box === last) {
+      return true;
+    }
+    if (!el.isConnected || (turn > ALIGNS.length * 2 && performance.now() > end)) {
+      return false;
+    }
+    if (box === null) {
+      el.scrollIntoView({ block: ALIGNS[turn % ALIGNS.length], inline: 'nearest', behavior: 'instant' });
+    }
+    await kit.frames();
+    return kit.takes(el, ms, end, turn + 1, box);
+  };
   const still = async (ms) => {
     const finite = document
       .getAnimations()
@@ -262,5 +286,5 @@
     }
     await kit.frames();
   };
-  window.delamainExplore = { look, face: kit.face, pick, texts, still, hide };
+  window.delamainExplore = { look, face: kit.face, pick, takes: kit.takes, texts, still, hide };
 }
