@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { availableParallelism, cpus as cpuList, tmpdir } from 'node:os';
+import { availableParallelism, constants, cpus as cpuList, getPriority, setPriority, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readJson, writeAtomic, commonDir, processAlive } from '../skills/ticket-swarm/runner/interface-files.mjs';
@@ -100,6 +100,13 @@ export const firstCap = (max, full = false) => Math.max(1, full ? max : Math.cei
 export const nextCap = ({ cap, max, over }) => (over ? Math.max(1, Math.floor(cap / 2)) : Math.min(max, cap + 1));
 
 export const shareAmong = (max, runs) => Math.max(1, Math.floor(max / Math.max(1, runs)));
+
+export function yieldToOthers(os = { getPriority, setPriority }) {
+  const low = constants.priority.PRIORITY_BELOW_NORMAL;
+  if (os.getPriority() < low) {
+    os.setPriority(low);
+  }
+}
 
 export const RUNS_DIR = path.join(tmpdir(), 'delamain-test-runs');
 
@@ -373,6 +380,7 @@ async function main(given) {
   const first = firstCap(concurrency, true);
   const peers = joinRuns();
   process.on('exit', peers.leave);
+  yieldToOthers();
   const { failed, slow, results, peak, lowest, again, unfinished } = await runFiles(files, {
     runs: peers.count,
     root,

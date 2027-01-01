@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { constants, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import {
@@ -19,6 +19,7 @@ import {
   joinRuns,
   shareAmong,
   firstCap,
+  yieldToOthers,
   launchesBrowser,
   shareOf,
   onCi,
@@ -749,4 +750,15 @@ void test('runFiles starts no second file while the CPUs are busy', async (t) =>
   });
   assert.equal(failed, false);
   assert.equal(peak, 1);
+});
+
+test('a run lowers its priority below normal, and never raises a lower one', () => {
+  const low = constants.priority.PRIORITY_BELOW_NORMAL;
+  const set = [];
+  const at = (priority) => ({ getPriority: () => priority, setPriority: (next) => set.push(next) });
+  yieldToOthers(at(constants.priority.PRIORITY_NORMAL));
+  assert.deepEqual(set, [low]);
+  yieldToOthers(at(low));
+  yieldToOthers(at(constants.priority.PRIORITY_LOW));
+  assert.deepEqual(set, [low]);
 });
