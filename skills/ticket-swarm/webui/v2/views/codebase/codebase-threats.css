@@ -339,6 +339,7 @@
   padding: var(--space-half) var(--space-2) var(--space-half) var(--space-4);
 }
 
+.run-words > small,
 .th-ways small,
 .su-tail.cut,
 .g-cl-group small,

@@ -411,6 +411,32 @@ export function draftCard(item, onDraft, given) {
   );
 }
 
+export function offerCard(item, onOffer) {
+  const { name, command, folder, address } = item.app;
+  const props = { class: 'talk-ask talk-draft', 'data-state': item.state };
+  if (item.state === 'refused') {
+    return draftLine('no', 'died', `Not added: ${name}.`);
+  }
+  if (item.state === 'added') {
+    return draftLine('yes', 'pass', `Added: ${name}. Press ▶ in the title bar to start it.`);
+  }
+  const where = [folder !== '.' && `In ${folder}.`, address && `Opens ${address}.`].filter(Boolean);
+  const act = (state) => () => onOffer?.(state, item);
+  return h(
+    'div',
+    { ...props, role: 'group', 'aria-label': 'A command for Run app' },
+    h('header', {}, h('span', { class: 'ck-ico', 'data-tone': 'blue' }, icon('play')), h('strong', {}, name)),
+    codeBlock(command, { lang: 'sh' }),
+    h('p', { class: 'ck-meta' }, [...where, 'Nothing is added until you accept, and nothing is started.'].join(' ')),
+    h(
+      'div',
+      { class: 'talk-ask-row' },
+      btn('Add it', 'Add it', act('added'), { cls: 'primary', props: { 'data-offer': 'added' } }),
+      btn('No', 'No', act('refused'), { cls: 'ghost', props: { 'data-offer': 'refused' } }),
+    ),
+  );
+}
+
 const reportWords = ({ found, dropped }) =>
   [
     found === 0 ? 'Nothing found. That is no proof that it is safe.' : `${found} found, for you to decide on.`,
@@ -464,7 +490,7 @@ export function auditCard(item) {
   );
 }
 
-export function talkItem(item, { key, open, onReply, onDraft, onChange, ctx = open } = {}) {
+export function talkItem(item, { key, open, onReply, onDraft, onChange, onOffer, ctx = open } = {}) {
   switch (item.kind) {
     case 'you':
       return youBubble(item, ctx);
@@ -478,6 +504,8 @@ export function talkItem(item, { key, open, onReply, onDraft, onChange, ctx = op
       return shownLink(item);
     case 'proposed':
       return draftCard(item, onDraft, ctx);
+    case 'offered':
+      return offerCard(item, onOffer);
     case 'change':
       return changeCard(item, onChange, ctx);
     case 'drawing':

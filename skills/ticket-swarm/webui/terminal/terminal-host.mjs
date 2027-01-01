@@ -3,7 +3,8 @@ import { statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { joinItems, ownItems, shellItems } from './terminal-complete.mjs';
 import { terminalHistory } from './terminal-history.mjs';
-import { findProfiles } from './terminal-profiles.mjs';
+import { runHost } from '../run-app/run-host.mjs';
+import { findProfiles, taskProfile } from './terminal-profiles.mjs';
 import { PC_ONLY } from './terminal-access.mjs';
 import { loadPty, sizeOf, terminalSession } from './terminal-session.mjs';
 
@@ -32,9 +33,11 @@ export function terminalHost({
   version = '',
   pty = loadPty(),
   profiles = findProfiles,
+  runs: runOptions = {},
 }) {
   const history = terminalHistory(home, { userHome: homedir() });
   const sessions = new Map();
+  const leaving = new Set();
   const clients = new Set();
   let found = null;
   const shells = async () => {
@@ -46,7 +49,10 @@ export function terminalHost({
       client.send(message);
     }
   };
-  const listed = () => ({ t: 'terminals', terminals: [...sessions.values()].map((one) => one.brief()) });
+  const listed = () => ({
+    t: 'terminals',
+    terminals: [...sessions.values()].filter(({ id }) => !leaving.has(id)).map((one) => one.brief()),
+  });
   const heard = (message) => {
     if (message.t === 'recall') {
       const session = sessions.get(message.id);
@@ -69,7 +75,65 @@ export function terminalHost({
     return list.find(({ id }) => id === asked) ?? list.find(({ id }) => id === profile) ?? list[0] ?? null;
   };
 
+  const start = ({ client, ask, replaces = null, ...given }) => {
+    const id = newId();
+    const session = terminalSession({
+      id,
+      size: sizeOf(given.size),
+      prompt: settings.read().prompt,
+      history,
+      pty,
+      tell: heard,
+      version,
+      ...given,
+      group: sessions.get(given.group)?.brief().group ?? id,
+    });
+    const place = [...sessions.keys()].indexOf(replaces);
+    const others = [...sessions].filter(([other]) => other !== replaces);
+    sessions.get(replaces)?.end();
+    sessions.clear();
+    others.splice(place === -1 ? others.length : place, 0, [id, session]);
+    for (const [key, one] of others) {
+      sessions.set(key, one);
+    }
+    tell({ t: 'opened', terminal: session.brief(), ask, by: client.id, replaces });
+    return session;
+  };
+  const refused = () => {
+    if (pty === null) {
+      return 'The terminal part of Delamain is not installed for this system.';
+    }
+    return sessions.size >= TERMINALS_MAX ? `${TERMINALS_MAX} terminals are open. Close one first.` : null;
+  };
+
+  const runs = runHost({
+    root,
+    home,
+    tell,
+    terminals: {
+      shells: async () => (await shells()).map(({ id, name }) => ({ id, name })),
+      open: async ({ client, ask, name, shell, cwd, beside, replaces, task }) => {
+        const problem = sessions.has(replaces) && pty !== null ? null : refused();
+        if (problem) {
+          throw new Error(problem);
+        }
+        const profile = taskProfile(await shells(), { asked: shell, chosen: settings.read().profile });
+        if (profile === null) {
+          throw new Error('No shell was found on this machine.');
+        }
+        return start({ client, ask, profile, cwd, name, group: beside, replaces, task }).id;
+      },
+      pid: (id) => sessions.get(id)?.pid() ?? null,
+      type: (id, data) => sessions.get(id)?.write(data),
+      kill: (id) => sessions.get(id)?.kill(),
+      note: (id, tone, words) => sessions.get(id)?.note(tone, words),
+      interrupted: (id) => sessions.get(id)?.interrupted() === true,
+    },
+    ...runOptions,
+  });
+
   const ACTS = {
+    ...runs.acts,
     hello: async (client) => {
       const list = await shells();
       client.send({
@@ -85,12 +149,9 @@ export function terminalHost({
       }
     },
     open: async (client, { profile: asked, beside, group, size, ask }) => {
-      if (pty === null) {
-        client.send({ t: 'error', ask, text: 'The terminal part of Delamain is not installed for this system.' });
-        return;
-      }
-      if (sessions.size >= TERMINALS_MAX) {
-        client.send({ t: 'error', ask, text: `${TERMINALS_MAX} terminals are open. Close one first.` });
+      const problem = refused();
+      if (problem) {
+        client.send({ t: 'error', ask, text: problem });
         return;
       }
       const near = sessions.get(beside);
@@ -101,23 +162,8 @@ export function terminalHost({
       }
       const from = near?.folder().host;
       const cwd = isFolder(from) ? from : root;
-      const id = newId();
       try {
-        const session = terminalSession({
-          id,
-          group: sessions.get(group)?.brief().group ?? id,
-          profile,
-          cwd,
-          size: sizeOf(size),
-          prompt: settings.read().prompt,
-          history,
-          pty,
-          tell: heard,
-          version,
-        });
-        sessions.set(id, session);
-        tell({ t: 'opened', terminal: session.brief(), ask, by: client.id });
-        tell(recalled(session));
+        tell(recalled(start({ client, ask, profile, cwd, group, size })));
       } catch (error) {
         client.send({ t: 'error', ask, text: `${profile.name} did not start: ${error.message}` });
       }
@@ -138,10 +184,13 @@ export function terminalHost({
     },
     size: (client, { id, size }) => sessions.get(id)?.resize(size, client.send),
     rename: (client, { id, name }) => sessions.get(id)?.rename(name),
-    close: (client, { id }) => {
+    close: async (client, { id }) => {
+      leaving.add(id);
+      tell({ t: 'closed', id });
+      await runs.left(id);
+      leaving.delete(id);
       sessions.get(id)?.end();
       sessions.delete(id);
-      tell({ t: 'closed', id });
     },
     complete: async (client, { id, line, ask }) => {
       const session = sessions.get(id);
@@ -210,7 +259,8 @@ export function terminalHost({
       }
     };
   };
-  const close = () => {
+  const close = async () => {
+    await runs.close();
     for (const session of sessions.values()) {
       session.end();
     }

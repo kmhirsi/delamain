@@ -10,6 +10,7 @@ import { chooseSetup, privateBrief } from './webui-private.mjs';
 import { dataCache } from '../model/webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from '../codebase/webui-codebase.mjs';
+import { placesStatus } from '../codebase/webui-places-status.mjs';
 import { dataSource } from '../model/webui-git.mjs';
 import { importGraph, staticFiles } from './webui-static.mjs';
 import { planFeed } from '../plan/webui-plan-feed.mjs';
@@ -108,7 +109,7 @@ async function rereadAfter(cache, event) {
 
 const seenParents = new Map();
 
-function message({ root, cache, orch, files, clock, home, remote }, key) {
+function message({ root, cache, orch, files, filesIn, clock, home, remote }, key) {
   const now = clock === null ? new Date() : new Date(clock);
   const closed = new Set(cache.closed.items());
   const lists = {
@@ -125,7 +126,10 @@ function message({ root, cache, orch, files, clock, home, remote }, key) {
   const guess = seenParents.get(key) ?? null;
   const build = (n) => {
     const b = n === null ? null : cache.board(n);
-    return { b, model: snapshot(root, now, { key, ...git, cache: files, ...(b?.data ? { board: b.data } : {}) }) };
+    return {
+      b,
+      model: snapshot(root, now, { key, ...git, cache: files, filesIn, ...(b?.data ? { board: b.data } : {}) }),
+    };
   };
   let { b: board, model } = build(guess);
   const pick = (m) => {
@@ -262,7 +266,7 @@ function streams(root, makeCache, orch, { clock, side, home }) {
   const build = (key) => {
     const { on, state, devices = [], machine = null, error = null } = remoteState();
     const remote = { on, state, devices, machine, error };
-    const model = message({ root, cache, orch, files, clock, home, remote }, key);
+    const model = message({ root, cache, orch, files, filesIn: status.filesIn, clock, home, remote }, key);
     parents.set(key, model.webui.parent);
     return model;
   };
@@ -300,6 +304,7 @@ function streams(root, makeCache, orch, { clock, side, home }) {
     tick();
   };
   cache = makeCache(schedule);
+  const status = placesStatus({ changed: schedule });
   const plans = planFeed({ root, home, changed: schedule });
   const add = (res, { key, chat, from }) => {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
@@ -340,6 +345,7 @@ function streams(root, makeCache, orch, { clock, side, home }) {
     closed = true;
     clearTimeout(timer);
     plans.close();
+    return status.close();
   };
   const boards = () => cache.features.items() ?? [];
   const followed = turns(orch, { clients, schedule, boards });
@@ -628,12 +634,12 @@ export async function startServer({ root, port, remote, remoteTrust = () => null
     clearInterval(timer);
     clearInterval(follow);
     clearInterval(pulse);
-    hub.close();
-    terminal.close();
+    const read = hub.close();
+    const ended = terminal.close();
     stopWatch();
     server.close();
     server.closeAllConnections();
-    await Promise.all([cache.close(), chat.close(), swept, remote?.close()]);
+    await Promise.all([cache.close(), chat.close(), swept, remote?.close(), ended, read]);
     await dropTrees(root);
   };
   void loaded.then(() => setImmediate(hub.warm));

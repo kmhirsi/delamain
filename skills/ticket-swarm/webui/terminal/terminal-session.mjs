@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { MARK_OSC, fromBase64, readMark, readTyped } from './terminal-marks.mjs';
 import { branchOf, hostFolder } from './terminal-paths.mjs';
 import { familyOf } from './terminal-history.mjs';
-import { launchOf } from './terminal-profiles.mjs';
+import { launchOf, taskLaunchOf } from './terminal-profiles.mjs';
 import { screenKeeper } from './terminal-screen.mjs';
 
 const load = createRequire(import.meta.url);
@@ -16,6 +16,8 @@ const PAUSE_AT = 1024 * 1024;
 const RESUME_AT = 128 * 1024;
 const SHELL_ASK = '\u001B[24~e';
 const SHELL_ASK_MS = 2500;
+const INTERRUPT = '\u0003';
+const INTERRUPT_MS = 20_000;
 const SIZE = { cols: [2, 500], rows: [1, 300] };
 
 const within = (value, [least, most], usual) =>
@@ -32,6 +34,15 @@ export function loadPty() {
   } catch {
     return null;
   }
+}
+
+function release(child) {
+  try {
+    child.kill();
+  } catch {}
+  const { _agent: agent } = child;
+  const { _conoutSocketWorker: reader } = agent ?? {};
+  reader?.dispose();
 }
 
 const told = ({ n, text, code, ms, cwd, began }) => ({ n, text, code, ms, cwd, began });
@@ -61,10 +72,14 @@ export function terminalSession({
   pty,
   tell,
   version,
+  task = null,
+  name = null,
   now = Date.now,
 }) {
   const secret = randomBytes(12).toString('hex');
-  const launch = launchOf(profile, { secret, cwd, history: history.folder(), prompt, version });
+  const launch = task
+    ? taskLaunchOf(profile, { ...task, cwd, version })
+    : launchOf(profile, { secret, cwd, history: history.folder(), prompt, version });
   const term = new Terminal({ ...size, scrollback: SCROLLBACK, allowProposedApi: true });
   const screen = screenKeeper(term);
   const child = pty.spawn(launch.file, launch.args, {
@@ -76,11 +91,11 @@ export function terminalSession({
   });
   const viewers = new Map();
   const state = {
-    name: null,
+    name,
     title: '',
-    phase: 'starting',
+    phase: task ? 'task' : 'starting',
     cwd: { shell: cwd, host: cwd },
-    branch: branchOf(cwd),
+    branch: task?.branch ?? branchOf(cwd),
     home: null,
     ended: null,
   };
@@ -94,6 +109,7 @@ export function terminalSession({
   let backlog = 0;
   let paused = false;
   let asking = null;
+  let interruptedAt = -Infinity;
 
   const brief = () => ({
     id,
@@ -109,6 +125,7 @@ export function terminalSession({
     branch: state.branch,
     ended: state.ended,
     pid: child.pid,
+    run: task ? { key: task.key, command: task.command } : null,
     running: current?.text ?? null,
     last: commands.at(-1)?.ms === undefined ? null : told(commands.at(-1)),
   });
@@ -213,6 +230,7 @@ export function terminalSession({
   term.onData((data) => child.write(data));
 
   child.onData((data) => {
+    task?.said(data);
     backlog += data.length;
     if (!paused && backlog > PAUSE_AT) {
       paused = true;
@@ -234,11 +252,16 @@ export function terminalSession({
     });
   });
   child.onExit(({ exitCode }) => {
+    if (state.ended !== null) {
+      return;
+    }
     state.ended = exitCode;
     state.phase = 'ended';
+    release(child);
     term.write('', () => {
       endRun('?');
       changed();
+      task?.ended(exitCode);
     });
   });
 
@@ -277,13 +300,29 @@ export function terminalSession({
     if (state.ended !== null) {
       return;
     }
-    if (profile.kind === 'cmd' && state.phase === 'prompt' && /[\r\n]/u.test(data)) {
+    if (data === INTERRUPT) {
+      interruptedAt = now();
+    }
+    if (!task && profile.kind === 'cmd' && state.phase === 'prompt' && /[\r\n]/u.test(data)) {
       const text = `${readInput()}${data.split(/[\r\n]/u)[0]}`.trim();
       if (text !== '') {
         startRun(text);
       }
     }
     child.write(data);
+  };
+  const note = (tone, words) => {
+    const data = `\r\n\u001B[${tone}m${words}\u001B[0m\r\n`;
+    term.write(data, () => broadcast({ t: 'out', id, d: data }));
+  };
+  const kill = () => {
+    if (state.ended === null) {
+      try {
+        child.kill();
+      } catch {
+        state.ended = 1;
+      }
+    }
   };
   const resize = (wanted, from) => {
     const next = sizeOf(wanted);
@@ -314,13 +353,7 @@ export function terminalSession({
     });
   };
   const end = () => {
-    if (state.ended === null) {
-      try {
-        child.kill();
-      } catch {
-        state.ended = 1;
-      }
-    }
+    kill();
     viewers.clear();
     term.dispose();
   };
@@ -334,9 +367,13 @@ export function terminalSession({
     resize,
     askShell,
     end,
+    kill,
+    note,
+    pid: () => (state.ended === null ? child.pid : null),
+    interrupted: () => now() - interruptedAt < INTERRUPT_MS,
     leave: (viewer) => viewers.delete(viewer),
-    rename: (name) => {
-      state.name = typeof name === 'string' && name.trim() ? name.trim().slice(0, 60) : null;
+    rename: (words) => {
+      state.name = typeof words === 'string' && words.trim() ? words.trim().slice(0, 60) : null;
       changed();
     },
     move: (to) => {

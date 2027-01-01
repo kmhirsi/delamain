@@ -118,6 +118,7 @@ export function chatLog(log, host) {
       key: `${host.key()}:${at}`,
       onReply: host.reply,
       onDraft: host.draft,
+      onOffer: host.offer,
       onChange: host.change,
       ctx,
     });

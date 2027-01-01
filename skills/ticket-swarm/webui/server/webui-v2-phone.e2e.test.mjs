@@ -171,6 +171,16 @@ void test('the status bar shows the last event and Ctrl J opens the raw log', OP
   assert.deepEqual(errors, []);
 });
 
+for (const width of [320, 360, 390, 430]) {
+  void test(`at ${width} px the title bar has room to spare: its search button is not squeezed`, OPTIONS, async (t) => {
+    const { page } = await open(t, { hash: '#map', viewport: { width, height: 740 } });
+    await page.addStyleTag({ content: '.titlebar :is(a, button) { letter-spacing: 0.08em; }' });
+    const search = await page.locator('#command').boundingBox();
+    assert.ok(search.width >= 40, `the search button is ${search.width} px wide`);
+    assert.ok((await overflow(page)).page <= 0);
+  });
+}
+
 for (const hash of HASHES) {
   void test(`at 390 px #${hash} has no horizontal scroll`, OPTIONS, async (t) => {
     const { page, errors } = await open(t, { hash: `#${hash}` });
