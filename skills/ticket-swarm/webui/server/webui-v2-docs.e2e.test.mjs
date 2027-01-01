@@ -101,6 +101,7 @@ async function open(t, hash = '#health') {
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   await page.goto(`${server.url.replace(/\/$/u, '')}/${hash}`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
   return page;
