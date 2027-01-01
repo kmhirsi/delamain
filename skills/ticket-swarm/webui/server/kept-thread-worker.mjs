@@ -2,6 +2,9 @@ import { parentPort, workerData } from 'node:worker_threads';
 
 const loading = import(workerData.moduleUrl);
 
+const loaded = () => parentPort.postMessage({ loaded: true }, []);
+loading.then(loaded, loaded);
+
 parentPort.on('message', async ({ id, name, args }) => {
   try {
     const module = await loading;
