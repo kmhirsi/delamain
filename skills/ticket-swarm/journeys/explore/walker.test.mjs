@@ -32,11 +32,6 @@ const SLOW = { timeout: 60e3, skip: SKIP };
 
 after(() => closeBrowser(chrome));
 
-async function enter(walker, page, walk, tries = 4) {
-  const got = await walker.reach(page, walk);
-  return got.lost?.kind === 'blocked' && tries > 1 ? enter(walker, page, walk, tries - 1) : got;
-}
-
 void test(
   'a page that asks to stay, with its database open, does not stop the walk',
   {
@@ -57,7 +52,7 @@ void test(
     const start = { route: '/', presses: [] };
     const room = { route: '/', presses: [{ tag: 'button', label: 'Share', nth: 0 }] };
 
-    const entered = await enter(walker, page, room);
+    const entered = await walker.reach(page, room);
     assert.equal(entered.ok, true, `it enters the room: ${JSON.stringify(entered)}`);
     assert.equal(await page.textContent('h1'), 'Room');
     assert.equal((await walker.reach(page, start)).ok, true, 'it leaves the page that asks to stay');
@@ -75,6 +70,33 @@ void test(
     assert.equal(again, 'done', 'a delete that waits behind another one is not waited for');
   },
 );
+
+const SLUGGISH = `<!doctype html><h1>Start</h1><button>Open</button><script>
+const button = document.querySelector('button');
+button.onpointerdown = () => {
+  const end = Date.now() + 4000;
+  while (Date.now() < end);
+};
+button.onclick = () => { document.querySelector('h1').textContent = 'Open'; };
+</script>`;
+
+const COVERED = `<!doctype html><h1>Start</h1><button>Open</button>
+<div style="position:fixed;inset:0"></div>`;
+
+void test('a page that is slow to take a press is not a blocked control, a covered one is', SLOW, async (t) => {
+  const { port } = await serve(t, (request, response) =>
+    response.setHeader('content-type', 'text/html').end(request.url === '/covered' ? COVERED : SLUGGISH),
+  );
+  const { walker } = walkerOf(port);
+  const { context, page } = await walker.open(VARIANTS[0]);
+  t.after(() => context.close());
+  const presses = [{ tag: 'button', label: 'Open', nth: 0 }];
+
+  const slow = await walker.reach(page, { route: '/', presses });
+  assert.equal(slow.ok, true, `the press lands: ${JSON.stringify(slow)}`);
+  assert.equal(await page.textContent('h1'), 'Open');
+  assert.equal((await walker.reach(page, { route: '/covered', presses })).lost?.kind, 'blocked');
+});
 
 const SAME = `<!doctype html><title>One</title><h1>Loading</h1><script>
 setTimeout(() => {

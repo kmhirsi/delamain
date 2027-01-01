@@ -41,6 +41,8 @@ const STEADY_LIMIT_MS = 6000;
 const PROBE_SHARE = 0.25;
 const WAITED = new Set(['document', 'script', 'stylesheet', 'fetch', 'xhr']);
 const REQUEST_MS = 3000;
+const REFUSAL_MS = 2500;
+const CLICK_LIMIT_MS = 20_000;
 const NO_OTHER_HOST = [
   '--no-proxy-server',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE [::1]',
@@ -383,7 +385,10 @@ export class Walker {
       return lost('missing');
     }
     try {
-      await element.click({ timeout: 2500 });
+      if (!(await element.evaluate((el, ms) => window.delamainExplore.takes(el, ms), REFUSAL_MS))) {
+        return lost('blocked');
+      }
+      await element.click({ timeout: CLICK_LIMIT_MS });
     } catch {
       return lost('blocked');
     }
