@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { cliVersion, dataDir, strippedOf, traceOf, workCopy } from 'file:///C:/Users/Khalil/Documents/repos/delamain/docs/discovery-study/harness/arms.mjs';
-import { cheapRun } from 'file:///C:/Users/Khalil/Documents/repos/delamain/skills/ticket-swarm/health/index.mjs';
-import { mapRun } from 'file:///C:/Users/Khalil/Documents/repos/delamain/skills/ticket-swarm/webui/codebase/webui-codebase-map.mjs';
-import { sh } from 'file:///C:/Users/Khalil/Documents/repos/delamain/skills/ticket-swarm/runner/interface-processes.mjs';
+import { cliVersion, dataDir, strippedOf, traceOf, workCopy } from 'file:///C:/Users/owner/Documents/repos/delamain/docs/discovery-study/harness/arms.mjs';
+import { cheapRun } from 'file:///C:/Users/owner/Documents/repos/delamain/skills/ticket-swarm/health/index.mjs';
+import { mapRun } from 'file:///C:/Users/owner/Documents/repos/delamain/skills/ticket-swarm/webui/codebase/webui-codebase-map.mjs';
+import { sh } from 'file:///C:/Users/owner/Documents/repos/delamain/skills/ticket-swarm/runner/interface-processes.mjs';
 
 const MODEL = /"model":"(claude-[^"]+)"/u;
 

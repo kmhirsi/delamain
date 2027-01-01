@@ -20,6 +20,7 @@ const HERE = import.meta.dirname;
 const DESKTOP = TARGETS[0].viewport;
 export const THEMES = SCHEMES;
 const STEP_MS = 60_000;
+const REREAD_MS = 180_000;
 
 export function contextOf(story, { target = TARGETS[0].id, scheme = SCHEMES[0] } = {}) {
   if (!THEMES.includes(scheme)) {
@@ -58,6 +59,7 @@ const HELP = `delamain journeys: build the journeys of the Web UI, as shots and 
   --out <dir>           where to write (default: .claude/journeys of the current folder)
   --target <id>         build for one target only: ${TARGETS.map((one) => one.id).join(' or ')} (default: each)
   --theme dark|light    build in one colour scheme only (default: each)
+  --no-clips            take the shots only, with no film of a step
   --open                open the board in a browser when it is built
   -h, --help            show this help`;
 
@@ -181,9 +183,15 @@ function handsOf(page, root) {
     page,
     keys: (...keys) => keysOn(page, keys),
     show: (selector) => page.locator(selector).first().scrollIntoViewIfNeeded(),
-    tap: async (selector) => {
+    tap: async (selector, { moves = false } = {}) => {
       await ringOn(page, selector);
-      await page.locator(selector).first().click();
+      const target = page.locator(selector).first();
+      if (!moves) {
+        await target.click();
+        return;
+      }
+      const box = await target.boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     },
     press: (selector) => ringOn(page, selector),
     type: (selector, text) => page.locator(selector).first().pressSequentially(text, { delay: 35 }),
@@ -191,7 +199,7 @@ function handsOf(page, root) {
     scene: async (name) => {
       writeScene(root, name);
       const reread = async () => {
-        await page.waitForFunction(() => !document.getElementById('refresh')?.disabled, null, { timeout: STEP_MS });
+        await page.waitForFunction(() => !document.getElementById('refresh')?.disabled, null, { timeout: REREAD_MS });
         await page.evaluate(() => document.getElementById('refresh')?.click());
       };
       await reread();
@@ -201,7 +209,7 @@ function handsOf(page, root) {
   };
 }
 
-async function walk(page, journey, { out, hands, size, scale, spots, target, tag }) {
+async function walk(page, journey, { out, hands, size, scale, spots, target, tag, clips }) {
   const steps = [];
   let stopped = false;
   let behind = null;
@@ -219,7 +227,8 @@ async function walk(page, journey, { out, hands, size, scale, spots, target, tag
     }
     const { trigger } = await boxesOf(page, step.trigger ? { trigger: step.trigger } : {});
     const reel = [];
-    if (step.clip) {
+    const films = clips && step.clip;
+    if (films) {
       const began = Date.now();
       await page.screencast.start({
         size: { width: size.width * scale, height: size.height * scale },
@@ -249,7 +258,7 @@ async function walk(page, journey, { out, hands, size, scale, spots, target, tag
     }
     await page.waitForTimeout(step.rest ?? REST_MS);
     let clip = null;
-    if (step.clip) {
+    if (films) {
       await page.screencast.stop();
       mkdirSync(path.join(out, step.id), { recursive: true });
       clip = (failed ? [] : thin(reel)).map(({ data, at }, n) => {
@@ -318,7 +327,7 @@ async function drawMockups(browser, root) {
   }
 }
 
-async function buildOnce(browser, story, { out, target, scheme, tag, retried = false }) {
+async function buildOnce(browser, story, { out, target, scheme, tag, clips = true, retried = false }) {
   const { theme, size, scale, options } = contextOf(story, { target, scheme });
   const journey = { ...stepFor(story, target), steps: story.steps.map((step) => stepFor(step, target)) };
   rmSync(out, { recursive: true, force: true });
@@ -386,6 +395,7 @@ async function buildOnce(browser, story, { out, target, scheme, tag, retried = f
       spots: watch.spots,
       target,
       tag,
+      clips,
     });
     writeFileSync(path.join(out, 'interactions.json'), JSON.stringify(await watch.finish()));
     await context.close();
@@ -437,6 +447,7 @@ export async function main(argv) {
       out: { type: 'string' },
       target: { type: 'string' },
       theme: { type: 'string' },
+      'no-clips': { type: 'boolean' },
       open: { type: 'boolean' },
     },
   });
@@ -480,6 +491,7 @@ export async function main(argv) {
             target,
             scheme,
             tag: `${key}/${journey.id}`,
+            clips: !values['no-clips'],
           });
           if (folderOf(key) === '') {
             built.push(card);

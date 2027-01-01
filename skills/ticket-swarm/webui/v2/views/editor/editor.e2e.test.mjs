@@ -259,7 +259,17 @@ void test('the list of suggestions shows types and docs, and closing the docs is
   await suggest();
   await docs.filter({ hasText: /[a-z]{4}/iu }).waitFor();
   const row = page.locator('.suggest-widget.visible .monaco-list-row', { hasText: 'charAt' });
-  assert.match(await row.innerText(), /\(pos: number\): string/u);
+  await until(async () => {
+    if (/\(pos: number\): string/u.test(await row.innerText())) {
+      return true;
+    }
+    await page.keyboard.press('Escape');
+    await row.waitFor({ state: 'hidden' });
+    await page.keyboard.press('Control+Space');
+    await row.waitFor();
+    return false;
+  }, 'the type on the row');
+  await docs.waitFor();
   await page.keyboard.press('Control+Space');
   await docs.waitFor({ state: 'hidden' });
   await page.keyboard.press('Escape');

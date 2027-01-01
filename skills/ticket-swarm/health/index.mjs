@@ -12,7 +12,7 @@ import { pipelineChecks } from './runtime/pipeline.mjs';
 import { CHECKS, STATUSES, summarize } from './registry.mjs';
 import { withReviews } from './context/review.mjs';
 import { defaultProvider, harnessesOf, providerSet, requiredProviders } from './runtime/runtime.mjs';
-import { configOf, execFile } from './registry/shared.mjs';
+import { configOf, execBeside, execFile } from './registry/shared.mjs';
 import { cachedModels } from '../providers/index.mjs';
 
 export const FINDINGS_COMMAND = path.join(import.meta.dirname, 'findings.mjs');
@@ -20,7 +20,7 @@ export const PROVIDER_CHECKS = ['agent-cli', 'agent-signin', 'webui-skills'];
 
 const cachedList = (adapter, cfg) => cachedModels(adapter, cfg, { exec: listExec }).models;
 
-export { execFile };
+export { execBeside, execFile };
 
 export { configOf };
 export { lensesOf } from './architecture/architecture-findings.mjs';

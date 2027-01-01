@@ -51,6 +51,7 @@ function machine(t, { files, repos, visibility = {}, permission = 'WRITE', refus
   const deps = {
     exec,
     log: () => {},
+    home: path.join(team.top, 'home'),
     urlOf: () => (offline ? path.join(team.top, 'gone.git') : notes),
     initBoard: (options) => {
       boards.push(options);

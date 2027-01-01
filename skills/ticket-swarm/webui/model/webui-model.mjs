@@ -322,7 +322,7 @@ function withLimits(root, features, { runs, cfg, read, lists, holds }) {
   });
 }
 
-function runModel(root, run, { now, board, worktrees, stale, read, cfg }) {
+function runModel(root, run, { now, board, worktrees, stale, read, cfg, filesIn }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live, died, restarting } = run;
   const { tickets, slots, pause, agents } = crew(root, run, { now, board, read, cfg });
@@ -338,7 +338,7 @@ function runModel(root, run, { now, board, worktrees, stale, read, cfg }) {
     startedAt: startedAt(lines),
     tickets: tickets.map((T) => {
       const rows = optimizer.filter((r) => r.ticket === T.n);
-      const places = placesOf({ root, ticket: { ...T, base: run.base }, snapshot: map });
+      const places = placesOf({ root, ticket: { ...T, base: run.base }, snapshot: map, filesIn });
       return Object.assign({}, T, { places }, rows.length > 0 && { optimizer: rows });
     }),
     agents,
@@ -351,11 +351,11 @@ function runModel(root, run, { now, board, worktrees, stale, read, cfg }) {
   };
 }
 
-function withPlaces(root, features, runs) {
+function withPlaces(root, features, runs, filesIn) {
   const map = cachedArchitecture(root);
   const placed = (t) => {
     const run = t.phase && runs.find((r) => r.key === t.run);
-    const places = run ? placesOf({ root, ticket: { ...t, base: run.base }, snapshot: map }) : [];
+    const places = run ? placesOf({ root, ticket: { ...t, base: run.base }, snapshot: map, filesIn }) : [];
     return places.length > 0 ? { ...t, places } : t;
   };
   return features.map((f) => ({ ...f, tickets: f.tickets.map(placed) }));
@@ -396,7 +396,7 @@ function providerModel(root, cfg) {
 
 export function snapshot(root, now, opts = {}) {
   const { key, board = null, worktrees = [], peers = [], stale, closed = new Set(), pidAlive = processAlive } = opts;
-  const { branches = [], boards, boardsError, health = null, orchestrators, cache } = opts;
+  const { branches = [], boards, boardsError, health = null, orchestrators, cache, filesIn } = opts;
   const dir = path.join(root, '.claude', 'swarm');
   const read = cache ? (file) => cache.json(file) : undefined;
   const waits = lockWaits(root, pidAlive, read);
@@ -458,7 +458,7 @@ export function snapshot(root, now, opts = {}) {
     }),
     ...tracked,
     decisions,
-    features: withLimits(root, withPlaces(root, tracked.features, found), limited),
+    features: withLimits(root, withPlaces(root, tracked.features, found, filesIn), limited),
     parents,
     ...providers.fields,
     warnings: [
@@ -475,7 +475,7 @@ export function snapshot(root, now, opts = {}) {
     runs: found.map((r) => summary(withStopping(dir, r, limited.holds, cells), providers.of(r.providerId))),
     run: selected
       ? {
-          ...runModel(root, selected, { now, board, worktrees, stale, read, cfg }),
+          ...runModel(root, selected, { now, board, worktrees, stale, read, cfg, filesIn }),
           provider: providers.of(selected.providerId),
         }
       : null,

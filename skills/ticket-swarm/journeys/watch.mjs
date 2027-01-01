@@ -301,7 +301,7 @@ export async function watchOf(page) {
             await key(name, () => hands.keys(name));
           }
         },
-        tap: (selector) => pointer(page.locator(selector), 'pointer', () => hands.tap(selector)),
+        tap: (selector, how) => pointer(page.locator(selector), 'pointer', () => hands.tap(selector, how)),
         press: (selector) => pointer(page.locator(selector), 'press', () => hands.press(selector), true),
         type: (selector, text) => pointer(page.locator(selector), 'type', () => hands.type(selector, text)),
         open: (hash) => boundary(() => hands.open(hash)),

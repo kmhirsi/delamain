@@ -5,7 +5,7 @@ import { S, sha } from './heldset.mjs';
 
 const D = `${S}/heldD`;
 process.env.DISCOVERY_DATA = D;
-const { mapArm, modelArm } = await import('file:///C:/Users/Khalil/Documents/repos/delamain/docs/discovery-study/harness/arms.mjs');
+const { mapArm, modelArm } = await import('file:///C:/Users/owner/Documents/repos/delamain/docs/discovery-study/harness/arms.mjs');
 const CAP = Number(process.env.D_CAP ?? 15);
 const N = Number(process.env.D_N ?? 6);
 const GUARD = 0.3;

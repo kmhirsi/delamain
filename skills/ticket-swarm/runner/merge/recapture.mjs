@@ -161,5 +161,5 @@ async function main(argv) {
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
-  await main(process.argv.slice(2));
+  void main(process.argv.slice(2));
 }

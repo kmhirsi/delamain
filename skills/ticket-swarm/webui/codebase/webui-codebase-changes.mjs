@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { execFile } from '../../health/index.mjs';
+import { execBeside } from '../../health/index.mjs';
 import { git } from '../model/webui-git.mjs';
 import { reply } from '../server/webui-http.mjs';
 import { branchesOf, codebaseOf, commitArchitecture } from './webui-codebase.mjs';
@@ -151,7 +151,7 @@ async function architectureAt(root, base, tip, exec) {
 
 export async function changesOf(
   root,
-  { exec = execFile, branch = null, since = null, problems = false, now = Date.now() } = {},
+  { exec = execBeside, branch = null, since = null, problems = false, now = Date.now() } = {},
 ) {
   const snapshot = await codebaseOf(root, { exec, branch });
   const head = await branchesOf(root);
@@ -178,7 +178,7 @@ export async function changesOf(
   return { ...answer, ...freshProblems(snapshot, await architectureAt(root, base, tip, exec), files) };
 }
 
-export function codebaseChangesRoute({ root, exec = execFile }) {
+export function codebaseChangesRoute({ root, exec = execBeside }) {
   return async ({ res, url }) => {
     try {
       const asked = url?.searchParams ?? new URLSearchParams();
