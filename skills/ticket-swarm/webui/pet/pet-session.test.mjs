@@ -53,13 +53,14 @@ function answerAgy(child) {
 
 const tick = () => new Promise((r) => setTimeout(r, 10));
 const b64 = (text) => Buffer.from(text).toString('base64');
-const sessions = (spawn) =>
+const sessions = (spawn, more = {}) =>
   petSessions({
     root,
     spawn,
     bin: 'claude',
     passport: () => Promise.reject(new Error('none')),
     dir: path.join(root, 'pet'),
+    ...more,
   });
 
 describe('the pet session, edits', () => {
@@ -834,7 +835,8 @@ describe('the pet session, commands', () => {
 
   it('uses the size set for every chat, until a chat has its own', async () => {
     const { spawn, calls } = fakeSpawn();
-    const pet = sessions(spawn);
+    let at = Date.now();
+    const pet = sessions(spawn, { now: () => (at += 1) });
     const rest = async (id, n) => {
       calls[n].child.feed({ type: 'system', subtype: 'init', session_id: `s${n}` });
       calls[n].child.feed({ type: 'result', total_cost_usd: 0.01 });
