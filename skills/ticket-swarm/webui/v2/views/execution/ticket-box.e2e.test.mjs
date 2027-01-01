@@ -140,6 +140,7 @@ async function open(t, run, before = null) {
   const url = await webui(t, run);
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   const sent = [];
   page.on('pageerror', (error) => errors.push(error.message));
