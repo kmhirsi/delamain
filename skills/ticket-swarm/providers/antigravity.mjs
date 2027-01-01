@@ -556,6 +556,11 @@ export function parseModelList(text) {
   return models.length > 0 ? models : null;
 }
 
+const isListed = (model, list) => {
+  const ids = new Set([model, ...EFFORTS.map((effort) => `${model}-${effort}`)]);
+  return list.some((entry) => ids.has(entry.id));
+};
+
 async function listModels({ bin, exec }) {
   try {
     const res = await exec(bin, ['models'], {
@@ -593,6 +598,7 @@ export const antigravityProvider = {
   costOf,
   mapModel,
   listModels,
+  isListed,
   isRateLimited,
   probeArgs: ['usage'],
   parseUsage,

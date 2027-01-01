@@ -13,7 +13,6 @@ import { budgetOf, cleanRoute, depthOf, routesIn, routesOf } from './routes.mjs'
 
 const repo = (t, files) => {
   const root = mkdtempSync(path.join(tmpdir(), 'explore-'));
-  // Windows frees the folder of a killed app a moment after the kill returns. Node 22 rmSync retries without waiting.
   t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(root, name)), { recursive: true });

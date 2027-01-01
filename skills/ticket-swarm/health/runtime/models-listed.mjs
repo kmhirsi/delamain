@@ -23,7 +23,8 @@ function outcomeOf(adapter, cfg, models) {
     return result('skip', 'no model list');
   }
   const mapped = adapter.models.map((tier) => ({ tier, model: adapter.mapModel(tier, cfg) }));
-  const missing = mapped.filter(({ model }) => !list.some((m) => m.id === model));
+  const isListed = adapter.isListed ?? ((model) => list.some((m) => m.id === model));
+  const missing = mapped.filter(({ model }) => !isListed(model, list));
   if (missing.length === 0) {
     return result('pass', `${mapped.map((m) => m.model).join(', ')} listed`);
   }

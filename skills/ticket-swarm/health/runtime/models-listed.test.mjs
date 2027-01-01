@@ -65,6 +65,18 @@ test('a missing override ID names the overridden tier and the ID it maps to', (t
   );
 });
 
+test('an Antigravity list of effort forms holds the mapped base IDs', (t) => {
+  const cfg = { swarm: { provider: 'antigravity' } };
+  const root = rootOf(t, cfg);
+  const models = listFor('antigravity', [
+    { id: 'gemini-4-hydrogen-low', name: 'Hydrogen (Low)' },
+    { id: 'gemini-4-neon-xhigh', name: 'Neon (XHigh)' },
+    { id: 'gemini-4-carbon-high', name: 'Carbon (High)' },
+  ]);
+  const outcome = outcomeOf(modelsListed(root, cfg, { models }), root, 'antigravity');
+  assert.equal(outcome.status, 'pass', outcome.detail);
+});
+
 test('a Provider with no list skips', (t) => {
   const cfg = { swarm: {} };
   const root = rootOf(t, cfg);
