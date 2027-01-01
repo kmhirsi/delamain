@@ -69,8 +69,8 @@ fi
 
 CORES=$($SUDO docker info --format '{{.NCPU}}')
 MEMORY=$($SUDO docker info --format '{{.MemTotal}}' | awk '{print int($1/1048576)}')
-CPUS=$CORES
-[ "$CORES" -le 4 ] || CPUS=$((CORES - 2))
+CPUS=$((CORES * 4 / 5))
+[ "$CPUS" -ge 1 ] || CPUS=1
 SPARE=$((MEMORY / 4))
 [ "$SPARE" -le 2048 ] || SPARE=2048
 LIMIT=$((MEMORY - SPARE))

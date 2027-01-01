@@ -47,10 +47,58 @@ export function jobsFrom(env, cpus) {
   if (/^[1-9]\d*$/u.test(raw) && Number.isSafeInteger(Number(raw))) {
     return Number(raw);
   }
-  return Math.max(1, onCi(env) ? cpus : cpus * 2);
+  return onCi(env) ? Math.max(1, cpus) : usableCpus(cpus);
 }
 
-export const BUSY_TARGET = 0.95;
+export const CPU_SHARE = 0.8;
+export const usableCpus = (cpus) => Math.max(1, Math.floor(cpus * CPU_SHARE));
+
+export const BUSY_TARGET = CPU_SHARE;
+export const CI_BUSY_TARGET = 0.95;
+export const busyTargetOf = (env) => (onCi(env) ? CI_BUSY_TARGET : BUSY_TARGET);
+
+export const e2eJobsOf = (env, cpus) => {
+  const raw = String(env?.SWARM_TEST_E2E ?? '').trim();
+  if (/^[1-9]\d*$/u.test(raw) && Number.isSafeInteger(Number(raw))) {
+    return Number(raw);
+  }
+  return onCi(env) ? Infinity : Math.max(1, Math.floor(cpus / 6));
+};
+
+export function affinityCommand(platform, pid, count) {
+  const mask = (1n << BigInt(count)) - 1n;
+  if (platform === 'win32') {
+    const set = `(Get-Process -Id ${pid}).ProcessorAffinity = [IntPtr]${mask}`;
+    return ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', set]];
+  }
+  return platform === 'linux' ? ['taskset', ['-a', '-p', mask.toString(16), String(pid)]] : null;
+}
+
+export function holdCpus(
+  env,
+  {
+    platform = process.platform,
+    pid = process.pid,
+    cpus = cpuList().length,
+    free = availableParallelism(),
+    exec = execFileSync,
+  } = {},
+) {
+  const count = usableCpus(cpus);
+  if (onCi(env) || free <= count || cpus > 62) {
+    return null;
+  }
+  const command = affinityCommand(platform, pid, count);
+  if (!command) {
+    return null;
+  }
+  try {
+    exec(...command, { stdio: 'ignore', windowsHide: true });
+    return count;
+  } catch {
+    return null;
+  }
+}
 export const BROWSER_JOBS = 4;
 const BROWSER = /fixtures\/browser\.mjs|launchBrowser|playwright|phone-walk\.mjs/u;
 
@@ -189,6 +237,8 @@ export async function runFiles(
     load = cpuLoad(),
     sampleMs = SAMPLE_MS,
     browser = { is: () => false, cap: Infinity },
+    e2e = { is: () => false, cap: Infinity },
+    target = BUSY_TARGET,
     budgetMs = Infinity,
     priority = [],
     runs = () => 1,
@@ -281,6 +331,7 @@ export async function runFiles(
   let lowest = cap;
   let running = 0;
   let browsers = 0;
+  let ends = 0;
   let peak = 0;
   await new Promise((r) => setTimeout(r, sampleMs / 4));
   let busy = load.sample();
@@ -294,8 +345,11 @@ export async function runFiles(
     const fill = () => {
       const peers = runs();
       const browserCap = shareAmong(browser.cap, peers);
-      while (queue.length > 0 && admits({ running, cap: Math.min(cap, shareAmong(concurrency, peers)), busy })) {
-        const at = queue.findIndex((f) => browsers < browserCap || !browser.is(f));
+      const e2eCap = shareAmong(e2e.cap, peers);
+      const free = (f) => (browsers < browserCap || !browser.is(f)) && (ends < e2eCap || !e2e.is(f));
+      const room = () => ({ running, cap: Math.min(cap, shareAmong(concurrency, peers)), busy, target });
+      while (queue.length > 0 && admits(room())) {
+        const at = queue.findIndex(free);
         if (at < 0) {
           break;
         }
@@ -303,6 +357,8 @@ export async function runFiles(
         const heavy = browser.is(file);
         running += 1;
         browsers += heavy ? 1 : 0;
+        const whole = e2e.is(file);
+        ends += whole ? 1 : 0;
         peak = Math.max(peak, running);
         busy += 1 / load.cpus;
         void one(file).then((ran) => {
@@ -310,6 +366,7 @@ export async function runFiles(
           lowest = Math.min(lowest, cap);
           running -= 1;
           browsers -= heavy ? 1 : 0;
+          ends -= whole ? 1 : 0;
           fill();
           finish();
         });
@@ -375,12 +432,16 @@ async function main(given) {
   const store = timesFile(root);
   const times = readJson(store) ?? {};
   const hashes = new Map(files.map((f) => [f, existsSync(f) ? contentHash(readFileSync(f, 'utf8')) : undefined]));
-  const concurrency = jobsFrom(process.env, availableParallelism());
+  const cpus = cpuList().length;
+  const concurrency = jobsFrom(process.env, cpus);
+  const e2eCap = e2eJobsOf(process.env, cpus);
+  const target = busyTargetOf(process.env);
   const heavy = new Set(files.filter(withBrowser));
   const first = firstCap(concurrency, true);
   const peers = joinRuns();
   process.on('exit', peers.leave);
   yieldToOthers();
+  const held = holdCpus(process.env);
   const { failed, slow, results, peak, lowest, again, unfinished } = await runFiles(files, {
     runs: peers.count,
     root,
@@ -390,6 +451,8 @@ async function main(given) {
     budgetMs,
     priority,
     browser: { is: (file) => heavy.has(file), cap: browserJobsFrom(process.env) },
+    e2e: { is: (file) => E2E.test(slashed(file)), cap: e2eCap },
+    target,
     expectedOf: (file) => expectedMs(file, times, hashes.get(file)),
   });
   peers.leave();
@@ -402,8 +465,14 @@ async function main(given) {
   console.log(`# files ${results.length}, passed ${passed}, failed ${results.length - passed}`);
   console.log(
     `# at most ${peak} of ${concurrency} files at once (the cap starts at ${first}, fell to ${lowest}); ` +
-      `${again} timed out and ran again alone; no more than ${browserJobsFrom(process.env)} files with a browser run together; no file starts while the CPUs are over ${BUSY_TARGET * 100}% busy`,
+      `${again} timed out and ran again alone; no more than ${browserJobsFrom(process.env)} files with a browser run together; no file starts while the CPUs are over ${target * 100}% busy`,
   );
+  if (Number.isFinite(e2eCap)) {
+    console.log(`# no more than ${e2eCap} end-to-end files run together`);
+  }
+  if (held) {
+    console.log(`# the run and what it starts are held to ${held} of ${cpus} CPUs`);
+  }
   for (const file of slow) {
     console.log(`warning: over ${SLOW_MS / 1000}s, make it an end-to-end test: ${file}`);
   }

@@ -12,6 +12,10 @@ import {
   BROWSER_JOBS,
   browserJobsFrom,
   BUSY_TARGET,
+  affinityCommand,
+  busyTargetOf,
+  e2eJobsOf,
+  holdCpus,
   OUT_OF_TIME,
   budgetOf,
   fastestFirst,
@@ -418,20 +422,20 @@ void test('progressLine prints a total line and a done line as one # swarm-progr
   assert.equal(done.trim().split('\n').length, 1);
 });
 
-void test('jobsFrom takes a whole number from 1 up, and any other value keeps twice the CPUs', () => {
+void test('jobsFrom takes a whole number from 1 up, and any other value keeps 80% of the CPUs', () => {
   assert.equal(jobsFrom({ SWARM_TEST_JOBS: '2' }, 8), 2);
   assert.equal(jobsFrom({ SWARM_TEST_JOBS: '16' }, 8), 16);
   for (const bad of ['0', '-1', 'abc', '', '1.5', undefined]) {
-    assert.equal(jobsFrom({ SWARM_TEST_JOBS: bad }, 8), 16, `value ${bad}`);
+    assert.equal(jobsFrom({ SWARM_TEST_JOBS: bad }, 8), 6, `value ${bad}`);
   }
-  assert.equal(jobsFrom({}, 8), 16);
-  assert.equal(jobsFrom({}, 1), 2);
+  assert.equal(jobsFrom({}, 24), 19);
+  assert.equal(jobsFrom({}, 1), 1);
 });
 
 void test('on CI jobsFrom keeps every CPU, and SWARM_TEST_JOBS still wins', () => {
   assert.equal(jobsFrom({ CI: 'true' }, 4), 4);
   assert.equal(jobsFrom({ CI: '1' }, 4), 4);
-  assert.equal(jobsFrom({ CI: 'false' }, 4), 8);
+  assert.equal(jobsFrom({ CI: 'false' }, 4), 3);
   assert.equal(jobsFrom({ CI: 'true', SWARM_TEST_JOBS: '2' }, 4), 2);
   assert.deepEqual(
     ['true', 'TRUE', '1', 'false', '0', '', undefined].map((CI) => onCi({ CI })),
@@ -761,4 +765,49 @@ test('a run lowers its priority below normal, and never raises a lower one', () 
   yieldToOthers(at(low));
   yieldToOthers(at(constants.priority.PRIORITY_LOW));
   assert.deepEqual(set, [low]);
+});
+
+void test('a local run takes 4 end-to-end files at once on 24 CPUs and stops at 80% busy, CI does neither', () => {
+  assert.equal(e2eJobsOf({}, 24), 4);
+  assert.equal(e2eJobsOf({}, 2), 1);
+  assert.equal(e2eJobsOf({ SWARM_TEST_E2E: '2' }, 24), 2);
+  assert.equal(e2eJobsOf({ CI: 'true' }, 4), Infinity);
+  assert.equal(busyTargetOf({}), 0.8);
+  assert.equal(busyTargetOf({ CI: 'true' }), 0.95);
+});
+
+void test('holdCpus keeps a local run to 80% of the CPUs, and leaves CI and a narrower run alone', () => {
+  const ran = [];
+  const on = (more) => ({ platform: 'linux', pid: 7, cpus: 24, free: 24, exec: (...args) => ran.push(args), ...more });
+  assert.equal(holdCpus({}, on()), 19);
+  assert.deepEqual(ran[0].slice(0, 2), ['taskset', ['-a', '-p', '7ffff', '7']]);
+  assert.match(affinityCommand('win32', 7, 19)[1].at(-1), /-Id 7\)\.ProcessorAffinity = \[IntPtr\]524287$/u);
+  assert.equal(holdCpus({ CI: 'true' }, on()), null);
+  assert.equal(holdCpus({}, on({ free: 4 })), null);
+  assert.equal(holdCpus({}, on({ platform: 'darwin' })), null);
+  assert.equal(ran.length, 1);
+});
+
+void test('runFiles runs at most e2e.cap end-to-end files at once', async (t) => {
+  const dir = tempDir(t);
+  const names = ['a', 'b', 'c'].map((n) => `${n}.e2e.test.mjs`);
+  for (const name of names) {
+    writeFileSync(
+      path.join(dir, name),
+      "import { test } from 'node:test';\ntest('t', () => new Promise((r) => setTimeout(r, 300)));\n",
+    );
+  }
+  const { failed, peak } = await runFiles(names, {
+    root: dir,
+    out: { write: () => true },
+    expectedOf: () => 1000,
+    margin: 20e3,
+    concurrency: 3,
+    first: 3,
+    load: { cpus: 4, sample: () => 0 },
+    sampleMs: 100,
+    e2e: { is: () => true, cap: 1 },
+  });
+  assert.equal(failed, false);
+  assert.equal(peak, 1);
 });
