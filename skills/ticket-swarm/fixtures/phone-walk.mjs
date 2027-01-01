@@ -13,7 +13,7 @@ const TARGET = 'web-mobile';
 const MINUTES = 20;
 
 export const WALKS = {
-  both: { themes: ['dark', 'light'], stories: ['answer', 'question', 'deny', 'allow-tray', 'codebase', 'lanes'] },
+  both: { films: true, themes: ['dark', 'light'], stories: ['answer', 'question', 'deny', 'allow-tray', 'codebase', 'lanes'] },
   plan: {
     themes: ['dark'],
     stories: [
@@ -120,13 +120,14 @@ async function problemsOf(out, theme, name) {
 
 export const WALK_MS = MINUTES * 60e3;
 
-export async function walkOnPhone(t, { themes, stories }) {
+export async function walkOnPhone(t, { themes, stories, films = false }) {
   const out = mkdtempSync(path.join(tmpdir(), 'phone-walk-'));
   t.after(() => rmSync(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   const real = path.join(HERE, '..', '..', '..', '.claude', 'journeys');
   const before = existsSync(real);
   const theme = themes.length === 1 ? ['--theme', themes[0]] : [];
-  const { code, said, broke } = await capture([...stories, '--target', TARGET, ...theme, '--out', out]);
+  const shots = films ? [] : ['--no-clips'];
+  const { code, said, broke } = await capture([...stories, '--target', TARGET, ...theme, ...shots, '--out', out]);
   assert.equal(code, 0, `capture ended with ${code}; its output ended:\n${said}`);
   const each = themes.flatMap((one) => stories.map((name) => problemsOf(out, one, name)));
   const problems = (await Promise.all(each)).flat();
