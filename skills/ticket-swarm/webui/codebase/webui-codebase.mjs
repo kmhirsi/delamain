@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { architectureOf, readArchitecture, READER, recordArchitecture } from '../../health/architecture-record.mjs';
 import { runCoverage } from '../../health/coverage-record.mjs';
-import { execFile, lensesOf, notesOf, recordsAt } from '../../health/index.mjs';
+import { execBeside, lensesOf, notesOf, recordsAt } from '../../health/index.mjs';
 import { guard, reply } from '../server/webui-http.mjs';
 import { git } from '../model/webui-git.mjs';
 import { checkoutOf } from '../../health/architecture/checkout.mjs';
@@ -34,8 +34,8 @@ async function shaOf(root, exec, ref) {
   }
 }
 
-export const commitArchitecture = (root, { exec = execFile, sha, texts = {} }) =>
-  exec === execFile && sha
+export const commitArchitecture = (root, { exec = execBeside, sha, texts = {} }) =>
+  exec === execBeside && sha
     ? builder.call('buildCommit', root, sha, texts)
     : architectureOf(root, { exec, sha: sha ?? undefined, texts });
 
@@ -43,7 +43,7 @@ async function makeSnapshot(root, exec, sha, checkout) {
   if (sha && !checkout) {
     return commitArchitecture(root, { exec, sha });
   }
-  return exec === execFile
+  return exec === execBeside
     ? builder.call('buildCheckout', root, checkout)
     : recordArchitecture({ root, exec, checkout });
 }
@@ -65,7 +65,7 @@ function unknownBranch(branch) {
   return error;
 }
 
-async function readCodebase(root, { exec = execFile, branch = null } = {}) {
+async function readCodebase(root, { exec = execBeside, branch = null } = {}) {
   if (branch !== null && !(await branchesOf(root))?.branches.some((one) => one.name === branch)) {
     throw unknownBranch(branch);
   }
@@ -129,7 +129,7 @@ export async function branchesOf(root) {
 
 export async function headOf(root) {
   const head = await branchesOf(root);
-  return head && { ...head, work: (await checkoutOf(root, head.sha))?.stamp ?? head.sha };
+  return head && { ...head, work: (await checkoutOf(root, head.sha, execBeside))?.stamp ?? head.sha };
 }
 
 export function branchesRoute({ root }) {
@@ -159,7 +159,7 @@ export function servedOf(root, snapshot, branch = null) {
   };
 }
 
-export function codebaseRoute({ root, exec = execFile }) {
+export function codebaseRoute({ root, exec = execBeside }) {
   return async ({ res, url }) => {
     try {
       const branch = url?.searchParams.get('branch') || null;
