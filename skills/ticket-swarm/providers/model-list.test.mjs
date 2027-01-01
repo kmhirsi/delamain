@@ -67,6 +67,29 @@ test('a rejected list leaves models null and does not throw', async () => {
   assert.equal(cachedModels(a, {}, { now: () => 0, list: failing }).models, null);
 });
 
+test('a list that failed is asked for again after a minute, not at every call', async () => {
+  const a = adapter();
+  let t = 0;
+  let calls = 0;
+  const list = async () => {
+    calls += 1;
+    return calls === 1 ? failing() : null;
+  };
+  const opts = { now: () => t, list };
+  cachedModels(a, {}, opts);
+  await settle();
+  t = 30e3;
+  cachedModels(a, {}, opts);
+  assert.equal(calls, 1);
+  t = 61e3;
+  cachedModels(a, {}, opts);
+  await settle();
+  assert.equal(calls, 2);
+  t = 90e3;
+  cachedModels(a, {}, opts);
+  assert.equal(calls, 2, 'no list is a failure too');
+});
+
 test('an adapter without listModels always gives null', async () => {
   const a = adapter({ listModels: undefined });
   let calls = 0;

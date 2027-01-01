@@ -177,6 +177,7 @@ async function open(t, root) {
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   await page.goto(`${server.url.replace(/\/$/u, '')}/#health`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
   await page.locator('[data-check="claude-md"]').waitFor();

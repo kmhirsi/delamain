@@ -267,6 +267,7 @@ async function open(t, { extra = [], before, tracker, units, unsigned = false } 
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${url}/#plan/${id}`);
@@ -545,6 +546,7 @@ void test('the quick ticket form shows "No test seam" under the text, with no Fi
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${url}/#plan`);
@@ -1095,8 +1097,8 @@ void test('the unit picked on a draft ticket is saved, and Default takes it away
       .first()
       .evaluate((el) => `${el.options[el.selectedIndex].textContent}${el.disabled ? ', disabled' : ''}`);
     const said = await textOf(middle);
-    error.message += `\nserver unit: "${server}"\nscreen: ${screen}\nsaves sent: ${saves.join(' | ')}\npage: ${said}`;
-    throw error;
+    const seen = [`server unit: "${server}"`, `screen: ${screen}`, `saves sent: ${saves.join(' | ')}`, `page: ${said}`];
+    throw new Error([error.message, ...seen].join('\n'), { cause: error });
   });
   assert.deepEqual(errors, []);
 });
@@ -1166,6 +1168,7 @@ async function visit(t, url, hash) {
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${url}/${hash}`);

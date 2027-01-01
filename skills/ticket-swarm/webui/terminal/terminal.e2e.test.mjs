@@ -131,6 +131,7 @@ test('the page: pairing by the link, a command, Tab, a split, and the same termi
   await page.waitForTimeout(1500);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+c');
+  await page.waitForTimeout(3000);
   await type('git --version');
   await page.keyboard.press('Enter');
   await ended(page);

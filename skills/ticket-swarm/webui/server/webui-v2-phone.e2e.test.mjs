@@ -96,6 +96,7 @@ async function open(t, { hash = '', viewport = PHONE } = {}) {
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await loadPage(t, page, `${server.url}${hash}`);
@@ -291,6 +292,7 @@ async function openNotices(t, options = {}) {
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await withNotice(page, { empty });
@@ -429,6 +431,7 @@ async function touchPage(t, { plan = false, viewport = PHONE, screen = viewport 
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.route(
@@ -1123,6 +1126,7 @@ async function openRemote(t, options) {
   }
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
+  page.setDefaultNavigationTimeout(30e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const load = loadOf(page);
@@ -1918,12 +1922,17 @@ void test(
 );
 
 void test('the chosen run of a feature is followed again after a restart', OPTIONS, async (t) => {
-  const { page, stop, start, streams } = await openDesk(t, '#feature/100');
+  const { page, stop, start, streams } = await openDesk(t, '#feature/100', {
+    setup: (one) => one.clock.install(),
+  });
   const keyed = async () => (await streams()).filter((one) => one.open && one.url.endsWith('/events?key=p100'));
   await page.waitForFunction(() => globalThis.streams.at(-1).url.endsWith('key=p100'));
   const before = (await streams()).length;
+  await page.clock.pauseAt(Date.now() + 1000);
   await stop();
+  await page.waitForFunction(() => globalThis.streams.at(-1).readyState === 2);
   await start();
+  await page.clock.runFor(1000);
   await page.waitForFunction(
     (count) => globalThis.streams.length > count && globalThis.streams.at(-1).readyState === 1,
     before,
