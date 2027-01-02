@@ -16,6 +16,7 @@ export const MARGIN_SHARE = 2;
 export const marginMs = (expected, floor = MARGIN_MS) => Math.max(floor, Math.round(expected * MARGIN_SHARE));
 export const UNIT_EXPECTED_MS = 5 * SLOW_MS;
 export const E2E_EXPECTED_MS = 15 * SLOW_MS;
+export const LOCAL_FILE_CAP_MS = 10 * SLOW_MS;
 export const KEEP_RUNS = 5;
 export const KEEP_CONTENTS = 3;
 
@@ -242,6 +243,8 @@ export async function runFiles(
     budgetMs = Infinity,
     priority = [],
     runs = () => 1,
+    failFast = false,
+    capMs = Infinity,
   },
 ) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'NODE_TEST_CONTEXT'));
@@ -256,11 +259,20 @@ export async function runFiles(
   const again = [];
   let doneMs = 0;
   out.write(`${progressLine({ total: files.length, totalMs: files.reduce((sum, f) => sum + expectedOf(f), 0) })}\n`);
+  const halt = () => {
+    halted = true;
+    unfinished += queue.length;
+    queue.length = 0;
+    again.length = 0;
+    for (const child of live) {
+      killTree(child);
+    }
+  };
   const one = (file, alone = false) =>
     new Promise((resolve) => {
       const expected = expectedOf(file);
       const allowance = marginMs(expected, margin);
-      const limit = (expected + allowance) * (alone ? 2 : 1);
+      const limit = Math.min((expected + allowance) * (alone ? 2 : 1), capMs);
       const start = Date.now();
       const child = spawn(process.execPath, ['--test', '--test-reporter=spec', file], {
         cwd: root,
@@ -292,7 +304,7 @@ export async function runFiles(
         }
         const ms = Date.now() - start;
         const passed = !over && code === 0;
-        if (over && !alone) {
+        if (over && !alone && !failFast) {
           out.write(
             `↻ ${slashed(file)} timed out after ${Math.round(limit / 1000)}s ` +
               `(expected ${Math.round(expected / 1000)}s + ${Math.round(allowance / 1000)}s); it runs again alone at the end\n`,
@@ -305,27 +317,21 @@ export async function runFiles(
         if (over) {
           report +=
             `test at ${slashed(file)}:1:1\n` +
-            `✖ ${slashed(file)} timed out again after ${Math.round(limit / 1000)}s, alone; it was stopped\n`;
+            (alone
+              ? `✖ ${slashed(file)} timed out again after ${Math.round(limit / 1000)}s, alone; it was stopped\n`
+              : `✖ ${slashed(file)} timed out after ${Math.round(limit / 1000)}s; it was stopped\n`);
         }
         out.write(report.endsWith('\n') ? report : `${report}\n`);
         results.push(alone ? { file, ms, passed, alone } : { file, ms, passed });
         doneMs += expected;
         out.write(`${progressLine({ done: results.length, doneMs, file: slashed(file), ok: passed })}\n`);
         resolve({ ms, expected, over });
+        if (failFast && !passed) {
+          halt();
+        }
       });
     });
-  const budget = setTimeout(
-    () => {
-      halted = true;
-      unfinished += queue.length;
-      queue.length = 0;
-      again.length = 0;
-      for (const child of live) {
-        killTree(child);
-      }
-    },
-    Number.isFinite(budgetMs) ? budgetMs : 2 ** 31 - 1,
-  );
+  const budget = setTimeout(halt, Number.isFinite(budgetMs) ? budgetMs : 2 ** 31 - 1);
   budget.unref();
   let cap = Math.min(concurrency, first);
   let lowest = cap;
@@ -389,7 +395,9 @@ export async function runFiles(
 
 export const OUT_OF_TIME = 3;
 
-export function budgetOf(args) {
+export function budgetOf(given) {
+  const passes = given.includes('--budget-passes');
+  const args = given.filter((arg) => arg !== '--budget-passes');
   const at = args.indexOf('--budget');
   const seconds = at < 0 ? Number.NaN : Number(args[at + 1]);
   const withoutBudget = at < 0 ? args : args.filter((_, i) => i !== at && i !== at + 1);
@@ -398,7 +406,7 @@ export function budgetOf(args) {
   const end = from < 0 ? -1 : stop < 0 ? withoutBudget.length : stop;
   const rest = from < 0 ? withoutBudget : [...withoutBudget.slice(0, from), ...withoutBudget.slice(end)];
   const first = from < 0 ? [] : withoutBudget.slice(from + 1, end);
-  return { rest, first, budgetMs: seconds > 0 ? seconds * 1000 : Infinity };
+  return { rest, first, budgetMs: seconds > 0 ? seconds * 1000 : Infinity, passes };
 }
 
 const withBrowser = (f) => existsSync(f) && launchesBrowser(readFileSync(f, 'utf8'));
@@ -410,6 +418,7 @@ async function main(given) {
     rest: args,
     budgetMs,
     first: priority,
+    passes,
   } = budgetOf(at < 0 ? given : given.filter((_, i) => i !== at && i !== at + 1));
   const root = path.resolve(import.meta.dirname, '..');
   process.chdir(root);
@@ -450,6 +459,8 @@ async function main(given) {
     first,
     budgetMs,
     priority,
+    failFast: !onCi(process.env),
+    capMs: onCi(process.env) ? Infinity : LOCAL_FILE_CAP_MS,
     browser: { is: (file) => heavy.has(file), cap: browserJobsFrom(process.env) },
     e2e: { is: (file) => E2E.test(slashed(file)), cap: e2eCap },
     target,
@@ -476,13 +487,21 @@ async function main(given) {
   for (const file of slow) {
     console.log(`warning: over ${SLOW_MS / 1000}s, make it an end-to-end test: ${file}`);
   }
-  if (unfinished > 0) {
+  if (failed && unfinished > 0) {
+    console.log(
+      `\n!!! STOPPED AT THE FIRST FAILURE: ${unfinished} of ${files.length} test files not run to the end. !!!`,
+    );
+  } else if (unfinished > 0) {
     console.log(
       `\n!!! OUT OF TIME: the budget of ${budgetMs / 1000} s ended with ${unfinished} of ${files.length} test files not run to the end. CI runs them. !!!`,
     );
   }
   if (failed) {
     process.exitCode = 1;
+  } else if (unfinished > 0 && passes) {
+    console.error(
+      `[tests] !!! OUT OF TIME: passed with ${unfinished} of ${files.length} test files not run to the end. CI runs them. !!!`,
+    );
   } else if (unfinished > 0) {
     process.exitCode = OUT_OF_TIME;
   }

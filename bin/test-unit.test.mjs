@@ -208,6 +208,34 @@ void test('runFiles stops a file that runs over its time limit, fails, and names
   ]);
 });
 
+void test('runFiles with failFast stops at a file over its cap, with no second run', async (t) => {
+  const dir = tempDir(t);
+  const head = "import { test } from 'node:test';\n";
+  writeFileSync(
+    path.join(dir, 'hung.test.mjs'),
+    `${head}test('leaks a timer', () => { setInterval(() => {}, 1000); });\n`,
+  );
+  writeFileSync(path.join(dir, 'next.test.mjs'), `${head}test('passes', () => {});\n`);
+  let report = '';
+  const out = { write: (text) => (report += text) };
+  const { failed, again, unfinished, results } = await runFiles(['hung.test.mjs', 'next.test.mjs'], {
+    root: dir,
+    out,
+    expectedOf: (file) => (file.startsWith('hung') ? 50e3 : 1),
+    concurrency: 1,
+    failFast: true,
+    capMs: 2000,
+  });
+  assert.equal(failed, true);
+  assert.equal(again, 0);
+  assert.equal(unfinished, 1);
+  assert.match(report, /✖ hung\.test\.mjs timed out after 2s; it was stopped/u);
+  assert.deepEqual(
+    results.map((x) => x.file),
+    ['hung.test.mjs'],
+  );
+});
+
 void test('runFiles stops at its budget: the files it cut are unfinished, not failed', async (t) => {
   const dir = tempDir(t);
   const head = "import { test } from 'node:test';\n";
@@ -239,13 +267,21 @@ void test('budgetOf takes --budget seconds and the --first files out of the argu
     rest: ['--only', 'a.test.mjs'],
     first: [],
     budgetMs: 300e3,
+    passes: false,
   });
-  assert.deepEqual(budgetOf(['--all']), { rest: ['--all'], first: [], budgetMs: Infinity });
+  assert.deepEqual(budgetOf(['--all']), { rest: ['--all'], first: [], budgetMs: Infinity, passes: false });
   assert.equal(budgetOf(['--budget', 'x']).budgetMs, Infinity);
   assert.deepEqual(budgetOf(['--first', 'a.test.mjs', 'b.test.mjs', '--budget', '60']), {
     rest: [],
     first: ['a.test.mjs', 'b.test.mjs'],
     budgetMs: 60e3,
+    passes: false,
+  });
+  assert.deepEqual(budgetOf(['--first', 'a.test.mjs', '--budget-passes']), {
+    rest: [],
+    first: ['a.test.mjs'],
+    budgetMs: Infinity,
+    passes: true,
   });
   assert.equal(OUT_OF_TIME, 3);
 });

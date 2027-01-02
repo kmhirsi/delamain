@@ -13,7 +13,7 @@ export function routed(findings, workers, back) {
   return r.length > 0 ? r : workers;
 }
 
-function findingLine(f, i) {
+export function findingLine(f, i) {
   const at = f.line ? `:${f.line}` : '';
   const acceptance = f.acceptance ? ` (acceptance: ${f.acceptance})` : '';
   const repeat = f.repeat ? ' [REPEATED: add a test that proves the fix]' : '';

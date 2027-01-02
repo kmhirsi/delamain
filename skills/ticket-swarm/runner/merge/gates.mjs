@@ -10,8 +10,8 @@ import { gateProgress, lineSplitter } from './gate-progress.mjs';
 import { softOrHardFail, tierName } from '../ladder/ladder.mjs';
 import { hostFreeEnv } from '../run-files/hidden.mjs';
 import { RUN_ENV, runnerWaits, testSlots } from '../commands/lockrecord.mjs';
-import { sh, git } from '../run-files/proc.mjs';
-import { reviewParts, partTask, mergeReviews, shotCommand } from './review.mjs';
+import { sh, git, gitOk } from '../run-files/proc.mjs';
+import { reviewParts, partTask, earlierTask, mergeReviews, shotCommand } from './review.mjs';
 import { REVIEW_SCHEMA } from '../loop/schemas.mjs';
 import { fixtureTask, lookChecks, lookTask, mockupLines, uiCheck, withLook } from './ui-review.mjs';
 import { mayWeaken, WEAKENED, weakenedIn, weakenedTail } from './weakened.mjs';
@@ -286,7 +286,7 @@ export class SwarmGates extends SwarmWorktrees {
     this.machineNews(n, r.err);
     let flaky = [];
     let how = 'alone';
-    if (r.code !== 0 && heavy) {
+    if (r.code !== 0 && heavy && this.sw.retryFailed !== false) {
       let failed = `${r.out}${r.err}`;
       const retest = retestAt(p, this.sw.retest);
       let named = failedTestFiles(failed, p);
@@ -335,7 +335,7 @@ export class SwarmGates extends SwarmWorktrees {
   }
 
   machineNews(n, text) {
-    for (const [, news] of String(text ?? '').matchAll(/^\[machines\] !!! (.+) !!!\s*$/gmu)) {
+    for (const [, news] of String(text ?? '').matchAll(/^\[(?:machines|tests)\] !!! (.+) !!!\s*$/gmu)) {
       this.emit(`#${n} ${news}`);
     }
   }
@@ -446,8 +446,9 @@ export class SwarmGates extends SwarmWorktrees {
     if (mockups.length > 0) {
       return this.uiReview({ n, issue, cwd, tier, stage, mockups });
     }
+    const since = this.sinceReview(n, stage, cwd);
     const parts = reviewParts(
-      git(cwd, 'diff', '--numstat', '--no-renames', `${this.baseOf(n)}...HEAD`),
+      since?.numstat ?? git(cwd, 'diff', '--numstat', '--no-renames', `${this.baseOf(n)}...HEAD`),
       stage.splitAbove ?? this.sw.reviewMaxLines,
     );
     const total = Math.max(parts.length, 1);
@@ -458,7 +459,8 @@ export class SwarmGates extends SwarmWorktrees {
     const reviews = [];
     for await (const k of loopWhile((at) => at * 3 < jobs.length)) {
       const batch = jobs.slice(k * 3, k * 3 + 3).map(async ({ a, index }) => {
-        const extra = this.reviewTask(n, ran) + this.shotLine(n) + partTask(parts, index);
+        const earlier = since ? earlierTask(since.findings, parts, index) : '';
+        const extra = this.reviewTask(n, ran, since?.head) + earlier + this.shotLine(n) + partTask(parts, index);
         const prompt = this.facts({ n, issue, role: 'reviewer', tier, extra });
         const own = a.agent === `swarm-${a.role}` ? '' : a.role;
         const part = [own, total > 1 ? index + 1 : 0].filter(Boolean).join('-') || 0;
@@ -472,6 +474,18 @@ export class SwarmGates extends SwarmWorktrees {
       reviews.push(...settled.map((r) => r.value));
     }
     return mergeReviews(reviews);
+  }
+
+  sinceReview(n, stage, cwd) {
+    const last = this.t(n).reviewed?.[stage.id];
+    if (!last || !gitOk(cwd, 'merge-base', '--is-ancestor', last.head, 'HEAD')) {
+      return null;
+    }
+    const names = (range) => git(cwd, 'diff', '--name-only', '--no-renames', range).split('\n').filter(Boolean);
+    const base = this.baseOf(n);
+    const files = [...new Set([...names(`${base}...HEAD`), ...names(`${base}...${last.head}`)])];
+    const numstat = git(cwd, 'diff', '--numstat', '--no-renames', last.head, 'HEAD', '--', ...files);
+    return numstat && files.length > 0 ? { ...last, numstat } : null;
   }
 
   shotLine(n) {
@@ -545,17 +559,23 @@ export class SwarmGates extends SwarmWorktrees {
     return this.pipelineOf(n).stages.find((s) => s.kind === 'review');
   }
 
-  reviewTask(n, ran) {
+  reviewTask(n, ran, since) {
     const passed = ran ? ran.map((c) => `"${c}"`).join(', ') : this.gatesList();
-    const full = (this.sw.checks ?? []).map((c) => `"${c}"`).filter((c) => !passed.includes(c));
-    const listed = [passed, ...full].filter(Boolean).join(', ');
-    const gates = listed
-      ? `Already run, do not run: ${listed}. The runner runs these itself: its repo gates on this HEAD passed, and it runs the full suite.\n`
+    const rest = [...(this.sw.ticketChecks ?? []), ...(this.sw.checks ?? [])]
+      .map((c) => `"${c}"`)
+      .filter((c) => !passed.includes(c));
+    const already = passed ? `Already run on this HEAD, do not run: ${passed}. These repo gates passed.\n` : '';
+    const later = rest.length
+      ? `Also do not run: ${[...new Set(rest)].join(', ')}. The runner runs these itself, after your review or at the end of the feature.\n`
       : '';
+    const gates = `${already}${later}`;
     const done = `${gates}Skip any ticket check that equals a command already run or contains \`npm test\`, and do not report it in \`skipped\`. Run only the ticket's other checks.\n`;
     const tag = this.t(n).noTests
       ? 'The ticket says Tests: none. Tag every finding coder.'
       : 'Tag each finding with the role whose branch must fix it: tester for test files, coder for everything else.';
-    return `Review: git diff ${this.baseOf(n)}...HEAD in your worktree. Do not edit, stage or commit.\n${done}${tag}\n`;
+    const what = since
+      ? `Re-review: you already reviewed this branch at ${since}. Review only what changed since, with git diff ${since} HEAD on the changed files named below. Check that your earlier findings are fixed, and that the new changes are sound and break no acceptance item. Do not review the rest of the ticket again.`
+      : `Review: git diff ${this.baseOf(n)}...HEAD`;
+    return `${what}${since ? '' : ' in your worktree.'} Do not edit, stage or commit.\n${done}${tag}\n`;
   }
 }

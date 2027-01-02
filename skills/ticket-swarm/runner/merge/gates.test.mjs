@@ -295,17 +295,22 @@ void test('this repo runs unit tests and the touched end-to-end files in a ticke
   const { swarm } = JSON.parse(
     readFileSync(path.join(import.meta.dirname, '..', '..', '..', '..', 'docs', 'agents', 'board.json'), 'utf8'),
   );
-  const unit = 'npm run test:unit -- {e2e}';
-  assert.ok(swarm.checks.includes('npm test'));
+  const unit = 'npm run test:unit -- --budget 480 --budget-passes {e2e} --first {e2e}';
+  const full = 'npm test -- --budget 480 --budget-passes';
+  assert.ok(swarm.checks.includes(full));
+  assert.ok(swarm.rerun.includes(full));
   assert.deepEqual(
     swarm.ticketChecks,
-    swarm.checks.map((c) => (c === 'npm test' ? unit : c)),
+    swarm.checks.map((c) => (c === full ? unit : c)),
   );
   assert.ok(swarm.rerun.includes(unit));
   const e2e = new RegExp(swarm.e2e, 'u');
   assert.match('skills/ticket-swarm/runner/guard.e2e.test.mjs', e2e);
   assert.doesNotMatch('skills/ticket-swarm/runner/merge/gates.test.mjs', e2e);
-  assert.deepEqual(swarm.affected, { [unit]: 'node bin/test-unit.mjs --only {files} {e2e}' });
+  assert.deepEqual(swarm.affected, {
+    [unit]: 'node bin/test-unit.mjs --only --budget 480 --budget-passes {files} {e2e} --first {e2e}',
+  });
+  assert.equal(swarm.retryFailed, false);
 });
 
 void test('gateEnv carries SWARM_TEST_JOBS only when files is set', (t) => {

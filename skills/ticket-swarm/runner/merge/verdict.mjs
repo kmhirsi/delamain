@@ -33,6 +33,9 @@ export class SwarmVerdict extends SwarmOptimize {
       this.emit(`#${n} reviewer changed the worktree; reset`);
       git(merge, 'reset', '--hard', head);
     }
+    if (stage && rv.kind !== 'blocked' && !rv.unfinished) {
+      T.reviewed = { ...T.reviewed, [stage.id]: { head, findings: rv.findings } };
+    }
     if (rv.verdict === 'FAIL') {
       this.logRow(n, tier, rv);
     }

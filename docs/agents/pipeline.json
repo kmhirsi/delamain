@@ -16,12 +16,23 @@
       "conflict": "owner",
       "resolver": "swarm-merger"
     },
-    { "id": "gates", "kind": "gates", "fail": "soft" },
+    {
+      "id": "gates",
+      "kind": "gates",
+      "commands": ["npm run check", "node skills/ticket-swarm/health/suppressions.mjs"],
+      "fail": "soft"
+    },
     {
       "id": "review",
       "kind": "review",
       "agents": [{ "role": "reviewer", "agent": "swarm-reviewer" }],
       "fail": "hard"
+    },
+    {
+      "id": "tests",
+      "kind": "gates",
+      "commands": ["npm run test:unit -- --budget 480 --budget-passes {e2e} --first {e2e}"],
+      "fail": "soft"
     },
     { "id": "land", "kind": "land" }
   ],

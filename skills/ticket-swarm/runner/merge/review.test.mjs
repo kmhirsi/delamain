@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { SwarmGates } from './gates.mjs';
@@ -36,15 +36,24 @@ const UNIT = 'node tools/unit.mjs';
 const LINT = 'node tools/lint.mjs';
 const FULL = 'node tools/full-suite.mjs';
 
-async function reviewerPrompt(t, { body = '', ran, shot } = {}) {
+async function reviewerPrompt(t, { body = '', ran, shot, reviewed } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-review-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const run = (...args) => execFileSync('git', args, { cwd: root, windowsHide: true });
   run('init', '-q');
   run('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'base');
   run('branch', 'base');
+  const add = (file) => {
+    writeFileSync(path.join(root, file), 'x\n');
+    run('add', file);
+    run('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', file);
+  };
+  add('first.mjs');
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true }).trim();
+  add('fix.mjs');
   const prompts = [];
-  const T = { rounds: 1, rows: [], findings: [] };
+  const last = reviewed?.(head);
+  const T = { rounds: 1, rows: [], findings: [], ...(last && { reviewed: { review: last } }) };
   const sw = { locked: [], coAuthor: {}, ticketChecks: [UNIT], checks: [LINT, FULL], reviewMaxLines: 1000, shot };
   const self = Object.assign(Object.create(SwarmGates.prototype), {
     root,
@@ -85,6 +94,29 @@ void test('the reviewer prompt names the gate commands also when no gate stage p
   for (const cmd of [UNIT, LINT, FULL]) {
     assert.ok(prompt.includes(cmd), `the prompt should name "${cmd}":\n${prompt}`);
   }
+});
+
+void test('a gate that runs after the review is not named as passed', async (t) => {
+  const prompt = await reviewerPrompt(t, { ran: [LINT] });
+  const passed = prompt.split('\n').find((line) => line.startsWith('Already run on this HEAD'));
+  assert.ok(passed.includes(LINT), passed);
+  assert.ok(!passed.includes(UNIT) && !passed.includes(FULL), passed);
+  assert.match(prompt, /Also do not run: [^\n]*unit\.mjs[^\n]*after your review/u);
+});
+
+void test('a later round gives the reviewer its findings and only the changes since its last review', async (t) => {
+  const findings = [{ file: 'first.mjs', line: 1, problem: 'the limit is off by one' }];
+  const prompt = await reviewerPrompt(t, { reviewed: (head) => ({ head, findings }) });
+  assert.match(prompt, /^Re-review: [^\n]* git diff [0-9a-f]{40} HEAD /mu);
+  assert.match(prompt, /first\.mjs:1 the limit is off by one/u);
+  assert.match(prompt, /<files>\nfix\.mjs\n<\/files>/u);
+  assert.ok(!prompt.includes('base...HEAD'), prompt);
+});
+
+void test('a last review of a commit that is no longer in the branch gives a full review', async (t) => {
+  const prompt = await reviewerPrompt(t, { reviewed: () => ({ head: '0'.repeat(40), findings: [] }) });
+  assert.match(prompt, /Review: git diff base\.\.\.HEAD/u);
+  assert.doesNotMatch(prompt, /Re-review/u);
 });
 
 void test('with npm test in the ticket Checks, the reviewer is told to skip it', async (t) => {

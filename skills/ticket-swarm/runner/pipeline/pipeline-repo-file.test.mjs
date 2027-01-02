@@ -15,28 +15,35 @@ const withoutProfiles = (pipeline) => {
   return rest;
 };
 
+const rest = (p) => ({ ...withoutProfiles(p), stages: p.stages.filter((s) => s.kind !== 'gates') });
+
 test('the repo has a pipeline file at docs/agents/pipeline.json with version 1', () => {
   assert.equal(existsSync(FILE), true);
   const raw = JSON.parse(readFileSync(FILE, 'utf8'));
   assert.equal(raw.version, 1);
 });
 
-test('the file leaves out commands, rerun, splitAbove and ladder, so board.json still supplies them', () => {
+test('the file leaves out rerun, splitAbove and ladder, so board.json still supplies them', () => {
   const raw = JSON.parse(readFileSync(FILE, 'utf8'));
   assert.equal('ladder' in raw, false);
   for (const stage of raw.stages) {
-    assert.equal('commands' in stage, false, `stage ${stage.id} has commands`);
     assert.equal('rerun' in stage, false, `stage ${stage.id} has rerun`);
     assert.equal('splitAbove' in stage, false, `stage ${stage.id} has splitAbove`);
   }
 });
 
-test('without profiles, the pipeline of the file equals the default of board.json', () => {
+test('the two gate stages run exactly the ticket checks of board.json', () => {
   const sw = boardSwarm();
-  assert.deepEqual(withoutProfiles(loadPipeline(ROOT, sw)), withoutProfiles(defaultPipeline(sw)));
+  const commands = loadPipeline(ROOT, sw).stages.flatMap((s) => (s.kind === 'gates' ? s.commands : []));
+  assert.deepEqual(commands.toSorted(), sw.ticketChecks.toSorted());
 });
 
-test('the stages are the built-in default: build, merge, gates, review, land', () => {
+test('apart from the gate stages, the pipeline of the file equals the default of board.json', () => {
+  const sw = boardSwarm();
+  assert.deepEqual(rest(loadPipeline(ROOT, sw)), rest(defaultPipeline(sw)));
+});
+
+test('the stages are build, merge, gates, review, tests, land: the slow tests come after the review', () => {
   const { stages } = loadPipeline(ROOT);
   assert.deepEqual(
     stages.map((s) => [s.id, s.kind]),
@@ -45,6 +52,7 @@ test('the stages are the built-in default: build, merge, gates, review, land', (
       ['merge', 'merge'],
       ['gates', 'gates'],
       ['review', 'review'],
+      ['tests', 'gates'],
       ['land', 'land'],
     ],
   );

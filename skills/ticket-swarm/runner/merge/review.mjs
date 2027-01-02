@@ -1,3 +1,5 @@
+import { findingLine } from '../loop/findings.mjs';
+
 export function reviewParts(numstat, maxLines) {
   const parts = [];
   let size = 0;
@@ -23,6 +25,19 @@ export function partTask(parts, index) {
       ? "You also run the ticket's other checks."
       : "This replaces any order to run checks: part 1 runs the ticket's checks, you do not.";
   return `The diff is split into ${parts.length} parts, one reviewer each. You are part ${index + 1}: review only the files below (read others only to understand them). Report an acceptance item as unmet only when your files show it. ${checks}\n<files>\n${parts[index].join('\n')}\n</files>\n`;
+}
+
+export function earlierTask(findings, parts, index) {
+  const mine = findings.filter((f) => {
+    const at = parts.findIndex((files) => files.includes(f.file));
+    return Math.max(at, 0) === index;
+  });
+  const files =
+    parts.length === 1 ? `Changed since your last review:\n<files>\n${parts[0].join('\n')}\n</files>\n` : '';
+  if (mine.length === 0) {
+    return `${files}Your last review left no finding for you to check.\n`;
+  }
+  return `${files}Your findings of the last review. Check that each one is fixed, and report one that is not with the same file and problem:\n${mine.map(findingLine).join('\n')}\n`;
 }
 
 export function shotCommand(swarm, out) {
