@@ -88,6 +88,7 @@ function turnEnv(parent, mode = 'orch', inbox = null) {
     SWARM_HEADLESS: '1',
     SWARM_ASK_KEY: `p${parent}`,
     MCP_TOOL_TIMEOUT: TOOL_TIMEOUT_MS[mode],
+    CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT: TOOL_TIMEOUT_MS[mode],
     CLAUDE_CODE_AUTO_COMPACT_WINDOW: ORCH_COMPACT_WINDOW,
   };
   if (inbox) {
