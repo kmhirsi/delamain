@@ -245,6 +245,7 @@ test('a real shell runs the program of that name, in the repo folder', { timeout
   const file = path.join(bin, windows ? 'agy.cmd' : 'agy');
   writeFileSync(file, windows ? '@echo off\r\necho stand-in> here.txt\r\n' : '#!/bin/sh\necho stand-in > here.txt\n');
   chmodSync(file, 0o755);
+  writeFileSync(path.join(home, '.profile'), `PATH='${bin}':$PATH\n`);
   const saved = { PATH: process.env.PATH, HOME: process.env.HOME };
   Object.assign(process.env, { PATH: `${bin}${path.delimiter}${saved.PATH}`, HOME: home });
   const shells = await findProfiles();
