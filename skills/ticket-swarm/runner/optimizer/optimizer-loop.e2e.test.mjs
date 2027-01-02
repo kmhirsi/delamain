@@ -129,3 +129,18 @@ void test('the runner writes a start event and an answer event of the optimizer'
   assert.equal(answer.reasons, KEEP.reason);
   assert.equal(answer.costUsd, 0.25);
 });
+
+void test('the optimizer prompt holds the findings of each round', OPTIONS, async (t) => {
+  const run = await runSwarm(t, {
+    optimizer: { failRounds: 1 },
+    script: (r) => {
+      if (r.role === 'optimizer') {
+        return { out: KEEP };
+      }
+      return r.role === 'reviewer' && r.index === 1 ? { out: fail } : null;
+    },
+  });
+  const [{ prompt }] = optimizerRuns(run);
+  assert.match(prompt, /Round 1 \(tier2 medium, ended at: review\):/, run.log);
+  assert.match(prompt, /- coder, large: source\.txt: half of the work is not done/, run.log);
+});

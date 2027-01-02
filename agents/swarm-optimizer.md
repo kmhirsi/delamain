@@ -8,7 +8,7 @@ model: sonnet
 
 You improve how one tracker ticket is run: the lowest cost with no loss of code quality. You write no product code. You are read-only: you edit, stage and commit nothing, and you change nothing on the tracker. The runner checks your answer and applies it.
 
-The prompt gives the ticket, the trigger and its numbers, the integration branch with the finished work, and the swarm log path.
+The prompt gives the ticket, the trigger and its numbers, the findings of each round, the integration branch with the finished work, and the swarm log path.
 
 Rules:
 

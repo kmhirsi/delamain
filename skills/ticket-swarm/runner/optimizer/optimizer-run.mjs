@@ -28,6 +28,22 @@ function numbersOf(T, { trigger, reason }) {
   };
 }
 
+const FINDING_CHARS = 600;
+
+const findingLine = ({ role, severity, text }) => {
+  const line = text.replace(/\s+/g, ' ').trim();
+  const short = line.length > FINDING_CHARS ? `${line.slice(0, FINDING_CHARS)}…` : line;
+  return `- ${[role, severity].filter(Boolean).join(', ')}: ${short}`;
+};
+
+function findingsOf(T) {
+  const rounds = (T.history ?? []).map(({ round, tier, stage, findings }) => {
+    const lines = findings.length > 0 ? findings.map(findingLine) : ['- no findings'];
+    return [`Round ${round} (${tierName(tier)}, ended at: ${stage ?? 'build'}):`, ...lines].join('\n');
+  });
+  return rounds.length > 0 ? `<findings>\n${rounds.join('\n')}\n</findings>\n` : '';
+}
+
 export class SwarmOptimize extends SwarmLand {
   tracker = null;
 
@@ -97,7 +113,7 @@ Base branch: ${this.baseOf(n)}
 Swarm log: ${this.sw.log ?? 'none'}
 The ticket runs at tier ${tierName(tier)}.
 ${facts.join('\n')}
-`;
+${findingsOf(this.t(n))}`;
   }
 
   applyPending(n) {
