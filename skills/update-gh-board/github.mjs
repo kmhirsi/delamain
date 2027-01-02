@@ -104,10 +104,12 @@ export function gh(args, options = {}) {
   }
 }
 
+const QUOTA_Q = '{rateLimit{remaining resetAt}}';
+
 export function graphqlQuota(exec = callGh) {
   try {
-    const { remaining, reset } = JSON.parse(exec(['api', 'rate_limit'])).resources.graphql;
-    return { remaining, resetAt: reset * 1000 };
+    const { remaining, resetAt } = JSON.parse(exec(['api', 'graphql', '-f', `query=${QUOTA_Q}`])).data.rateLimit;
+    return { remaining, resetAt: Date.parse(resetAt) };
   } catch {
     return null;
   }

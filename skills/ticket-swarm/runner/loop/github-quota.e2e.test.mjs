@@ -36,13 +36,13 @@ function tracker(remaining) {
     if (write) {
       return write.answer;
     }
-    if (args[1] === 'rate_limit') {
+    if (args.some((arg) => arg.includes('rateLimit'))) {
       const left = remaining.length > 1 ? remaining.shift() : remaining[0];
       if (left === null) {
         throw new Error('no network');
       }
-      const reset = Math.round((Date.now() + HOUR_MS) / 1000);
-      return JSON.stringify({ resources: { graphql: { remaining: left, reset } } });
+      const resetAt = new Date(Date.now() + HOUR_MS).toISOString();
+      return JSON.stringify({ data: { rateLimit: { remaining: left, resetAt } } });
     }
     const n = Number(args.find((arg) => /^n=\d+$/u.test(arg))?.slice(2));
     if (args[1] !== 'graphql' || !n) {
