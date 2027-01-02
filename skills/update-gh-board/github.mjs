@@ -103,6 +103,16 @@ export function gh(args, options = {}) {
     }
   }
 }
+
+export function graphqlQuota(exec = callGh) {
+  try {
+    const { remaining, reset } = JSON.parse(exec(['api', 'rate_limit'])).resources.graphql;
+    return { remaining, resetAt: reset * 1000 };
+  } catch {
+    return null;
+  }
+}
+
 export const repoRoot = (cwd = process.cwd()) =>
   path.dirname(run('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd }));
 
@@ -149,9 +159,11 @@ function pick(list, name, what) {
 const VALUES = `fieldValues(first:40){nodes{
   ... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{id}}}
   ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{id}}}}}`;
-const SYNC_FIELDS = `id number state
-  projectItems(first:20){nodes{id project{id} ${VALUES}}}
+const syncFields = (boards) => `id number state
+  projectItems(first:${boards}){nodes{id project{id} ${VALUES}}}
   blockedBy(first:50){nodes{number state}}`;
+const SYNC_FIELDS = syncFields(20);
+const CHILD_FIELDS = syncFields(5);
 const issueQuery = (fields) =>
   `query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){${fields}}}}`;
 const ISSUE_Q = issueQuery(`${SYNC_FIELDS} title body updatedAt
@@ -159,7 +171,7 @@ const ISSUE_Q = issueQuery(`${SYNC_FIELDS} title body updatedAt
   blocking(first:50){nodes{number}}
   subIssues(first:100){nodes{number state}}`);
 const SYNC_Q = issueQuery(`${SYNC_FIELDS}
-  subIssues(first:100){nodes{${SYNC_FIELDS}}}`);
+  subIssues(first:100){nodes{${CHILD_FIELDS}}}`);
 
 const valueOf = (node, fid) => node.fieldValues.nodes.find((v) => v.field && v.field.id === fid);
 
@@ -333,11 +345,14 @@ export function childrenPlanned(cfg, parent, { exec = gh } = {}) {
 export function sync(cfg, parent, { dry = false, exec = gh } = {}) {
   const read = readIssue(cfg, parent, { query: SYNC_Q, exec });
   const p = issueOf(cfg, read);
-  const report = { ready: [], inFlight: [], held: [], blocked: [], done: [], noPlanned: [], moves: [] };
+  const report = { ready: [], inFlight: [], held: [], blocked: [], done: [], noPlanned: [], human: [], moves: [] };
   for (const child of p.children.map((c) => issueOf(cfg, c))) {
     const is = child.item || dry ? child : ensureItem(cfg, child.n, { exec });
     const cur = is.item?.status ?? null;
     const planned = is.item?.planned ?? null;
+    if (is.state === 'OPEN' && planned === 'Human') {
+      report.human.push(is.n);
+    }
     let want;
     if (is.state !== 'OPEN') {
       want = 'Done';

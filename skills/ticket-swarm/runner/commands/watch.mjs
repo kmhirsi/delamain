@@ -6,7 +6,7 @@ import { readLanding } from '../merge/landing.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 import { logLines, unfinished } from '../run-files/runlog.mjs';
 
-export const WATCH_MATCH = 'NEED|STOP|denial|FINISHED|DONE|failed|not run|critical|PAUSED|RESUMED|PEER';
+export const WATCH_MATCH = 'NEED|STOP|denial|FINISHED|DONE|failed|not run|critical|PAUSED|RESUMED|PEER|GITHUB';
 
 const sizeOf = (file) => (existsSync(file) ? statSync(file).size : 0);
 

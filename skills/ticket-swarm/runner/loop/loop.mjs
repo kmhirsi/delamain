@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { getIssue, sync } from '../../../update-gh-board/board.mjs';
+import { getIssue, graphqlQuota, sync } from '../../../update-gh-board/board.mjs';
 import { readJson } from '../files.mjs';
 import { gc } from '../worktrees/gc.mjs';
 import { realDeps, runDemo } from '../demo/demo.mjs';
@@ -17,6 +17,8 @@ import { rankGroup } from './queue-order.mjs';
 import { runGraph } from './run-graph.mjs';
 import { SwarmTicket } from './ticket.mjs';
 import { loopWhile } from './loop-while.mjs';
+
+const GITHUB_RESERVE = 500;
 
 export function demoDue(state, issue, { on, head, siblings }) {
   if (!on || !head || issue.state !== 'OPEN' || issue.item?.planned !== 'Human') {
@@ -54,11 +56,14 @@ export class Swarm extends SwarmTicket {
       this.takeDrain();
       this.checkPause();
       this.followBase();
-      const idle = this.draining || this.paused;
+      const held = this.draining || this.paused;
+      const short = !held && this.githubShort();
+      const idle = held || short;
+      const ready = idle ? [] : this.readyTickets(parent, only);
       if (parent && !idle) {
         this.demoTick(parent, demos);
       }
-      const queue = idle ? [] : this.queue(this.readyTickets(parent, only), running, warned);
+      const queue = idle ? [] : this.queue(ready, running, warned);
       while (running.size < this.sw.slots && queue.length > 0) {
         this.checkPause();
         if (this.paused) {
@@ -68,7 +73,7 @@ export class Swarm extends SwarmTicket {
         running.set(n, this.runSlot(n, running));
       }
       this.joinPeers([...running.keys()]);
-      if (running.size === 0 && (this.draining || !this.paused)) {
+      if (running.size === 0 && (this.draining || !(this.paused || short))) {
         break;
       }
       const wait = new AbortController();
@@ -80,6 +85,20 @@ export class Swarm extends SwarmTicket {
     if (parent && !this.draining) {
       this.designJob(parent);
     }
+  }
+
+  githubShort() {
+    const quota = graphqlQuota();
+    const short = quota !== null && quota.remaining < GITHUB_RESERVE;
+    if (short && !this.waitsForGithub) {
+      const until = new Date(quota.resetAt).toTimeString().slice(0, 5);
+      this.emit(`GITHUB quota low (${quota.remaining} left): no new ticket before ${until}; running agents go on`);
+    }
+    if (!short && this.waitsForGithub) {
+      this.emit('GITHUB quota is back');
+    }
+    this.waitsForGithub = short;
+    return short;
   }
 
   demoTick(parent, demos) {
@@ -96,6 +115,9 @@ export class Swarm extends SwarmTicket {
           continue;
         }
         demos.add(this.demoAnswer(parent, c.number));
+        if (!this.humans.has(c.number)) {
+          continue;
+        }
         const issue = getIssue(this.cfg, c.number);
         if (demoDue(this.state, issue, { on, head, siblings })) {
           this.state.demos = { ...this.state.demos, [issue.n]: head };
@@ -186,6 +208,7 @@ export class Swarm extends SwarmTicket {
       for (const m of r.moves) {
         this.emit(`board ${m}`);
       }
+      this.humans = new Set(r.human);
       ({ ready } = r);
     }
     return only ?? ready;

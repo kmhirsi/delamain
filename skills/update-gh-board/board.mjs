@@ -32,6 +32,7 @@ export {
   done,
   gh,
   getIssue,
+  graphqlQuota,
   historyPath,
   loadConfig,
   plannedName,
