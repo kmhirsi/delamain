@@ -13,7 +13,7 @@ import { RUN_ENV, runnerWaits, testSlots } from '../commands/lockrecord.mjs';
 import { sh, git } from '../run-files/proc.mjs';
 import { reviewParts, partTask, mergeReviews, shotCommand } from './review.mjs';
 import { REVIEW_SCHEMA } from '../loop/schemas.mjs';
-import { lookChecks, lookTask, mockupLines, uiCheck, withLook } from './ui-review.mjs';
+import { fixtureTask, lookChecks, lookTask, mockupLines, uiCheck, withLook } from './ui-review.mjs';
 import { mayWeaken, WEAKENED, weakenedIn, weakenedTail } from './weakened.mjs';
 import { SwarmWorktrees } from '../worktrees/worktrees.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
@@ -514,6 +514,12 @@ export class SwarmGates extends SwarmWorktrees {
     const results = withLook(ui.results, look.kind === 'blocked' ? null : look);
     writeJson(path.join(dir, 'ui-check.json'), { n, screens: results });
     return mergeReviews([dom, ...reviews]);
+  }
+
+  sampleData(n, issue, cwd) {
+    const checks = this.pipelineOf(n).stages.some((s) => this.isUiStage(s));
+    const screens = checks ? mockupLines(issue?.body) : [];
+    return fixtureTask({ cwd, screens, swarm: this.sw }, this.uiDeps(n));
   }
 
   uiDeps(n) {

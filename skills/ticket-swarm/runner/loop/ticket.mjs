@@ -306,7 +306,7 @@ export class SwarmTicket extends SwarmVerdict {
     const p = this.wt(n, role);
     const keptText = this.prepare(n, p, tip);
     await this.relinkDeps(n, p);
-    const prompt = this.facts({ n, issue, role, tier, extra: keptText + note });
+    const prompt = this.facts({ n, issue, role, tier, extra: this.sampleData(n, issue, p) + keptText + note });
     const worker = this.workersOf(n).find((a) => a.role === role);
     const agent = worker?.agent ?? `swarm-${role}`;
     const part = agent === `swarm-${role}` ? undefined : role;

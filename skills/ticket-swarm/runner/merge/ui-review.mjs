@@ -45,6 +45,43 @@ function screenOf(cwd, mockup, readJson) {
   return screen ? { screen } : { error: `No screen for ${mockup} in ${file}` };
 }
 
+const shotView = (view) => String(view ?? '').replace(/^#/u, '');
+
+export const shotName = ({ view, width, theme }) =>
+  `${(shotView(view) || 'home').replaceAll(/[^\w-]+/gu, '-')}-${width}-${theme}.png`;
+
+const showsRepo = (screen) => !screen.fixture && String(screen.id).startsWith('component-');
+
+function fixtureOf(mockup, screen) {
+  if (showsRepo(screen)) {
+    return '.';
+  }
+  return screen.fixture || slash(path.join(path.dirname(mockup), 'fixtures', screen.id));
+}
+
+export function fixtureTask({ cwd, screens, swarm }, deps) {
+  const rows = screens.flatMap((mockup) => {
+    const { screen } = screenOf(cwd, mockup, deps.readJson);
+    if (!screen) {
+      return [];
+    }
+    const fixture = fixtureOf(mockup, screen);
+    if (deps.exists(path.join(cwd, fixture))) {
+      return [];
+    }
+    const owner = screen.fixture ? 'tester' : 'coder';
+    return [`- ${screen.id}: view ${shotView(screen.view) || 'home'}, folder ${fixture}, written by the ${owner}`];
+  });
+  if (rows.length === 0 || !swarm?.shot) {
+    return '';
+  }
+  return `Sample data: after the review the runner opens each screen below on a folder of sample data, with no live agent, and checks it against its mockup (the checks are in checks.json beside the mockup). These folders do not exist yet:
+${rows.join('\n')}
+The screenshot command is: ${swarm.shot}
+The role named writes the folder ({fixture} in the command) and commits it, though it is no source or test file. It holds the state that the mockup shows. When the app cannot show that state from such a folder yet, the coder makes the app read it.
+`;
+}
+
 function mergeThemes(checks, byTheme) {
   return checks.map((check, i) => {
     const per = byTheme.map(({ theme, results }) => ({ theme, ...results[i] }));
@@ -85,11 +122,12 @@ export async function uiCheck({ n, cwd, dir, screens, swarm }, deps) {
       continue;
     }
     const { screen } = found;
-    const record = recordOf(mockup, screen);
+    const fixture = fixtureOf(mockup, screen);
+    const record = { ...recordOf(mockup, screen), fixture };
     results.push(record);
-    if (screen.fixture && !deps.exists(path.join(cwd, screen.fixture))) {
+    if (!deps.exists(path.join(cwd, fixture))) {
       record.missingFixture = true;
-      findings.push(fixtureFinding(screen));
+      findings.push(fixtureFinding(screen, fixture));
       continue;
     }
     blocked = await shootScreen({ cwd, dir, swarm, screen, record }, deps);
@@ -109,18 +147,18 @@ function recordOf(mockup, screen) {
     view: screen.view,
     width: screen.width,
     theme: screen.theme,
-    fixture: screen.fixture,
     shots: {},
     checks: [],
   };
 }
 
-function fixtureFinding(screen) {
+function fixtureFinding(screen, fixture) {
+  const own = screen.fixture ? '' : ' When the app cannot show that state from a folder yet, make it read it.';
   return {
-    role: 'tester',
-    file: screen.fixture,
+    role: screen.fixture ? 'tester' : 'coder',
+    file: fixture,
     line: 1,
-    problem: `The fixture folder ${screen.fixture} of screen "${screen.id}" does not exist. Write the fixture of the screen.`,
+    problem: `The fixture folder ${fixture} of screen "${screen.id}" does not exist. Write it: the sample data that puts the app in the state the mockup shows, with no live agent.${own}`,
     acceptance: `The fixture of screen "${screen.id}" exists`,
     size: 'small',
   };
@@ -164,8 +202,9 @@ async function shootScreen({ cwd, dir, swarm, screen, record }, deps) {
   for await (const i of loopWhile((at) => at < themes.length && !blocked)) {
     const theme = themes[i];
     const out = `${slash(path.join(dir, screen.id, theme))}/`;
-    const { view, width, fixture } = screen;
-    const cmd = shotFor(swarm, { out, view, width, theme, fixture, probe });
+    const { width } = screen;
+    const view = shotView(screen.view);
+    const cmd = shotFor(swarm, { out, view, width, theme, fixture: record.fixture, probe });
     if (!cmd) {
       blocked = 'There is no screenshot command (swarm.shot).';
       continue;
@@ -178,7 +217,7 @@ async function shootScreen({ cwd, dir, swarm, screen, record }, deps) {
     } else if (!measured) {
       blocked = `Screenshot command wrote no probe.json: ${cmd}\n${outputOf(r)}`;
     } else {
-      record.shots[theme] = { image: `${out}${view}-${width}-${theme}.png`, probe: slash(probeFile) };
+      record.shots[theme] = { image: `${out}${shotName({ view, width, theme })}`, probe: slash(probeFile) };
       byTheme.push({ theme, results: judgeChecks(checks, measured) });
     }
   }

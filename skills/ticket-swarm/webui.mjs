@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
+import { shotName } from './runner/merge/ui-review.mjs';
 import { noteRepo } from './webui/home/webui-repos.mjs';
 import { listSessions } from './webui/plan/webui-plan.mjs';
 import { openBrowser } from './webui/server/webui-open.mjs';
@@ -60,7 +61,7 @@ function shotFile(out, { view, width, theme }) {
   if (/\.(?:png|jpe?g)$/iu.test(out)) {
     return out;
   }
-  return path.join(out, `${(view ?? 'home').replaceAll(/[^\w-]+/gu, '-')}-${width}-${theme}.png`);
+  return path.join(out, shotName({ view, width, theme }));
 }
 
 const tailscaleHere = () => {

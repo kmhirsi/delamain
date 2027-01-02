@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { lookChecks, lookTask, mockupLines, shotFor, uiCheck, withLook } from './ui-review.mjs';
+import { fixtureTask, lookChecks, lookTask, mockupLines, shotFor, uiCheck, withLook } from './ui-review.mjs';
 import { judgeChecks } from './ui-checks.mjs';
 
 const SHOT =
@@ -46,7 +46,10 @@ const WRAPPED = {
   'row.a': { boxes: [box(0, 50, 'Rerun'), box(0, 90, 'Open the ticket again')], overflow: [] },
 };
 
-function makeRepo(t, { fixture = 'fixtures/home', makeFixture = true, checks = CHECKS } = {}) {
+function makeRepo(
+  t,
+  { fixture = 'fixtures/home', makeFixture = true, checks = CHECKS, id = 'home', view = 'inbox' } = {},
+) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'ui-review-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const cwd = path.join(root, 'repo');
@@ -55,9 +58,9 @@ function makeRepo(t, { fixture = 'fixtures/home', makeFixture = true, checks = C
   writeFileSync(path.join(mockups, 'home.html'), '<p>home</p>');
   writeFileSync(path.join(mockups, 'home.png'), 'png');
   const screen = {
-    id: 'home',
+    id,
     title: 'Home',
-    view: 'inbox',
+    view,
     width: 480,
     theme: 'dark',
     fixture,
@@ -274,6 +277,57 @@ void test('a screen whose fixture folder does not exist gives a tester finding',
     r.findings.some((f) => f.role === 'tester'),
     JSON.stringify(r.findings),
   );
+});
+
+void test('a page screen with no fixture named asks the coder for one beside the mockup', async (t) => {
+  const { cwd, dir } = makeRepo(t, { fixture: '', makeFixture: false });
+  const { deps, calls } = fakeDeps(cwd);
+  const r = await check(cwd, dir, deps);
+  assert.ok(!r.blocked, JSON.stringify(r.blocked));
+  assert.deepEqual(
+    r.findings.map((f) => [f.role, f.file]),
+    [['coder', 'docs/mockups/p1/fixtures/home']],
+  );
+  assert.equal(calls.length, 0);
+});
+
+void test('a page screen with no fixture named is shot on the folder beside the mockup', async (t) => {
+  const { cwd, dir } = makeRepo(t, { fixture: '', makeFixture: false });
+  mkdirSync(path.join(cwd, 'docs/mockups/p1/fixtures/home'), { recursive: true });
+  const { deps, calls } = fakeDeps(cwd);
+  const r = await check(cwd, dir, deps);
+  assert.deepEqual(r.findings, []);
+  assert.deepEqual(new Set(calls.map((c) => c.fixture)), new Set(['docs/mockups/p1/fixtures/home']));
+});
+
+void test('a component screen with no fixture is shot on the repo itself', async (t) => {
+  const { cwd, dir } = makeRepo(t, { fixture: '', makeFixture: false, id: 'component-bell' });
+  const { deps, calls } = fakeDeps(cwd);
+  const r = await check(cwd, dir, deps);
+  assert.ok(!r.blocked, JSON.stringify(r.blocked));
+  assert.deepEqual(r.findings, []);
+  assert.deepEqual(new Set(calls.map((c) => c.fixture)), new Set(['.']));
+});
+
+void test('a view written as a hash is shot without it, and its image has the name the command gives it', async (t) => {
+  const { cwd, dir } = makeRepo(t, { view: '#plan/7' });
+  const { deps, calls } = fakeDeps(cwd);
+  const r = await check(cwd, dir, deps);
+  assert.ok(!r.blocked, JSON.stringify(r.blocked));
+  assert.equal(calls[0].view, 'plan/7');
+  assert.ok(r.results[0].shots.dark.image.endsWith('/plan-7-480-dark.png'), r.results[0].shots.dark.image);
+});
+
+void test('the agents are told of each sample folder that is missing, and who writes it', (t) => {
+  const task = (options) => {
+    const { cwd } = makeRepo(t, options);
+    return fixtureTask({ cwd, screens: [MOCKUP], swarm: { shot: SHOT } }, fakeDeps(cwd).deps);
+  };
+  const unnamed = task({ fixture: '', makeFixture: false });
+  assert.match(unnamed, /home: view inbox, folder docs\/mockups\/p1\/fixtures\/home, written by the coder/u);
+  assert.match(task({ makeFixture: false }), /folder fixtures\/home, written by the tester/u);
+  assert.equal(task({}), '');
+  assert.equal(task({ fixture: '', makeFixture: false, id: 'component-bell' }), '');
 });
 
 void test('a shot command that exits non-zero blocks with its output', async (t) => {
