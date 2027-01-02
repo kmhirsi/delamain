@@ -38,6 +38,7 @@ export async function hasHardwareGl() {
 
 const HEIGHT = 900;
 const TALLEST = 6000;
+const PROBED_MARGIN = 80;
 const PICTURE_MS = 30_000;
 const CLOSE_MS = 3000;
 
@@ -62,6 +63,43 @@ export async function showWhole(page, width) {
     await page.waitForTimeout(200);
     below = await page.evaluate(hiddenBelow);
   }
+}
+
+function scrollMainBy(by) {
+  const scrollers = [...document.querySelectorAll('body, body *')]
+    .filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY))
+    .filter((el) => el.clientHeight >= innerHeight / 2)
+    .map((el) => ({ el, hidden: el.scrollHeight - el.clientHeight }));
+  const [main] = scrollers.toSorted((a, b) => b.hidden - a.hidden);
+  main?.el.scrollBy({ top: by, behavior: 'instant' });
+}
+
+function fullestSpan(probed) {
+  const boxes = Object.values(probed)
+    .flatMap((entry) => entry.boxes ?? [])
+    .filter((box) => box.height > 0)
+    .map((box) => ({ top: box.y, bottom: box.y + box.height }));
+  const room = TALLEST - 2 * PROBED_MARGIN;
+  const groups = boxes.map(({ top }) => boxes.filter((box) => box.top >= top && box.bottom <= top + room));
+  const [fullest = []] = groups.toSorted((a, b) => b.length - a.length);
+  return {
+    top: Math.min(...fullest.map((box) => box.top)),
+    bottom: Math.max(0, ...fullest.map((box) => box.bottom)),
+  };
+}
+
+export async function showProbed(page, width, selectors) {
+  const { top, bottom } = fullestSpan(await probePage(page, selectors));
+  if (bottom <= TALLEST) {
+    return false;
+  }
+  const height = Math.min(TALLEST, Math.max(HEIGHT, Math.ceil(bottom - top) + 2 * PROBED_MARGIN));
+  await page.setViewportSize({ width, height });
+  await page.waitForTimeout(200);
+  const moved = fullestSpan(await probePage(page, selectors));
+  await page.evaluate(scrollMainBy, Math.floor(moved.top) - PROBED_MARGIN);
+  await page.waitForTimeout(200);
+  return true;
 }
 
 export function shoot(url, out, { width, theme, probe }) {
@@ -96,12 +134,14 @@ export async function shootHere(url, out, { width, theme, probe }) {
     await page.waitForSelector('body[data-ready]', { timeout: 90_000 });
     await page.waitForTimeout(500);
     mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-    if (probe) {
-      const selectors = JSON.parse(readFileSync(probe, 'utf8'));
+    const selectors = probe ? JSON.parse(readFileSync(probe, 'utf8')) : null;
+    if (selectors) {
       const result = await probePage(page, selectors);
       writeFileSync(path.join(path.dirname(path.resolve(out)), 'probe.json'), `${JSON.stringify(result, null, 2)}\n`);
     }
-    await showWhole(page, width);
+    if (!selectors || !(await showProbed(page, width, selectors))) {
+      await showWhole(page, width);
+    }
     await page.screenshot({ path: out, fullPage: true });
     for (const error of errors) {
       console.log('page error:', error);

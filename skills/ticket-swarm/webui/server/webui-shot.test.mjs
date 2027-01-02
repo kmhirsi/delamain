@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
-import { renderFile, shoot, showWhole } from './webui-shot.mjs';
+import { renderFile, shoot, showProbed, showWhole } from './webui-shot.mjs';
 
 test('a failure of the screenshot worker reaches the caller and writes no image', async (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'webui-shot-'));
@@ -70,4 +70,24 @@ test('a page that scrolls inside its own frame is shown whole, and a small list 
   await showWhole(page, 800);
   assert.ok((await bottom()) <= 0, 'the end is in the image');
   assert.ok(page.viewportSize().height < 2300, 'the page grew only by what was hidden');
+});
+
+const LONG_APP = APP.replace('height:2000px">Top', 'height:18000px"><button>Undo</button>').replace(
+  '<p id="last">End</p>',
+  '<section role="group" aria-label="Act card" style="height:300px"><button>Undo</button></section><div style="height:3000px"></div>',
+);
+
+test('a probed part far down a very long page is in the image, also when one check matches far above it', async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => closeBrowser(browser));
+  const page = await browser.newPage({ viewport: { width: 800, height: 900 } });
+  const card = { 'card.a': { role: 'group', name: 'Act card' }, 'undo.a': { role: 'button', name: 'Undo' } };
+  const box = () => page.getByRole('group', { name: 'Act card' }).evaluate((el) => el.getBoundingClientRect().toJSON());
+  await page.setContent(LONG_APP);
+  assert.equal(await showProbed(page, 800, card), true);
+  const { top, bottom } = await box();
+  assert.ok(top >= 40 && bottom <= page.viewportSize().height, `the card is in sight: ${top} to ${bottom}`);
+  assert.ok(page.viewportSize().height <= 1000, 'the image is no taller than it must be');
+  await page.setContent(APP);
+  assert.equal(await showProbed(page, 800, card), false, 'a part that is not there leaves the page as it is');
 });
