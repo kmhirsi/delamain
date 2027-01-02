@@ -167,7 +167,7 @@ export class SwarmWorktrees extends SwarmInstall {
     }
     if (T.cut && T.heldRound === T.rounds) {
       gitOk(p, 'merge', '--ff-only', tip);
-      return 'A pause cut this round. Keep the commits and edits in your worktree, commit them, and finish.\n';
+      return 'This round was cut off. Keep the commits and edits in your worktree, commit them, and finish.\n';
     }
     cleanWorktree(p);
     if (T.rounds > 1) {

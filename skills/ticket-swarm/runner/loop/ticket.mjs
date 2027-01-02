@@ -142,7 +142,7 @@ export class SwarmTicket extends SwarmVerdict {
       this.emit(`#${n} passed review before the stop: landing`);
       return this.land(n, issue, ladderTier(T, planned, ladder));
     }
-    let held = T.cut && T.rounds > 0 && T.heldRound === T.rounds ? 'pause' : null;
+    let held = T.cut && T.rounds > 0 && T.heldRound === T.rounds ? 'cut' : null;
     let pending = (this.reopen(n, workers) || Boolean(T.reviewBlocked)) && !held;
     for await (const _ of loopWhile()) {
       const tier = ladderTier(T, planned, ladder);
@@ -252,6 +252,8 @@ export class SwarmTicket extends SwarmVerdict {
     const workers = this.workersOf(n).map((a) => a.role);
     const noteOf = (role) => timedOut + roleNote(this.t(n), role, { relaunch, workers });
     await this.takeBase(round);
+    this.t(n).heldRound = this.t(n).rounds;
+    this.save();
     const tip = git(this.wt(n, this.intRole(n)), 'rev-parse', 'HEAD');
     const [blockers, handoffs] = [[], []];
     this.setStep(n, workStep(relaunch, workers));
