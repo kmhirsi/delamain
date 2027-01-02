@@ -287,26 +287,28 @@ export class SwarmGates extends SwarmWorktrees {
     let flaky = [];
     let how = 'alone';
     if (r.code !== 0 && heavy) {
-      const first = `${r.out}${r.err}`;
+      let failed = `${r.out}${r.err}`;
       const retest = retestAt(p, this.sw.retest);
-      const named = failedTestFiles(first, p);
-      const files = retest ? named : [];
-      if (files.length) {
-        const again = await attempt(locked(`${retest} ${files.map((f) => `"${f}"`).join(' ')}`));
-        if (again.code === 0) {
-          flaky = files;
-        }
-        r = again;
-      } else {
+      let named = failedTestFiles(failed, p);
+      if (!retest || named.length === 0) {
         this.emit(`#${n} check failed, rerun: ${cmd}${note}`);
         r = await attempt(line);
         if (r.code === 0) {
           flaky = named.length > 0 ? named : [cmd];
           how = 'on a rerun';
+        } else {
+          failed = `${r.out}${r.err}`;
+          named = failedTestFiles(failed, p);
+        }
+      }
+      if (r.code !== 0 && retest && named.length > 0) {
+        r = await attempt(locked(`${retest} ${named.map((f) => `"${f}"`).join(' ')}`));
+        if (r.code === 0) {
+          flaky = named;
         }
       }
       if (flaky.length > 0) {
-        this.recordFlaky({ files: flaky, n, cmd, output: gateTail(first) });
+        this.recordFlaky({ files: flaky, n, cmd, output: gateTail(failed) });
       }
     }
     const ms = Math.round(performance.now() - t0);

@@ -474,15 +474,17 @@ if (!existsSync(mark)) {
   assert.deepEqual(record[sw.ticketChecks[0]].tickets, [1]);
 });
 
-function retestRepo(t, pass) {
+function retestRepo(t, pass, { silent = 0 } = {}) {
   const { root, tools, sw } = twoLevels(t, (dir) => writeFiles(dir, { 'lib/a.mjs': 'export const a = 2;\n' }));
   const gate = path.join(tools, 'gate.mjs');
   writeFileSync(
     gate,
-    `import { existsSync, writeFileSync } from 'node:fs';
+    `import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 const mark = import.meta.filename + '.ran';
-if (existsSync(mark)) process.exit(0);
-writeFileSync(mark, '');
+const ran = existsSync(mark) ? readFileSync(mark, 'utf8').length : 0;
+if (ran > ${silent}) process.exit(0);
+writeFileSync(mark, 'x'.repeat(ran + 1));
+if (ran < ${silent}) process.exit(124);
 console.log('✖ failing tests:\\n\\ntest at lib\\\\a.test.mjs:3:1\\n✖ it works (2ms)');
 process.exit(1);
 `,
@@ -531,6 +533,28 @@ void test('a failed rerun gate whose failed test files fail again alone fails wi
   assert.ok(!lines.some((l) => /check failed, rerun/u.test(l)), lines.join('\n'));
   assert.match(failures[0].tail, /lib\\a\.test\.mjs:7:1/u, 'the finding is the output of the files run alone');
   assert.deepEqual(readFlaky(root), {}, 'a real failure is not recorded as flaky');
+});
+
+void test('a gate that stops with no named file, then names one on its rerun, runs that file alone', async (t) => {
+  const { root, sw, args } = retestRepo(t, true, { silent: 1 });
+  const lines = await ticketGate(root, sw);
+  assert.equal(lines.filter((l) => /check failed, rerun/u.test(l)).length, 1, lines.join('\n'));
+  assert.deepEqual(args(), ['lib/a.test.mjs']);
+  assert.ok(
+    lines.some((l) => /check flaky.*passed alone: lib\/a\.test\.mjs/u.test(l)),
+    lines.join('\n'),
+  );
+  assert.match(readFlaky(root)['lib/a.test.mjs'].output, /it works/u, 'the record keeps the run that named the file');
+});
+
+void test('a file that the rerun names and that fails alone fails the gate', async (t) => {
+  const { root, sw, args } = retestRepo(t, false, { silent: 1 });
+  const { self, failures } = gatesOf(root, sw);
+  const stage = defaultPipeline(sw).stages.find((s) => s.kind === 'gates');
+  assert.equal(await self.gateStage({ n: 1, tier: TIER }, stage, root), false);
+  assert.deepEqual(args(), ['lib/a.test.mjs']);
+  assert.match(failures[0].tail, /lib\\a\.test\.mjs:7:1/u);
+  assert.deepEqual(readFlaky(root), {});
 });
 
 function cacheRepo(t, { nocache = [] } = {}) {
