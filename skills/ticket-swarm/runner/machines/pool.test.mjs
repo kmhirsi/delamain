@@ -113,6 +113,8 @@ const overlap = (text) => {
 };
 const slow = (file) =>
   `node -e "const fs=require('fs');fs.appendFileSync('${file}','<');setTimeout(()=>fs.appendFileSync('${file}','>'),900)"`;
+const untilBothRun = (file) =>
+  `node -e "const fs=require('fs');fs.appendFileSync('${file}','<');const end=Date.now()+40000;const look=()=>fs.readFileSync('${file}','utf8').split('<').length>2||Date.now()>end?fs.appendFileSync('${file}','>'):setTimeout(look,50);look()"`;
 
 test('a full machine makes the next gate wait, and a test file of an agent has a seat of its own', async (t) => {
   const f = machinesFixture(t);
@@ -122,7 +124,7 @@ test('a full machine makes the next gate wait, and a test file of an agent has a
   await Promise.all([go(slow(file)), go(slow(file))]);
   assert.equal(overlap(readFileSync(file, 'utf8')), 1);
   const mixed = `${file}-mixed`;
-  await Promise.all([go(slow(mixed)), go(slow(mixed), { kind: 'quick' })]);
+  await Promise.all([go(untilBothRun(mixed)), go(untilBothRun(mixed), { kind: 'quick' })]);
   assert.equal(overlap(readFileSync(mixed, 'utf8')), 2);
 });
 
