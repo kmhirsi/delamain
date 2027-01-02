@@ -88,6 +88,7 @@ void test('a gate that fails again after a tester-only round goes to every worke
     wt: () => path.resolve(import.meta.dirname, '../../..'),
     intRole: () => 'merge',
     ownerOf: (_n, f) => (f.endsWith('.test.mjs') ? 'tester' : 'coder'),
+    brokeOldTest: () => false,
   };
   const failed = { cmd: 'node --test', tail: '✖ x\n  at ticket-swarm/runner/merge/gates.test.mjs:1:1' };
   const roles = (f) => SwarmGates.prototype.gateRoles.call(self, 1, f);
@@ -100,7 +101,7 @@ void test('a gate that fails again after a tester-only round goes to every worke
 const CODER_FILE = 'ticket-swarm/runner/merge/gates.mjs';
 const TESTER_FILE = 'ticket-swarm/runner/merge/gates.test.mjs';
 
-function gateRolesOf(files, { workers = ['coder', 'tester'], lastGate } = {}) {
+function gateRolesOf(files, { workers = ['coder', 'tester'], lastGate, oldTest = false } = {}) {
   const T = { lastGate };
   const self = {
     roles: () => [...workers, 'merge'],
@@ -108,6 +109,7 @@ function gateRolesOf(files, { workers = ['coder', 'tester'], lastGate } = {}) {
     wt: () => path.resolve(import.meta.dirname, '../../..'),
     intRole: () => 'merge',
     ownerOf: (_n, f) => (f.endsWith('.test.mjs') ? 'tester' : 'coder'),
+    brokeOldTest: () => oldTest,
   };
   const tail = ['✖ x', ...files.map((f) => `  at ${f}:1:1`)].join('\n');
   return SwarmGates.prototype.gateRoles.call(self, 1, { cmd: 'node --test', tail });
@@ -124,6 +126,32 @@ void test('a first gate failure with no file goes to the coder only', () => {
 void test('a gate failure that names only the files of one worker goes to that worker', () => {
   assert.deepEqual(gateRolesOf([TESTER_FILE]), ['tester']);
   assert.deepEqual(gateRolesOf([CODER_FILE]), ['coder']);
+});
+
+void test('a failed test that the ticket did not change goes to every worker, as the source may be wrong', () => {
+  assert.deepEqual(gateRolesOf([TESTER_FILE], { oldTest: true }), ['coder', 'tester']);
+});
+
+void test('a test is old when the ticket did not change it', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'old-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => {
+    const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+  };
+  git('init', '-q', '-b', 'base');
+  writeFileSync(path.join(dir, 'old.test.mjs'), 'old');
+  git('add', '.');
+  git('commit', '-q', '-m', 'base');
+  git('checkout', '-q', '-b', 'ticket');
+  writeFileSync(path.join(dir, 'new.test.mjs'), 'new');
+  git('add', '.');
+  git('commit', '-q', '-m', 'ticket');
+  const self = { testRe: /\.test\.mjs$/u, wt: () => dir, intRole: () => 'merge', baseOf: () => 'base' };
+  const old = (...paths) => SwarmGates.prototype.brokeOldTest.call(self, 1, paths);
+  assert.equal(old('new.test.mjs'), false);
+  assert.equal(old('new.test.mjs', 'old.test.mjs'), true);
+  assert.equal(old('source.mjs'), false);
 });
 
 void test('the same gate failing again after one worker reran goes to every worker', () => {

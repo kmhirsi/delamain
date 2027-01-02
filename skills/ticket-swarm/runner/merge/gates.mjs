@@ -422,9 +422,21 @@ export class SwarmGates extends SwarmWorktrees {
     const owners = new Set(paths.map((f) => this.ownerOf(n, f)));
     const only = owners.size === 1 ? [...owners][0] : null;
     if (only && workers.includes(only)) {
-      return [only];
+      return this.brokeOldTest(n, paths) ? workers : [only];
     }
     return workers.includes('coder') ? ['coder'] : workers;
+  }
+
+  brokeOldTest(n, paths) {
+    const tests = paths.filter((f) => this.testRe.test(f));
+    if (tests.length === 0) {
+      return false;
+    }
+    const merge = this.wt(n, this.intRole(n));
+    const changed = new Set(
+      git(merge, 'diff', '--name-only', '--no-renames', '-z', `${this.baseOf(n)}...HEAD`).split('\0'),
+    );
+    return tests.some((f) => !changed.has(f));
   }
 
   async review({ n, issue, cwd, tier, stage = this.firstReview(n), ran }) {
