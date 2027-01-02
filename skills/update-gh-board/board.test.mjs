@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ensureItem, getIssue, setStatus } from './github.mjs';
+import { ensureItem, getFamily, getIssue, setStatus } from './github.mjs';
 import { PLANNED, STATUSES } from './github.mjs';
 import { boardJson } from './board-json.mjs';
 import { detectSwarmDefaults, init } from './init.mjs';
@@ -746,4 +746,55 @@ void test('a status write holds on a board that capitalises the column its own w
 void test('a status write that reads back another column still fails', () => {
   const { cfg, exec } = fakeColumn('Todo');
   assert.throws(() => setStatus(cfg, 9, 'In progress', { exec }), /status write did not stick \(read back "Todo"\)/u);
+});
+
+void test('a parent and its children are read in one call, each child with its title, body and open blockers', () => {
+  const response = issueResponse(true);
+  const child = {
+    id: 'I10',
+    number: 10,
+    state: 'OPEN',
+    title: 'Ticket 10',
+    body: 'unit: pay',
+    projectItems: {
+      nodes: [
+        {
+          id: 'PI10',
+          project: { id: 'P' },
+          fieldValues: { nodes: [{ name: 'Ready', field: { id: 'FS' } }] },
+        },
+      ],
+    },
+    blockedBy: {
+      nodes: [
+        { number: 7, state: 'OPEN' },
+        { number: 8, state: 'CLOSED' },
+      ],
+    },
+  };
+  response.data.repository.issue.subIssues.nodes = [child];
+  const calls = [];
+  const exec = (args) => {
+    calls.push(args);
+    return JSON.stringify(response);
+  };
+  const { parent, children } = getFamily(ensureCfg(), 9, exec);
+  const shown = boardJson(parent, children);
+  assert.equal(calls.length, 1);
+  assert.equal(shown.parent.n, 9);
+  assert.deepEqual(shown.children, [
+    {
+      n: 10,
+      title: 'Ticket 10',
+      state: 'OPEN',
+      status: 'Ready',
+      planned: null,
+      rounds: null,
+      cost: null,
+      openBlockers: [7],
+      unit: 'pay',
+    },
+  ]);
+  const query = calls[0].find((arg) => arg.startsWith('query='));
+  assert.match(query, /subIssues\(first:100\)\{nodes\{[\s\S]*title body\}\}/u);
 });

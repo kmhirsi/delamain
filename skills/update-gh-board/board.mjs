@@ -9,6 +9,7 @@ import {
   STATUSES,
   archive,
   done,
+  getFamily,
   getIssue,
   loadConfig,
   setCost,
@@ -121,9 +122,8 @@ function showArchive(cfg, argv) {
   }
 }
 function json(cfg, n) {
-  const p = getIssue(cfg, n);
-  const kids = p.children.map((c) => getIssue(cfg, c.number));
-  console.log(JSON.stringify(boardJson(p, kids), null, 2));
+  const { parent, children } = getFamily(cfg, n);
+  console.log(JSON.stringify(boardJson(parent, children), null, 2));
 }
 
 function issue(cfg, n) {

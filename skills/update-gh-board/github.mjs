@@ -174,6 +174,8 @@ const ISSUE_Q = issueQuery(`${SYNC_FIELDS} title body updatedAt
   subIssues(first:100){nodes{number state}}`);
 const SYNC_Q = issueQuery(`${SYNC_FIELDS}
   subIssues(first:100){nodes{${CHILD_FIELDS}}}`);
+const FAMILY_Q = issueQuery(`${SYNC_FIELDS} title body
+  subIssues(first:100){nodes{${CHILD_FIELDS} title body}}`);
 
 const valueOf = (node, fid) => node.fieldValues.nodes.find((v) => v.field && v.field.id === fid);
 
@@ -218,6 +220,11 @@ function readIssue(cfg, n, { query, exec }) {
 
 export function getIssue(cfg, n, exec = gh) {
   return issueOf(cfg, readIssue(cfg, n, { query: ISSUE_Q, exec }));
+}
+
+export function getFamily(cfg, n, exec = gh) {
+  const parent = issueOf(cfg, readIssue(cfg, n, { query: FAMILY_Q, exec }));
+  return { parent, children: parent.children.map((c) => issueOf(cfg, c)) };
 }
 
 const ALREADY_ON_BOARD = /Content already exists in this project/iu;
