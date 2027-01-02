@@ -1,9 +1,11 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { hostFreeEnv } from '../run-files/hidden.mjs';
 import { sh } from '../run-files/proc.mjs';
+import { readText } from '../files.mjs';
 import { keyFile, machinesHome } from './store.mjs';
 
 const CODE = readFileSync(path.join(import.meta.dirname, 'worker', 'worker.mjs'), 'utf8').replaceAll('\r\n', '\n');
@@ -22,11 +24,29 @@ const address = (machine) => (machine.port === 22 ? machine.host : `[${machine.h
 const ED25519 = /^AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z\d+/]{43}$/u;
 
 export async function scanKey(machine) {
-  const args = ['-T', '5', '-t', 'ed25519', '-p', String(machine.port), machine.host];
-  const r = await sh('ssh-keyscan', args, { timeoutMs: 15e3 });
-  const start = `${address(machine)} ssh-ed25519 `.toLowerCase();
-  const lines = r.out.split('\n').filter((line) => line.toLowerCase().startsWith(start));
-  return lines.map((line) => line.slice(start.length).trimEnd()).find((key) => ED25519.test(key)) ?? null;
+  const folder = mkdtempSync(path.join(tmpdir(), 'delamain-scan-'));
+  const known = path.join(folder, 'known');
+  const set = {
+    UserKnownHostsFile: `"${slashed(known)}"`,
+    GlobalKnownHostsFile: 'none',
+    HashKnownHosts: 'no',
+    HostKeyAlgorithms: 'ssh-ed25519',
+    StrictHostKeyChecking: 'accept-new',
+    PreferredAuthentications: 'none',
+    BatchMode: 'yes',
+    ConnectTimeout: '5',
+  };
+  const flags = Object.entries(set).flatMap(([k, v]) => ['-o', `${k}=${v}`]);
+  try {
+    await sh('ssh', ['-F', 'none', ...flags, '-p', String(machine.port), `worker@${machine.host}`, 'exit'], {
+      timeoutMs: 15e3,
+    });
+    const start = `${address(machine)} ssh-ed25519 `.toLowerCase();
+    const lines = (readText(known) ?? '').split('\n').filter((line) => line.toLowerCase().startsWith(start));
+    return lines.map((line) => line.slice(start.length).trimEnd()).find((key) => ED25519.test(key)) ?? null;
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 function options(machine, home) {

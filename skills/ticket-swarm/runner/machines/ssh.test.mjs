@@ -26,6 +26,10 @@ function recorded(t, said = 'ok') {
   const calls = [];
   childProcess.spawn = (file, args) => {
     calls.push([file, ...args]);
+    const known = args.find((a) => a.startsWith('UserKnownHostsFile=') && a.includes('delamain-scan-'));
+    if (known) {
+      writeFileSync(known.slice(known.indexOf('"') + 1, -1), said);
+    }
     const child = Object.assign(new EventEmitter(), {
       stdin: new PassThrough(),
       stdout: new PassThrough(),
@@ -108,7 +112,7 @@ async function scanned(t, said, machine = MACHINE) {
   }
 }
 
-test('the greeting of a server supplies no key', async (t) => {
+test('a comment in the known hosts file supplies no key', async (t) => {
   const greeting = `# den.example:2222 SSH-2.0-x ssh-ed25519 ${FALSE}`;
   assert.equal(await scanned(t, `${greeting}\n`), null);
   assert.equal(await scanned(t, `${greeting}\n[den.example]:2222 ssh-ed25519 ${REAL}\r\n`), REAL);
